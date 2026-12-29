@@ -420,6 +420,7 @@
       <a href="#hardware">Native 6-GPU</a>
       <a href="#world-3d">3D World</a>
       <a href="#tradeoffs">Honest Trade-Offs</a>
+      <a href="liquid-bubbles.html" style="color:var(--cyan);">Live Bubbles Demo &rarr;</a>
     </nav>
     <a href="index.html" class="back-btn">&larr; Main Story</a>
   </header>
@@ -493,7 +494,7 @@
           <div class="video-body">
             <div class="badges">
               <span class="badge cyan">Apple Metal</span>
-              <span class="badge green">60 FPS · Noise-Free</span>
+              <span class="badge green">4K 3840×2160 · 60 FPS</span>
               <span class="badge">Linear-Light HDR</span>
             </div>
             <h3>Native Apple Metal — Split Wipe, σ Sweep &amp; 16-Card Wall</h3>
@@ -515,7 +516,7 @@
           <div class="video-body">
             <div class="badges">
               <span class="badge cyan">Flutter v0.2.0</span>
-              <span class="badge green">60 FPS · Zero Grain</span>
+              <span class="badge green">4K 3840×2160 · 60 FPS</span>
               <span class="badge">Impeller Metal</span>
             </div>
             <h3>Flutter v0.2.0 — 12-Card Control Center vs. BackdropFilter</h3>
@@ -537,7 +538,7 @@
           <div class="video-body">
             <div class="badges">
               <span class="badge cyan">Web · Chrome 159</span>
-              <span class="badge green">WebGPU Compute</span>
+              <span class="badge green">4K 3840×2160 · 60 FPS</span>
               <span class="badge rose">vs CSS backdrop-filter</span>
             </div>
             <h3>Web — 40 Glass Cards: CSS Stutter vs. WebGPU Locked 60 FPS</h3>
@@ -559,8 +560,8 @@
           <div class="video-body">
             <div class="badges">
               <span class="badge cyan">React Native 0.81</span>
-              <span class="badge green">Skia + Fabric Metal</span>
-              <span class="badge">60 FPS</span>
+              <span class="badge green">1206×2622 3× Retina · 60 FPS</span>
+              <span class="badge">Skia + Fabric Metal</span>
             </div>
             <h3>React Native — 16 Cards (Skia BackdropBlur vs. HyperBlur SkSL &amp; Metal)</h3>
             <p>Live iPhone 16 Pro run stepping through Skia <code>BackdropBlur</code> (40.2 FPS, 25 drops), HyperBlur SkSL Shared Coarse (13.8× faster, 60 FPS), and Native Metal Fabric (0.10 ms).</p>
@@ -581,7 +582,7 @@
           <div class="video-body">
             <div class="badges">
               <span class="badge cyan">iOS Native</span>
-              <span class="badge green">Metal Compute</span>
+              <span class="badge green">1320×2868 3× Retina · 60 FPS</span>
               <span class="badge">iPhone 16 Pro Max</span>
             </div>
             <h3>Native iOS — Live Metal Liquid Glass + GPU Scoreboard</h3>
@@ -604,7 +605,7 @@
             <div class="badges">
               <span class="badge green">Android Native</span>
               <span class="badge cyan">Google Pixel 9 Pro</span>
-              <span class="badge">OpenGL ES 3.2</span>
+              <span class="badge amber">FTL 480p Screenrec Cap</span>
             </div>
             <h3>Native Android — Physical Pixel 9 Pro (Mali-G715, 119.7 FPS)</h3>
             <p>Real physical device capture on Firebase Test Lab: live 120Hz Liquid Glass bubble gliding over Shibuya with real GPU compute timings.</p>
@@ -626,7 +627,7 @@
             <div class="badges">
               <span class="badge green">Android Native</span>
               <span class="badge cyan">Galaxy S24</span>
-              <span class="badge">Adreno 750</span>
+              <span class="badge amber">FTL 540p Screenrec Cap</span>
             </div>
             <h3>Native Android — Physical Galaxy S24 (Adreno 750, 120.2 FPS)</h3>
             <p>Real physical Adreno 750 capture: <code>T-BN-RC4</code> hits <strong>0.028 ms</strong> live glass latency and <strong>0.418 ms</strong> full 4K UHD (96.3× faster than separable Gaussian).</p>
@@ -647,7 +648,7 @@
           <div class="video-body">
             <div class="badges">
               <span class="badge amber">3D Engine</span>
-              <span class="badge cyan">flutter_scene</span>
+              <span class="badge cyan">1920×1080 · 60 FPS</span>
               <span class="badge green">HDR Bloom + DoF</span>
             </div>
             <h3>3D World — Real-Time HDR Bloom &amp; Depth-of-Field at 60 FPS</h3>

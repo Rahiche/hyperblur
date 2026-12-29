@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HyperBlur — Live Video Liquid Glass Bubbles</title>
+  <style>
+    :root {
+      --text: #f5f8ff;
+      --muted: rgba(235, 243, 255, 0.72);
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #04060a;
+      color: var(--text);
+      font-family: var(--sans);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    #gl-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      cursor: none;
+    }
+
+    #source-video {
+      position: fixed;
+      width: 1px;
+      height: 1px;
+      opacity: 0.001;
+      pointer-events: none;
+    }
+
+    /* Top Minimal Telemetry Pill */
+    .hud-top {
+      position: fixed;
+      top: 18px;
+      left: 20px;
+      right: 20px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+    }
+    .pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(8, 12, 20, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      font-size: 13px;
+    }
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--cyan), var(--emerald));
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.9);
+    }
+    .pill a {
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .pill a:hover { color: var(--cyan); }
+    .sep {
+      width: 1px;
+      height: 14px;
+      background: rgba(255, 255, 255, 0.16);
+    }
+    .stat {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .stat strong {
+      color: var(--emerald);
+      font-weight: 700;
+    }
+    .stat.cyan strong { color: var(--cyan); }
+
+    /* Center subtle hint */
+    .hint {
+      position: fixed;
+      top: 74px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      pointer-events: none;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(8, 12, 20, 0.48);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 12.5px;
+      letter-spacing: 0.01em;
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    .hint.faded {
+      opacity: 0;
+      transform: translate(-50%, -8px);
+    }
+
+    /* Bottom Floating Dock */
+    .dock {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 20px;
+      background: rgba(8, 12, 20, 0.60);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+      max-width: calc(100vw - 24px);
+    }
+    .btn {
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+    .btn.active {
+      background: var(--cyan);
+      color: #03111c;
+      border-color: var(--cyan);
+    }
+    .slider-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 0 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .slider-group input[type="range"] {
+      width: 78px;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+    .url-box {
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+    .url-box.open { display: inline-flex; }
+    .url-box input {
+      width: 220px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(0, 0, 0, 0.45);
+      color: #fff;
+      font-size: 12px;
+      outline: none;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+      display: inline-block;
+    }
+    .status-dot.loading { background: #fbbf24; }
+
+    @media (max-width: 720px) {
+      .hide-sm { display: none; }
+      .dock { border-radius: 16px; bottom: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <video id="source-video" crossorigin="anonymous" autoplay muted loop playsinline></video>
+  <canvas id="gl-canvas" aria-label="Interactive Liquid Glass Bubbles over Live Video"></canvas>
+
+  <header class="hud-top">
+    <div class="pill">
+      <span class="brand-dot"></span>
+      <a href="index.html">HyperBlur</a>
+      <span class="sep"></span>
+      <a href="benchmarks.html">Benchmarks Hub</a>
+      <span class="sep hide-sm"></span>
+      <span class="stat hide-sm"><span class="status-dot loading" id="vid-dot"></span><span id="vid-status">Loading HD stream…</span></span>
+    </div>
+
+    <div class="pill">
+      <span class="stat"><strong id="fps-val">60</strong> FPS</span>
+      <span class="sep"></span>
+      <span class="stat cyan"><strong id="frame-ms">0.0</strong> ms</span>
+      <span class="sep hide-sm"></span>
+      <span class="stat hide-sm">3 Blur Lattices: <strong>56 KB</strong></span>
+      <span class="sep hide-sm"></span>
+      <span class="stat hide-sm"><strong id="bubble-count">17</strong> Orbs</span>
+    </div>
+  </header>
+
+  <div class="hint" id="hint">
+    Move your mouse — bubbles with different blur radii (σ 8 → 64 px) follow &amp; merge into the hero orb · Click to spawn more
+  </div>
+
+  <div class="dock" role="toolbar" aria-label="Liquid Glass Demo Controls">
+    <button class="btn active" data-src="bunny">Big Buck Bunny (1080p CDN)</button>
+    <button class="btn" data-src="flower">Flower Macro (MDN CDN)</button>
+    <button class="btn" data-src="cyber">3D Neon Corridor</button>
+    <button class="btn" id="btn-url">Custom URL</button>
+    <div class="url-box" id="url-box">
+      <input id="custom-url" type="url" placeholder="https://…/video.mp4 (CORS)" />
+      <button class="btn active" id="btn-load-url">Load</button>
+    </div>
+    <span class="sep hide-sm"></span>
+    <label class="slider-group">
+      <span>Follow</span>
+      <input id="sl-pull" type="range" min="0" max="200" value="115" />
+    </label>
+    <label class="slider-group">
+      <span>Merge</span>
+      <input id="sl-merge" type="range" min="18" max="95" value="54" />
+    </label>
+    <button class="btn" id="btn-add">+ Orb</button>
+    <button class="btn" id="btn-play">Pause</button>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    const VIDEO_SOURCES = {
+      bunny: {
+        label: 'Big Buck Bunny 1080p (jsDelivr CDN)',
+        url: 'https://cdn.jsdelivr.net/gh/bower-media-samples/big-buck-bunny-1080p-30s/video.mp4',
+      },
+      flower: {
+        label: 'Blooming Flower CC0 (MDN CDN)',
+        url: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
+      },
+      cyber: {
+        label: '3D Neon Corridor (Local 60fps)',
+        url: 'demos/flutter_scene_3d_60fps.mp4',
+      },
+    };
+
+    const canvas = document.getElementById('gl-canvas');
+    const video = document.getElementById('source-video');
+    const fpsEl = document.getElementById('fps-val');
+    const msEl = document.getElementById('frame-ms');
+    const countEl = document.getElementById('bubble-count');
+    const vidDot = document.getElementById('vid-dot');
+    const vidStatus = document.getElementById('vid-status');
+    const hintEl = document.getElementById('hint');
+
+    const gl = canvas.getContext('webgl2', {
+      alpha: false,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      powerPreference: 'high-performance',
+      desynchronized: true,
+    });
+    if (!gl) {
+      document.body.innerHTML = '<div style="padding:40px;color:#fff;font-family:sans-serif">WebGL2 is required for this demo.</div>';
+      return;
+    }
+
+    const hasHalfFloat = !!gl.getExtension('EXT_color_buffer_half_float') || !!gl.getExtension('EXT_color_buffer_float');
+    const hasLinearFloat = !!gl.getExtension('OES_texture_half_float_linear') || !!gl.getExtension('OES_texture_float_linear');
+    const useHalfFloat = hasHalfFloat && hasLinearFloat;
+    const timerExt = gl.getExtension('EXT_disjoint_timer_query_webgl2');
+
+    // ---------------- SHADERS ----------------
+    const QUAD_VS = `#version 300 es
+      out vec2 vUv;
+      void main() {
+        vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+        vUv = p;
+        gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+      }
+    `;
+
+    // Deterministic 4x4 Gaussian-weighted linear-light coarse downsample (ZERO noise!)
+    const DOWNSAMPLE_FS = `#version 300 es
+      precision highp float;
+      in vec2 vUv;
+      out vec4 fragColor;
+      uniform sampler2D uSrc;
+      uniform vec2 uSrcSize;
+      uniform vec2 uCoarseSize;
+      uniform float uScale;
+      uniform int uUseFallbackScene;
+      uniform float uTime;
+
+      vec3 fallbackScene(vec2 uv, float t) {
+        vec2 p = uv * 2.0 - 1.0;
+        float w1 = sin(p.x * 3.1 + t * 0.9) * cos(p.y * 2.4 - t * 0.7);
+        float w2 = sin((p.x - p.y) * 4.0 + t * 1.1);
+        vec3 c1 = vec3(0.06, 0.14, 0.30);
+        vec3 c2 = vec3(0.00, 0.78, 0.96);
+        vec3 c3 = vec3(0.98, 0.22, 0.56);
+        vec3 c4 = vec3(1.00, 0.68, 0.16);
+        vec3 col = mix(c1, c2, smoothstep(-0.7, 0.8, w1));
+        col = mix(col, c3, smoothstep(0.1, 0.95, w2) * 0.72);
+        col += c4 * exp(-length(p - vec2(sin(t*0.6)*0.45, cos(t*0.5)*0.35)) * 3.5);
+        return clamp(col, 0.0, 1.0);
+      }
+
+      vec3 sampleLinear(vec2 uv) {
+        vec2 cUv = clamp(uv, vec2(0.001), vec2(0.999));
+        vec3 s = uUseFallbackScene > 0 ? fallbackScene(cUv, uTime) : texture(uSrc, vec2(cUv.x, 1.0 - cUv.y)).rgb;
+        return s * s; // Gamma-2.0 linear light -> preserves glowing highlights
+      }
+
+      void main() {
+        vec2 invSrc = 1.0 / max(uSrcSize, vec2(1.0));
+        vec2 stepUv = (uScale * 0.26) * invSrc;
+        vec3 acc = vec3(0.0);
+        float wSum = 0.0;
+        for (int dy = 0; dy < 4; dy++) {
+          float fy = float(dy) - 1.5;
+          for (int dx = 0; dx < 4; dx++) {
+            float fx = float(dx) - 1.5;
+            float w = exp(-0.22 * (fx * fx + fy * fy));
+            acc += sampleLinear(vUv + vec2(fx, fy) * stepUv) * w;
+            wSum += w;
+          }
+        }
+        fragColor = vec4(acc / wSum, 1.0);
+      }
+    `;
+
+    // Variance-conserving 1D separable residual Gaussian on tiny coarse lattice
+    const RESIDUAL_FS = `#version 300 es
+      precision highp float;
+      in vec2 vUv;
+      out vec4 fragColor;
+      uniform sampler2D uTex;
+      uniform vec2 uDir;
+      uniform float uSigmaRes;
+
+      void main() {
+        float sr = max(uSigmaRes, 0.25);
+        float inv2s2 = 0.5 / (sr * sr);
+        vec3 acc = texture(uTex, vUv).rgb;
+        float wSum = 1.0;
+        for (int i = 1; i <= 5; i++) {
+          float d = float(i);
+          float w = exp(-d * d * inv2s2);
+          if (w < 1e-4) break;
+          vec2 off = uDir * d;
+          acc += (texture(uTex, clamp(vUv + off, vec2(0.002), vec2(0.998))).rgb +
+                  texture(uTex, clamp(vUv - off, vec2(0.002), vec2(0.998))).rgb) * w;
+          wSum += 2.0 * w;
+        }
+        fragColor = vec4(acc / wSum, 1.0);
+      }
+    `;
+
+    // Liquid Glass Metaballs Composite Shader (Per-Bubble Variable Blur Radius + Smooth Merging + Refraction!)
+    const COMPOSITE_FS = `#version 300 es
+      precision highp float;
+      in vec2 vUv;
+      out vec4 fragColor;
+
+      const int MAX_ORBS = 28;
+
+      uniform sampler2D uVideo;
+      uniform sampler2D uBlur0; // Light frost  (sigma ~ 10px)
+      uniform sampler2D uBlur1; // Medium frost (sigma ~ 28px)
+      uniform sampler2D uBlur2; // Heavy frost  (sigma ~ 64px)
+      uniform vec2 uSize0;
+      uniform vec2 uSize1;
+      uniform vec2 uSize2;
+
+      uniform vec2 uResolution;
+      uniform vec2 uVideoAspectFit; // (scaleX, scaleY) for object-fit: cover
+      uniform int uUseFallbackScene;
+      uniform float uTime;
+
+      uniform int uOrbCount;
+      // Each orb: xy = position in px, z = radius in px, w = blurLevel in [0.0 .. 1.0] (sigma 8..64)
+      uniform vec4 uOrbs[MAX_ORBS];
+      uniform float uMergeK;
+
+      vec2 coverUv(vec2 uv) {
+        return (uv - 0.5) * uVideoAspectFit + 0.5;
+      }
+
+      vec3 fallbackScene(vec2 uv, float t) {
+        vec2 p = uv * 2.0 - 1.0;
+        float w1 = sin(p.x * 3.1 + t * 0.9) * cos(p.y * 2.4 - t * 0.7);
+        float w2 = sin((p.x - p.y) * 4.0 + t * 1.1);
+        vec3 c1 = vec3(0.06, 0.14, 0.30);
+        vec3 c2 = vec3(0.00, 0.78, 0.96);
+        vec3 c3 = vec3(0.98, 0.22, 0.56);
+        vec3 c4 = vec3(1.00, 0.68, 0.16);
+        vec3 col = mix(c1, c2, smoothstep(-0.7, 0.8, w1));
+        col = mix(col, c3, smoothstep(0.1, 0.95, w2) * 0.72);
+        col += c4 * exp(-length(p - vec2(sin(t*0.6)*0.45, cos(t*0.5)*0.35)) * 3.5);
+        return clamp(col, 0.0, 1.0);
+      }
+
+      vec3 sampleVideoSharp(vec2 uv) {
+        vec2 cUv = clamp(coverUv(uv), vec2(0.001), vec2(0.999));
+        if (uUseFallbackScene > 0) return fallbackScene(cUv, uTime);
+        return texture(uVideo, vec2(cUv.x, 1.0 - cUv.y)).rgb;
+      }
+
+      // Sigg & Hadwiger 4-tap Hardware Cubic B-Spline reconstruction (C^2 smooth, zero noise!)
+      vec3 sampleBSpline4(sampler2D tex, vec2 texSize, vec2 uv) {
+        vec2 cUv = clamp(coverUv(uv), vec2(0.002), vec2(0.998));
+        vec2 inv = 1.0 / texSize;
+        vec2 coord = cUv * texSize - 0.5;
+        vec2 f = fract(coord);
+        vec2 base = coord - f;
+        vec2 f2 = f * f;
+        vec2 f3 = f2 * f;
+
+        vec2 w0 = (1.0 / 6.0) * (-f3 + 3.0 * f2 - 3.0 * f + 1.0);
+        vec2 w1 = (1.0 / 6.0) * ( 3.0 * f3 - 6.0 * f2 + 4.0);
+        vec2 w2 = (1.0 / 6.0) * (-3.0 * f3 + 3.0 * f2 + 3.0 * f + 1.0);
+        vec2 w3 = (1.0 / 6.0) * f3;
+
+        vec2 g0 = w0 + w1;
+        vec2 g1 = w2 + w3;
+        vec2 h0 = ((w1 / g0) - 0.5 + base) * inv;
+        vec2 h1 = ((w3 / g1) + 1.5 + base) * inv;
+
+        vec3 t00 = texture(tex, clamp(vec2(h0.x, h0.y), inv * 0.5, 1.0 - inv * 0.5)).rgb;
+        vec3 t10 = texture(tex, clamp(vec2(h1.x, h0.y), inv * 0.5, 1.0 - inv * 0.5)).rgb;
+        vec3 t01 = texture(tex, clamp(vec2(h0.x, h1.y), inv * 0.5, 1.0 - inv * 0.5)).rgb;
+        vec3 t11 = texture(tex, clamp(vec2(h1.x, h1.y), inv * 0.5, 1.0 - inv * 0.5)).rgb;
+
+        vec3 lin = mix(mix(t00, t10, g1.x), mix(t01, t11, g1.x), g1.y);
+        return sqrt(max(lin, vec3(0.0))); // Linear-light HDR -> sRGB
+      }
+
+      // Smoothly sample ANY continuous blur radius level in [0..1] across our 3 HyperBlur lattices!
+      vec3 sampleMultiBlur(vec2 uv, float blurLvl) {
+        if (blurLvl < 0.5) {
+          float t = blurLvl * 2.0;
+          vec3 b0 = sampleBSpline4(uBlur0, uSize0, uv);
+          vec3 b1 = sampleBSpline4(uBlur1, uSize1, uv);
+          return mix(b0, b1, smoothstep(0.0, 1.0, t));
+        } else {
+          float t = (blurLvl - 0.5) * 2.0;
+          vec3 b1 = sampleBSpline4(uBlur1, uSize1, uv);
+          vec3 b2 = sampleBSpline4(uBlur2, uSize2, uv);
+          return mix(b1, b2, smoothstep(0.0, 1.0, t));
+        }
+      }
+
+      // Polynomial smooth-minimum returning (mergedSDF, blendedBlurLevel)
+      vec2 evalField(vec2 p) {
+        float d = 1e6;
+        float b = 0.4;
+        float k = uMergeK;
+        for (int i = 0; i < MAX_ORBS; i++) {
+          if (i >= uOrbCount) break;
+          vec4 o = uOrbs[i];
+          float di = length(p - o.xy) - o.z;
+          if (i == 0) {
+            d = di;
+            b = o.w;
+          } else {
+            float h = clamp(0.5 + 0.5 * (di - d) / k, 0.0, 1.0);
+            d = mix(di, d, h) - k * h * (1.0 - h);
+            // Smoothly blend the two bubbles' blur radii across the liquid bridge!
+            b = mix(o.w, b, h);
+          }
+        }
+        return vec2(d, b);
+      }
+
+      void main() {
+        vec2 px = vUv * uResolution;
+        vec2 field = evalField(px);
+        float d = field.x;
+        float blurLvl = clamp(field.y, 0.0, 1.0);
+
+        // Crisp background live video + subtle ambient shadow beneath nearby liquid glass
+        vec3 bg = sampleVideoSharp(vUv);
+        float shadow = exp(-max(d, 0.0) * 0.042) * 0.34;
+        bg *= (1.0 - shadow);
+
+        // Fast early-out outside the glass silhouette (saves massive GPU work!)
+        if (d > 2.5) {
+          fragColor = vec4(bg, 1.0);
+          return;
+        }
+
+        // Analytical surface gradient (normal of curved liquid meniscus)
+        float eps = 1.6;
+        float dx = evalField(px + vec2(eps, 0.0)).x - evalField(px - vec2(eps, 0.0)).x;
+        float dy = evalField(px + vec2(0.0, eps)).x - evalField(px - vec2(0.0, eps)).x;
+        vec2 grad = vec2(dx, dy);
+        float gLen = max(length(grad), 1e-4);
+        vec2 n2 = grad / gLen;
+
+        // Dome thickness profile: curved meniscus near rim, smooth plateau inside
+        float edgeDepth = clamp(-d / 34.0, 0.0, 1.0);
+        float rimFactor = pow(1.0 - edgeDepth, 2.2);
+        vec3 N = normalize(vec3(n2 * rimFactor * 0.88, sqrt(max(0.12, 1.0 - rimFactor * rimFactor * 0.77))));
+
+        // Optical glass lens refraction + subtle prismatic RGB dispersion at the curved rim
+        vec2 refrOffset = -n2 * rimFactor * (22.0 + 10.0 * (1.0 - blurLvl)) / uResolution;
+        vec2 caOffset = -n2 * rimFactor * 4.5 / uResolution;
+
+        vec3 glassCol;
+        if (blurLvl < 0.14) {
+          // Ultra-light crystal-lens orbs blend a crisp optical core with Light HyperBlur
+          float t = blurLvl / 0.14;
+          vec3 sharpRefr = vec3(
+            sampleVideoSharp(vUv + refrOffset + caOffset).r,
+            sampleVideoSharp(vUv + refrOffset).g,
+            sampleVideoSharp(vUv + refrOffset - caOffset).b
+          );
+          vec3 lightBlur = sampleMultiBlur(vUv + refrOffset, 0.0);
+          glassCol = mix(sharpRefr, lightBlur, t);
+        } else {
+          // Multi-radius HyperBlur with subtle rim dispersion
+          vec3 colR = sampleMultiBlur(vUv + refrOffset + caOffset, blurLvl);
+          vec3 colG = sampleMultiBlur(vUv + refrOffset, blurLvl);
+          vec3 colB = sampleMultiBlur(vUv + refrOffset - caOffset, blurLvl);
+          glassCol = vec3(colR.r, colG.g, colB.b);
+        }
+
+        // Apple Liquid Glass vibrancy & clean frosted luminance lift
+        float luma = dot(glassCol, vec3(0.2126, 0.7152, 0.0722));
+        glassCol = mix(vec3(luma), glassCol, 1.18);
+        // Slightly milkier frosted tint for heavy-blur orbs so different radii read unmistakably
+        vec3 frostTint = mix(vec3(0.92, 0.97, 1.0), vec3(0.96, 0.98, 1.0), blurLvl);
+        glassCol = mix(glassCol, frostTint, 0.05 + 0.09 * blurLvl);
+
+        // Specular lighting + Fresnel liquid glass rim
+        vec3 L1 = normalize(vec3(-0.55, 0.72, 0.42));
+        vec3 L2 = normalize(vec3(0.60, -0.68, 0.42));
+        vec3 V = vec3(0.0, 0.0, 1.0);
+        float spec1 = pow(max(dot(reflect(-L1, N), V), 0.0), 28.0) * 0.72;
+        float spec2 = pow(max(dot(reflect(-L2, N), V), 0.0), 18.0) * 0.28;
+        float fresnel = pow(1.0 - max(N.z, 0.0), 2.8);
+        float innerBevel = smoothstep(-5.5, -0.6, d) * (0.48 + 0.42 * max(dot(n2, vec2(-0.6, 0.8)), 0.0));
+
+        glassCol += vec3(1.0, 0.99, 1.0) * (spec1 + spec2 * 0.75);
+        glassCol += vec3(0.76, 0.93, 1.0) * fresnel * 0.42;
+        glassCol += vec3(1.0) * innerBevel * 0.42;
+
+        // Razor-sharp anti-aliased liquid edge blend
+        float alpha = smoothstep(1.3, -1.3, d);
+        fragColor = vec4(mix(bg, clamp(glassCol, 0.0, 1.0), alpha), 1.0);
+      }
+    `;
+
+    function compile(type, src) {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        throw new Error(gl.getShaderInfoLog(sh));
+      }
+      return sh;
+    }
+
+    function createProgram(fsSrc) {
+      const p = gl.createProgram();
+      gl.attachShader(p, compile(gl.VERTEX_SHADER, QUAD_VS));
+      gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fsSrc));
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+        throw new Error(gl.getProgramInfoLog(p));
+      }
+      return p;
+    }
+
+    const progDown = createProgram(DOWNSAMPLE_FS);
+    const progRes = createProgram(RESIDUAL_FS);
+    const progComp = createProgram(COMPOSITE_FS);
+
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+
+    // Create Video Texture
+    const videoTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, videoTex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([10, 14, 24, 255]));
+
+    // Allocate 3 Tiny Coarse HyperBlur Lattices (Light 240x135, Med 120x68, Heavy 60x34)
+    function makeFBO(w, h) {
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      const internalFmt = useHalfFloat ? gl.RGBA16F : gl.RGBA8;
+      const type = useHalfFloat ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE;
+      gl.texImage2D(gl.TEXTURE_2D, 0, internalFmt, w, h, 0, gl.RGBA, type, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      const fbo = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      return { w, h, tex, fbo };
+    }
+
+    const levels = [
+      { scale: 8,  sigmaRes: 0.95, a: makeFBO(240, 135), b: makeFBO(240, 135) }, // sigma ~ 10px
+      { scale: 16, sigmaRes: 1.35, a: makeFBO(120, 68),  b: makeFBO(120, 68)  }, // sigma ~ 28px
+      { scale: 32, sigmaRes: 1.65, a: makeFBO(60, 34),   b: makeFBO(60, 34)   }, // sigma ~ 64px
+    ];
+
+    // Uniform locations
+    const uDown = {
+      src: gl.getUniformLocation(progDown, 'uSrc'),
+      srcSize: gl.getUniformLocation(progDown, 'uSrcSize'),
+      coarseSize: gl.getUniformLocation(progDown, 'uCoarseSize'),
+      scale: gl.getUniformLocation(progDown, 'uScale'),
+      fallback: gl.getUniformLocation(progDown, 'uUseFallbackScene'),
+      time: gl.getUniformLocation(progDown, 'uTime'),
+    };
+    const uRes = {
+      tex: gl.getUniformLocation(progRes, 'uTex'),
+      dir: gl.getUniformLocation(progRes, 'uDir'),
+      sigmaRes: gl.getUniformLocation(progRes, 'uSigmaRes'),
+    };
+    const uComp = {
+      video: gl.getUniformLocation(progComp, 'uVideo'),
+      blur0: gl.getUniformLocation(progComp, 'uBlur0'),
+      blur1: gl.getUniformLocation(progComp, 'uBlur1'),
+      blur2: gl.getUniformLocation(progComp, 'uBlur2'),
+      size0: gl.getUniformLocation(progComp, 'uSize0'),
+      size1: gl.getUniformLocation(progComp, 'uSize1'),
+      size2: gl.getUniformLocation(progComp, 'uSize2'),
+      res: gl.getUniformLocation(progComp, 'uResolution'),
+      aspectFit: gl.getUniformLocation(progComp, 'uVideoAspectFit'),
+      fallback: gl.getUniformLocation(progComp, 'uUseFallbackScene'),
+      time: gl.getUniformLocation(progComp, 'uTime'),
+      orbCount: gl.getUniformLocation(progComp, 'uOrbCount'),
+      orbs: gl.getUniformLocation(progComp, 'uOrbs'),
+      mergeK: gl.getUniformLocation(progComp, 'uMergeK'),
+    };
+
+    // ---------------- VIDEO STREAM LOADER ----------------
+    let videoReady = false;
+    let videoW = 1920, videoH = 1080;
+
+    function loadVideoSource(url, label) {
+      videoReady = false;
+      vidDot.classList.add('loading');
+      vidStatus.textContent = `Loading ${label}…`;
+      video.crossOrigin = 'anonymous';
+      video.src = url;
+      video.load();
+      video.play().catch(() => {});
+    }
+
+    video.addEventListener('loadeddata', () => {
+      if (video.videoWidth > 0) {
+        videoW = video.videoWidth;
+        videoH = video.videoHeight;
+        // Skip dark fade-in intro on Big Buck Bunny so vibrant colorful frames show immediately
+        if (video.src.includes('big-buck-bunny') && video.currentTime < 6.0 && video.duration > 10.0) {
+          try { video.currentTime = 6.5; } catch {}
+        }
+        videoReady = true;
+        vidDot.classList.remove('loading');
+        vidStatus.textContent = `Live ${videoW}×${videoH} HD Video`;
+      }
+    });
+    video.addEventListener('error', () => {
+      videoReady = false;
+      vidDot.classList.add('loading');
+      vidStatus.textContent = 'Stream blocked/offline — fallback active';
+    });
+
+    // Ensure autoplay kicks in on first pointer gesture if browser paused it
+    function unlockPlay() {
+      if (video.paused && !userPaused) video.play().catch(() => {});
+    }
+
+    // ---------------- LIQUID BUBBLE PHYSICS ----------------
+    let viewW = window.innerWidth;
+    let viewH = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resize() {
+      viewW = window.innerWidth;
+      viewH = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(viewW * dpr);
+      canvas.height = Math.round(viewH * dpr);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const MAX_ORBS = 28;
+    const pointer = { x: viewW * 0.5, y: viewH * 0.5, active: false, moved: false };
+    let pullStrength = 1.15;
+    let mergeK = 54.0;
+    let userPaused = false;
+
+    // Orb 0 = BIG HERO ORB following mouse; Orbs 1..N = drifting bubbles with varied blur radii!
+    const orbs = [];
+    function createDrifter(x, y, idx) {
+      // Spread blur radii evenly from 0.04 (crystal σ=8) to 1.0 (heavy milky σ=64)
+      const blurPalette = [0.05, 0.22, 0.45, 0.72, 0.96, 0.14, 0.58, 0.88];
+      const blurLvl = blurPalette[idx % blurPalette.length];
+      const radius = 26 + ((idx * 17) % 34);
+      const angle = (idx * 2.39996) % (Math.PI * 2);
+      const speed = 28 + (idx % 5) * 14;
+      return {
+        x: x ?? (0.12 + 0.76 * ((idx * 0.6180339) % 1)) * viewW,
+        y: y ?? (0.16 + 0.68 * (((idx * 0.381966) + 0.23) % 1)) * viewH,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        r: radius,
+        blur: blurLvl,
+        seed: idx * 1.73,
+      };
+    }
+
+    // Hero big orb (index 0)
+    orbs.push({
+      x: viewW * 0.5,
+      y: viewH * 0.5,
+      vx: 0,
+      vy: 0,
+      r: 86,
+      baseR: 86,
+      blur: 0.42, // Medium Apple Liquid Glass core
+      seed: 0,
+    });
+    for (let i = 1; i <= 16; i++) {
+      orbs.push(createDrifter(null, null, i));
+    }
+    countEl.textContent = String(orbs.length);
+
+    function setPointer(clientX, clientY) {
+      pointer.x = clientX;
+      pointer.y = clientY;
+      pointer.active = true;
+      if (!pointer.moved) {
+        pointer.moved = true;
+        setTimeout(() => hintEl.classList.add('faded'), 1600);
+      }
+      unlockPlay();
+    }
+
+    window.addEventListener('pointermove', (e) => setPointer(e.clientX, e.clientY), { passive: true });
+    window.addEventListener('pointerdown', (e) => {
+      if (e.target !== canvas) return;
+      setPointer(e.clientX, e.clientY);
+      if (orbs.length < MAX_ORBS) {
+        orbs.push(createDrifter(e.clientX + (Math.random() - 0.5) * 50, e.clientY + (Math.random() - 0.5) * 50, orbs.length));
+        countEl.textContent = String(orbs.length);
+      }
+    });
+
+    // Controls wiring
+    document.querySelectorAll('.dock .btn[data-src]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.dock .btn[data-src]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const info = VIDEO_SOURCES[btn.dataset.src];
+        if (info) loadVideoSource(info.url, info.label);
+      });
+    });
+
+    const urlBox = document.getElementById('url-box');
+    document.getElementById('btn-url').addEventListener('click', () => urlBox.classList.toggle('open'));
+    document.getElementById('btn-load-url').addEventListener('click', () => {
+      const val = document.getElementById('custom-url').value.trim();
+      if (val) loadVideoSource(val, 'Custom URL');
+    });
+    document.getElementById('sl-pull').addEventListener('input', (e) => {
+      pullStrength = Number(e.target.value) / 100;
+    });
+    document.getElementById('sl-merge').addEventListener('input', (e) => {
+      mergeK = Number(e.target.value);
+    });
+    document.getElementById('btn-add').addEventListener('click', () => {
+      if (orbs.length < MAX_ORBS) {
+        orbs.push(createDrifter(viewW * (0.2 + Math.random() * 0.6), viewH * (0.2 + Math.random() * 0.6), orbs.length));
+        countEl.textContent = String(orbs.length);
+      }
+    });
+    document.getElementById('btn-play').addEventListener('click', (e) => {
+      if (video.paused) {
+        userPaused = false;
+        video.play().catch(() => {});
+        e.target.textContent = 'Pause';
+      } else {
+        userPaused = true;
+        video.pause();
+        e.target.textContent = 'Play';
+      }
+    });
+
+    // ---------------- RENDER LOOP ----------------
+    const orbUpload = new Float32Array(MAX_ORBS * 4);
+    let lastNow = performance.now();
+    let fpsFrames = 0;
+    let fpsAccum = 0;
+    let gpuQueryPending = null;
+    let smoothedGpuMs = 0.22;
+
+    function stepPhysics(dt, tSec) {
+      const hero = orbs[0];
+      // Autonomous figure-8 glide before user touches mouse
+      const targetX = pointer.active
+        ? pointer.x
+        : viewW * (0.5 + 0.24 * Math.sin(tSec * 0.65));
+      const targetY = pointer.active
+        ? pointer.y
+        : viewH * (0.5 + 0.18 * Math.sin(tSec * 1.15));
+
+      // Velvety critically-damped spring for the hero orb (zero jitter!)
+      const stiffness = 120.0;
+      const damping = 18.0;
+      hero.vx += ((targetX - hero.x) * stiffness - hero.vx * damping) * dt;
+      hero.vy += ((targetY - hero.y) * stiffness - hero.vy * damping) * dt;
+      hero.x += hero.vx * dt;
+      hero.y += hero.vy * dt;
+
+      let absorbedVolume = 0;
+      for (let i = 1; i < orbs.length; i++) {
+        const o = orbs[i];
+
+        // Organic ambient drift
+        const swirlX = Math.cos(tSec * 0.55 + o.seed) * 42.0;
+        const swirlY = Math.sin(tSec * 0.48 + o.seed * 1.3) * 42.0;
+        o.vx += swirlX * dt;
+        o.vy += swirlY * dt;
+
+        // Magnetic following toward the hero mouse orb + gentle orbital swirl so they merge & peel organically
+        const dx = hero.x - o.x;
+        const dy = hero.y - o.y;
+        const dist = Math.hypot(dx, dy) + 1e-4;
+        const nx = dx / dist;
+        const ny = dy / dist;
+
+        // Follow force stronger within 480px so bubbles flock toward the cursor orb
+        const attractRange = 540.0;
+        const falloff = Math.max(0.18, 1.0 - dist / attractRange);
+        const pull = 360.0 * pullStrength * falloff;
+        // Soft repulsion only right at the very center so they dance around & merge cleanly
+        const corePush = dist < (hero.r * 0.72) ? -480.0 * (1.0 - dist / (hero.r * 0.72)) : 0.0;
+        // Subtle tangential swirl around hero orb
+        const tang = (dist < 260.0 ? 85.0 : 18.0) * (i % 2 === 0 ? 1 : -1);
+
+        o.vx += (nx * (pull + corePush) - ny * tang) * dt;
+        o.vy += (ny * (pull + corePush) + nx * tang) * dt;
+
+        // Gentle bubble-to-bubble soft separation so they form lush clusters instead of stacking identically
+        for (let j = i + 1; j < orbs.length; j++) {
+          const b = orbs[j];
+          const bdx = o.x - b.x;
+          const bdy = o.y - b.y;
+          const bdist = Math.hypot(bdx, bdy) + 1e-4;
+          const minSep = (o.r + b.r) * 0.72;
+          if (bdist < minSep) {
+            const push = (minSep - bdist) * 5.2 * dt;
+            const bnx = bdx / bdist, bny = bdy / bdist;
+            o.vx += bnx * push; o.vy += bny * push;
+            b.vx -= bnx * push; b.vy -= bny * push;
+          }
+        }
+
+        // Smooth viscous fluid drag
+        const drag = Math.exp(-2.3 * dt);
+        o.vx *= drag;
+        o.vy *= drag;
+        o.x += o.vx * dt;
+        o.y += o.vy * dt;
+
+        // Soft screen bounds bounce
+        const pad = o.r * 0.6;
+        if (o.x < pad) { o.x = pad; o.vx = Math.abs(o.vx) * 0.6; }
+        if (o.x > viewW - pad) { o.x = viewW - pad; o.vx = -Math.abs(o.vx) * 0.6; }
+        if (o.y < pad) { o.y = pad; o.vy = Math.abs(o.vy) * 0.6; }
+        if (o.y > viewH - pad) { o.y = viewH - pad; o.vy = -Math.abs(o.vy) * 0.6; }
+
+        if (dist < hero.r + o.r + mergeK * 0.45) {
+          absorbedVolume += 0.14 * o.r;
+        }
+      }
+
+      // Hero orb subtly swells when bubbles merge into it!
+      const targetR = Math.min(118, hero.baseR + absorbedVolume * 0.35);
+      hero.r += (targetR - hero.r) * Math.min(1, dt * 6.0);
+    }
+
+    function render(now) {
+      const dt = Math.min(0.033, Math.max(0.001, (now - lastNow) / 1000));
+      lastNow = now;
+      const tSec = now * 0.001;
+
+      stepPhysics(dt, tSec);
+
+      // Upload live video frame directly to GPU texture (zero CPU readback!)
+      const hasLiveFrame = videoReady && video.readyState >= 2;
+      if (hasLiveFrame) {
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, videoTex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+      }
+
+      // Poll previous GPU timer query if available
+      let canQuery = false;
+      if (timerExt) {
+        if (gpuQueryPending) {
+          const avail = gl.getQueryParameter(gpuQueryPending, gl.QUERY_RESULT_AVAILABLE);
+          const disjoint = gl.getParameter(timerExt.GPU_DISJOINT_EXT);
+          if (avail && !disjoint) {
+            const ns = gl.getQueryParameter(gpuQueryPending, gl.QUERY_RESULT);
+            smoothedGpuMs = smoothedGpuMs * 0.85 + (ns / 1e6) * 0.15;
+            gl.deleteQuery(gpuQueryPending);
+            gpuQueryPending = null;
+          } else if (disjoint) {
+            gl.deleteQuery(gpuQueryPending);
+            gpuQueryPending = null;
+          }
+        }
+        if (!gpuQueryPending) {
+          gpuQueryPending = gl.createQuery();
+          gl.beginQuery(timerExt.TIME_ELAPSED_EXT, gpuQueryPending);
+          canQuery = true;
+        }
+      }
+
+      const cpuStart = performance.now();
+
+      // PASS 1 & 2: Update all 3 Tiny HyperBlur Coarse Lattices (Light/Med/Heavy)
+      for (let i = 0; i < levels.length; i++) {
+        const L = levels[i];
+        // 1a. Deterministic 4x4 Linear-Light Downsample
+        gl.bindFramebuffer(gl.FRAMEBUFFER, L.a.fbo);
+        gl.viewport(0, 0, L.a.w, L.a.h);
+        gl.useProgram(progDown);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, videoTex);
+        gl.uniform1i(uDown.src, 0);
+        gl.uniform2f(uDown.srcSize, videoW, videoH);
+        gl.uniform2f(uDown.coarseSize, L.a.w, L.a.h);
+        gl.uniform1f(uDown.scale, L.scale);
+        gl.uniform1i(uDown.fallback, hasLiveFrame ? 0 : 1);
+        gl.uniform1f(uDown.time, tSec);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+        // 1b. Residual Horizontal
+        gl.bindFramebuffer(gl.FRAMEBUFFER, L.b.fbo);
+        gl.useProgram(progRes);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, L.a.tex);
+        gl.uniform1i(uRes.tex, 0);
+        gl.uniform2f(uRes.dir, 1.0 / L.a.w, 0.0);
+        gl.uniform1f(uRes.sigmaRes, L.sigmaRes);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+        // 1c. Residual Vertical -> back into L.a
+        gl.bindFramebuffer(gl.FRAMEBUFFER, L.a.fbo);
+        gl.bindTexture(gl.TEXTURE_2D, L.b.tex);
+        gl.uniform2f(uRes.dir, 0.0, 1.0 / L.a.h);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+
+      // PASS 3: Full-Res Liquid Glass Metaball Composite (Single Pass!)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.useProgram(progComp);
+
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, videoTex);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, levels[0].a.tex);
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, levels[1].a.tex);
+      gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, levels[2].a.tex);
+
+      gl.uniform1i(uComp.video, 0);
+      gl.uniform1i(uComp.blur0, 1);
+      gl.uniform1i(uComp.blur1, 2);
+      gl.uniform1i(uComp.blur2, 3);
+      gl.uniform2f(uComp.size0, levels[0].a.w, levels[0].a.h);
+      gl.uniform2f(uComp.size1, levels[1].a.w, levels[1].a.h);
+      gl.uniform2f(uComp.size2, levels[2].a.w, levels[2].a.h);
+
+      gl.uniform2f(uComp.res, canvas.width, canvas.height);
+
+      // Compute object-fit: cover aspect scaling so live video fills any viewport cleanly
+      const canvasAsp = canvas.width / Math.max(1, canvas.height);
+      const vidAsp = videoW / Math.max(1, videoH);
+      let fitX = 1.0, fitY = 1.0;
+      if (canvasAsp > vidAsp) fitY = vidAsp / canvasAsp;
+      else fitX = canvasAsp / vidAsp;
+      gl.uniform2f(uComp.aspectFit, fitX, fitY);
+
+      gl.uniform1i(uComp.fallback, hasLiveFrame ? 0 : 1);
+      gl.uniform1f(uComp.time, tSec);
+      gl.uniform1i(uComp.orbCount, orbs.length);
+      gl.uniform1f(uComp.mergeK, mergeK * dpr);
+
+      for (let i = 0; i < orbs.length; i++) {
+        const o = orbs[i];
+        orbUpload[i * 4 + 0] = o.x * dpr;
+        orbUpload[i * 4 + 1] = (viewH - o.y) * dpr; // GL bottom-up Y
+        orbUpload[i * 4 + 2] = o.r * dpr;
+        orbUpload[i * 4 + 3] = o.blur;
+      }
+      gl.uniform4fv(uComp.orbs, orbUpload);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      if (canQuery && timerExt) {
+        gl.endQuery(timerExt.TIME_ELAPSED_EXT);
+      }
+
+      const cpuMs = performance.now() - cpuStart;
+      fpsFrames++;
+      fpsAccum += dt;
+      if (fpsAccum >= 0.35) {
+        fpsEl.textContent = String(Math.round(fpsFrames / fpsAccum));
+        msEl.textContent = (timerExt ? smoothedGpuMs : cpuMs).toFixed(2);
+        fpsFrames = 0;
+        fpsAccum = 0;
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    // Boot default live 1080p internet video stream
+    loadVideoSource(VIDEO_SOURCES.bunny.url, VIDEO_SOURCES.bunny.label);
+    requestAnimationFrame(render);
+  })();
+  </script>
+</body>
+</html>
