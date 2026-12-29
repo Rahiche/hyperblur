@@ -1,6 +1,7 @@
 /* ==========================================================================
-   HyperBlur — Interactive Keynote Scrollytelling & Live Playground Engine
-   Zero dependencies · Retina DPR · Smooth Lerped Scroll · HTTP & file:// safe
+   HyperBlur — WebGL2 GPU-Accelerated Keynote Scrollytelling & Live Playground
+   Real GPU HyperBlur (BN-RC4 / T-BN-RC4 / Exact + 4-Tap Cubic B-Spline)
+   Zero CPU pixel loops · Zero shadowBlur · Zero DOM thrash · Locked 120 FPS
    ========================================================================== */
 
 (() => {
@@ -11,7 +12,7 @@
   // --------------------------------------------------------------------------
   const TAU = Math.PI * 2;
   const PHI = 1.618033988749895;
-  const GOLDEN_ANGLE = PHI * (Math.PI * 0.5); // ~145.6 deg / orthogonal step
+  const GOLDEN_ANGLE = PHI * (Math.PI * 0.5);
 
   const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -25,12 +26,10 @@
     return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
   };
 
-  // Deterministic blue-noise-like 2D phase (Interleaved Gradient Noise — Jimenez)
   function ign(x, y) {
     return (52.9829189 * ((0.06711056 * x + 0.00583715 * y) % 1)) % 1;
   }
 
-  // Rounded rectangle helper (cross-browser safe)
   function roundRectPath(ctx, x, y, w, h, r) {
     const rad = Math.min(r, w * 0.5, h * 0.5);
     ctx.beginPath();
@@ -42,7 +41,6 @@
     ctx.closePath();
   }
 
-  // Cover-fit image rectangle calculation
   function coverRect(imgW, imgH, boxW, boxH) {
     const imgRatio = imgW / imgH;
     const boxRatio = boxW / boxH;
@@ -61,25 +59,351 @@
     return { dx, dy, dw, dh };
   }
 
+  // Fast soft halo replacement for expensive 2D ctx.shadowBlur
+  function drawGlowDot(ctx, x, y, r, coreColor, glowRgba) {
+    ctx.fillStyle = glowRgba;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 2.4, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = coreColor;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, TAU);
+    ctx.fill();
+  }
+
   // --------------------------------------------------------------------------
-  // Asset Loader + Safe Pixel Access (works on both http:// and file://)
+  // Shared WebGL2 Shader Utilities
+  // --------------------------------------------------------------------------
+  const VS_FULLSCREEN = `#version 300 es
+    precision highp float;
+    out vec2 vUv;
+    void main() {
+      vec2 pos = vec2((gl_VertexID == 1) ? 3.0 : -1.0, (gl_VertexID == 2) ? 3.0 : -1.0);
+      vUv = pos * 0.5 + 0.5;
+      gl_Position = vec4(pos, 0.0, 1.0);
+    }
+  `;
+
+  // Shared GLSL snippet: Sigg & Hadwiger 4-Tap Hardware Cubic B-Spline
+  const GLSL_CUBIC_BSPLINE = `
+    vec4 sampleCubicBSpline(sampler2D tex, vec2 uv, vec2 texSize) {
+      vec2 invSize = 1.0 / texSize;
+      vec2 texPos = uv * texSize - 0.5;
+      vec2 i = floor(texPos);
+      vec2 f = texPos - i;
+      vec2 f2 = f * f;
+      vec2 f3 = f2 * f;
+
+      vec2 w0 = (1.0 / 6.0) * (-f3 + 3.0 * f2 - 3.0 * f + 1.0);
+      vec2 w1 = (1.0 / 6.0) * (3.0 * f3 - 6.0 * f2 + 4.0);
+      vec2 w2 = (1.0 / 6.0) * (-3.0 * f3 + 3.0 * f2 + 3.0 * f + 1.0);
+      vec2 w3 = (1.0 / 6.0) * f3;
+
+      vec2 g0 = w0 + w1;
+      vec2 g1 = w2 + w3;
+      vec2 h0 = (w1 / max(g0, vec2(1e-5))) - 0.5 + i;
+      vec2 h1 = (w3 / max(g1, vec2(1e-5))) + 1.5 + i;
+
+      vec2 tc0 = clamp(h0 * invSize, 0.5 * invSize, 1.0 - 0.5 * invSize);
+      vec2 tc1 = clamp(h1 * invSize, 0.5 * invSize, 1.0 - 0.5 * invSize);
+
+      vec4 s00 = texture(tex, vec2(tc0.x, tc0.y));
+      vec4 s10 = texture(tex, vec2(tc1.x, tc0.y));
+      vec4 s01 = texture(tex, vec2(tc0.x, tc1.y));
+      vec4 s11 = texture(tex, vec2(tc1.x, tc1.y));
+      return mix(mix(s11, s01, g0.x), mix(s10, s00, g0.x), g0.y);
+    }
+  `;
+
+  // Pass 1: Direct Coarse Lattice Downsample (BN-RC4 / T-BN-RC4 / Exact)
+  const FS_DOWNSAMPLE = `#version 300 es
+    precision highp float;
+    in vec2 vUv;
+    out vec4 fragColor;
+
+    uniform sampler2D uSrc;
+    uniform vec2 uCoarseSize;
+    uniform vec4 uUvBounds; // (u0, v0, u1, v1)
+    uniform int uMode;      // 0 = Static BN-RC4, 1 = Temporal T-BN-RC4, 2 = Exact 4x4
+    uniform float uPhase;
+
+    float ign(vec2 p) {
+      return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
+    }
+
+    void main() {
+      vec2 gid = floor(vUv * uCoarseSize);
+      vec2 span = uUvBounds.zw - uUvBounds.xy;
+      vec2 cellUv = span / uCoarseSize;
+      vec2 center = uUvBounds.xy + (gid + 0.5) * cellUv;
+
+      if (uMode == 2) {
+        vec4 acc = vec4(0.0);
+        for (int y = 0; y < 4; ++y) {
+          for (int x = 0; x < 4; ++x) {
+            vec2 off = (vec2(float(x) - 1.5, float(y) - 1.5) * 0.24) * cellUv;
+            acc += texture(uSrc, clamp(center + off, 0.001, 0.999));
+          }
+        }
+        fragColor = acc * (1.0 / 16.0);
+      } else {
+        float xi1 = fract(ign(gid) + (uMode == 1 ? uPhase : 0.0));
+        float xi2 = fract(ign(gid + vec2(17.0, 31.0)) + (uMode == 1 ? uPhase * 0.754877 : 0.0));
+        float theta = xi1 * 1.57079632679;
+        float r = 0.265 + 0.145 * xi2;
+        vec2 u = vec2(cos(theta), sin(theta)) * r * cellUv;
+        vec2 v = vec2(-sin(theta), cos(theta)) * r * cellUv;
+        vec4 acc = texture(uSrc, clamp(center + u, 0.001, 0.999))
+                 + texture(uSrc, clamp(center - u, 0.001, 0.999))
+                 + texture(uSrc, clamp(center + v, 0.001, 0.999))
+                 + texture(uSrc, clamp(center - v, 0.001, 0.999));
+        fragColor = acc * 0.25;
+      }
+    }
+  `;
+
+  // Pass 2: L2-Resident 5x5 Residual Gaussian + Optional 3x3 Variance-Clamped Temporal EMA
+  const FS_RESIDUAL_EMA = `#version 300 es
+    precision highp float;
+    in vec2 vUv;
+    out vec4 fragColor;
+
+    uniform sampler2D uCoarse;
+    uniform sampler2D uHist;
+    uniform vec2 uCoarseSize;
+    uniform vec2 uShiftCells;
+    uniform float uSigmaRes;
+    uniform int uUseTemporal;
+    uniform int uHasHist;
+
+    void main() {
+      vec2 invSize = 1.0 / uCoarseSize;
+      float inv2s2 = 0.5 / max(uSigmaRes * uSigmaRes, 0.12);
+      vec3 acc = vec3(0.0);
+      float wSum = 0.0;
+
+      for (int dy = -2; dy <= 2; ++dy) {
+        float wy = exp(-float(dy * dy) * inv2s2);
+        for (int dx = -2; dx <= 2; ++dx) {
+          float w = wy * exp(-float(dx * dx) * inv2s2);
+          vec2 tc = clamp(vUv + vec2(float(dx), float(dy)) * invSize, 0.5 * invSize, 1.0 - 0.5 * invSize);
+          acc += texture(uCoarse, tc).rgb * w;
+          wSum += w;
+        }
+      }
+      vec3 cur = acc / wSum;
+
+      if (uUseTemporal == 1 && uHasHist == 1) {
+        // 3x3 neighborhood variance clamping on coarse grid
+        vec3 m1 = vec3(0.0);
+        vec3 m2 = vec3(0.0);
+        for (int dy = -1; dy <= 1; ++dy) {
+          for (int dx = -1; dx <= 1; ++dx) {
+            vec2 tc = clamp(vUv + vec2(float(dx), float(dy)) * invSize, 0.5 * invSize, 1.0 - 0.5 * invSize);
+            vec3 s = texture(uCoarse, tc).rgb;
+            m1 += s;
+            m2 += s * s;
+          }
+        }
+        m1 *= (1.0 / 9.0);
+        vec3 sig = sqrt(max(vec3(0.0), m2 * (1.0 / 9.0) - m1 * m1));
+        vec2 prevUv = clamp(vUv + uShiftCells * invSize, 0.5 * invSize, 1.0 - 0.5 * invSize);
+        vec3 hist = texture(uHist, prevUv).rgb;
+        vec3 cHist = clamp(hist, m1 - 1.35 * sig, m1 + 1.35 * sig);
+        cur = mix(cHist, cur, 0.22);
+      }
+
+      fragColor = vec4(cur, 1.0);
+    }
+  `;
+
+  // Hero Display Shader: Full-Bleed Sharp Scene + Real Zero-Copy Refractive Chromatic Liquid Glass Lens
+  const FS_HERO_GLASS = `#version 300 es
+    precision highp float;
+    in vec2 vUv;
+    out vec4 fragColor;
+
+    uniform sampler2D uSharp;
+    uniform sampler2D uCoarse;
+    uniform vec2 uViewport;
+    uniform vec2 uCoarseSize;
+    uniform vec4 uCover;    // (scaleX, scaleY, offsetX, offsetY) mapping viewport UV -> image UV
+    uniform vec4 uLensRect; // (cx, cy, halfW, halfH) in pixels
+    uniform float uRadius;  // corner radius in pixels
+
+    ${GLSL_CUBIC_BSPLINE}
+
+    float sdRoundedBox(vec2 p, vec2 b, float r) {
+      vec2 q = abs(p) - b + r;
+      return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+    }
+
+    vec3 applyVibrancy(vec3 rgb, float sat) {
+      float luma = dot(rgb, vec3(0.2126, 0.7152, 0.0722));
+      return clamp(mix(vec3(luma), rgb, sat), 0.0, 1.0);
+    }
+
+    void main() {
+      vec2 uvTop = vec2(vUv.x, 1.0 - vUv.y);
+      vec2 px = uvTop * uViewport;
+      vec2 imgUvTop = uvTop * uCover.xy + uCover.zw;
+      vec2 imgUv = vec2(imgUvTop.x, 1.0 - imgUvTop.y);
+      vec3 baseCol = texture(uSharp, clamp(imgUv, 0.001, 0.999)).rgb;
+
+      vec2 p = px - uLensRect.xy;
+      float sd = sdRoundedBox(p, uLensRect.zw, uRadius);
+
+      // Analytical ambient drop shadow outside glass
+      if (sd > 0.0) {
+        vec2 shP = px - (uLensRect.xy + vec2(0.0, 14.0));
+        float shSd = sdRoundedBox(shP, uLensRect.zw, uRadius);
+        float shadow = exp(-max(shSd, 0.0) * 0.045) * 0.48;
+        fragColor = vec4(baseCol * (1.0 - shadow), 1.0);
+        return;
+      }
+
+      // Inside Liquid Glass: optical bevel refraction + RGB chromatic dispersion!
+      float edgeDist = clamp(-sd / 34.0, 0.0, 1.0);
+      float bevel = pow(1.0 - edgeDist, 2.2);
+      vec2 dir = normalize(p + vec2(1e-4));
+      vec2 refractPx = -dir * bevel * 16.0;
+
+      // Subtle 1.045x optical lens magnification around lens center
+      vec2 lensPx = uLensRect.xy + (px - uLensRect.xy) / 1.045;
+      vec2 uvRTop = ((lensPx + refractPx * 1.24) / uViewport) * uCover.xy + uCover.zw;
+      vec2 uvGTop = ((lensPx + refractPx * 1.00) / uViewport) * uCover.xy + uCover.zw;
+      vec2 uvBTop = ((lensPx + refractPx * 0.78) / uViewport) * uCover.xy + uCover.zw;
+      vec2 uvR = vec2(uvRTop.x, 1.0 - uvRTop.y);
+      vec2 uvG = vec2(uvGTop.x, 1.0 - uvGTop.y);
+      vec2 uvB = vec2(uvBTop.x, 1.0 - uvBTop.y);
+
+      float r = sampleCubicBSpline(uCoarse, clamp(uvR, 0.002, 0.998), uCoarseSize).r;
+      float g = sampleCubicBSpline(uCoarse, clamp(uvG, 0.002, 0.998), uCoarseSize).g;
+      float b = sampleCubicBSpline(uCoarse, clamp(uvB, 0.002, 0.998), uCoarseSize).b;
+      vec3 glass = applyVibrancy(vec3(r, g, b), 1.28);
+
+      // Subtle glass depth gradient + top caustic specular sheen
+      vec2 localUv = (p + uLensRect.zw) / (2.0 * uLensRect.zw);
+      float topGrad = clamp(1.0 - localUv.y, 0.0, 1.0);
+      glass = mix(glass, vec3(0.95, 0.98, 1.0), 0.06 + 0.11 * topGrad);
+
+      float sheenDist = length((localUv - vec2(0.32, 0.05)) * vec2(1.0, 1.8));
+      glass += vec3(1.0) * exp(-sheenDist * sheenDist * 3.2) * 0.18;
+
+      // Chromatic dispersion prism rim + crisp Fresnel bevel
+      float rim = smoothstep(-5.5, -0.5, sd);
+      float outerLine = smoothstep(-2.2, -0.2, sd);
+      vec3 prism = mix(vec3(0.0, 0.90, 1.0), vec3(1.0, 0.27, 0.42), clamp(localUv.x * 0.65 + localUv.y * 0.55, 0.0, 1.0));
+      float topLight = clamp(0.42 + 0.58 * (-dir.y * 0.75 - dir.x * 0.35), 0.22, 1.0);
+      glass += prism * outerLine * 0.42;
+      glass += vec3(0.92, 0.97, 1.0) * rim * 0.48 * topLight;
+      glass += vec3(0.22, 0.78, 1.0) * bevel * 0.10;
+
+      // Anti-aliased SDF edge blend
+      float aa = smoothstep(0.0, -1.5, sd);
+      fragColor = vec4(mix(baseCol, clamp(glass, 0.0, 1.0), aa), 1.0);
+    }
+  `;
+
+  // Playground Display Shader: Left Sharp Original vs Right Live GPU Cubic B-Spline HyperBlur
+  const FS_PLAYGROUND_DISPLAY = `#version 300 es
+    precision highp float;
+    in vec2 vUv;
+    out vec4 fragColor;
+
+    uniform sampler2D uSharp;
+    uniform sampler2D uCoarse;
+    uniform vec2 uCoarseSize;
+    uniform vec4 uUvBounds; // (u0, v0, u1, v1)
+    uniform float uSplit;
+
+    ${GLSL_CUBIC_BSPLINE}
+
+    void main() {
+      if (vUv.x < uSplit) {
+        vec2 imgUv = mix(uUvBounds.xy, uUvBounds.zw, vUv);
+        fragColor = vec4(texture(uSharp, clamp(imgUv, 0.001, 0.999)).rgb, 1.0);
+      } else {
+        vec3 col = sampleCubicBSpline(uCoarse, clamp(vUv, 0.001, 0.999), uCoarseSize).rgb;
+        // Subtle frosted glass sheen on right half
+        float t = clamp((vUv.x - uSplit) / max(0.001, 1.0 - uSplit), 0.0, 1.0);
+        col = mix(col, vec3(1.0), 0.045 * (1.0 - t));
+        col *= (1.0 - 0.08 * t * vUv.y);
+        fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+      }
+    }
+  `;
+
+  function compileShader(gl, type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      console.error('WebGL2 shader error:', gl.getShaderInfoLog(sh));
+      gl.deleteShader(sh);
+      return null;
+    }
+    return sh;
+  }
+
+  function createProgram(gl, vsSrc, fsSrc) {
+    const vs = compileShader(gl, gl.VERTEX_SHADER, vsSrc);
+    const fs = compileShader(gl, gl.FRAGMENT_SHADER, fsSrc);
+    if (!vs || !fs) return null;
+    const prog = gl.createProgram();
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      console.error('WebGL2 link error:', gl.getProgramInfoLog(prog));
+      gl.deleteProgram(prog);
+      return null;
+    }
+    return prog;
+  }
+
+  function createTextureFromImage(gl, img) {
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    return tex;
+  }
+
+  function createFBO(gl, w, h) {
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+
+    const fb = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return { fb, tex, w, h };
+  }
+
+  // --------------------------------------------------------------------------
+  // Asset Loader (Fast Parallel Decode + Pre-baked Scrollytelling Helpers)
   // --------------------------------------------------------------------------
   const Assets = {
     tokyo: null,
     alpine: null,
     ready: false,
-    // Pre-downsampled frosted blur buffers (pure drawImage — never taints!)
     tokyoFrost: null,
-    alpineFrost: null,
     tokyoCoarse: null,
-    // Working pixel buffers for genuine BN-RC4 / T-BN-RC4 math (when untainted)
-    pixelBuffers: {},
-    canReadPixels: false,
-    // Authentic Shibuya neon fallback palette if opened via file://
     fallbackPatch: null,
   };
 
-  // Focal region in tokyo_neon.jpg (vibrant cyan/amber/blue/magenta neon signage)
   const FOCUS_U = 0.652;
   const FOCUS_V = 0.256;
 
@@ -92,7 +416,6 @@
     g1.imageSmoothingQuality = 'high';
     g1.drawImage(img, 0, 0, wSmall, hSmall);
 
-    // Smooth upsample cascade for creamy cubic-like frosted blur
     const c2 = document.createElement('canvas');
     c2.width = wSmall * 3;
     c2.height = hSmall * 3;
@@ -110,24 +433,6 @@
     return c2;
   }
 
-  function tryExtractPixelBuffer(key, img, targetW, targetH) {
-    try {
-      const c = document.createElement('canvas');
-      c.width = targetW;
-      c.height = targetH;
-      const g = c.getContext('2d', { willReadFrequently: true });
-      g.imageSmoothingEnabled = true;
-      g.imageSmoothingQuality = 'high';
-      g.drawImage(img, 0, 0, targetW, targetH);
-      const data = g.getImageData(0, 0, targetW, targetH).data;
-      Assets.pixelBuffers[key] = { data, w: targetW, h: targetH };
-      Assets.canReadPixels = true;
-      return true;
-    } catch (_err) {
-      return false;
-    }
-  }
-
   function buildFallbackNeonPatch(cols, rows) {
     const out = new Uint8Array(cols * rows * 3);
     for (let y = 0; y < rows; y++) {
@@ -136,26 +441,19 @@
         const u = x / cols;
         const v = y / rows;
         let r = 16, g = 24, b = 46;
-        // Recreate vibrant Shibuya cyan/amber/electric-blue/rose neon signage
         if (u > 0.12 && u < 0.44 && v > 0.15 && v < 0.82) {
-          // Electric cyan & white sign
           const stripe = Math.sin(y * 1.15 + x * 0.25) > -0.25;
           r = stripe ? 32 : 185;
           g = stripe ? 212 : 244;
           b = 255;
         } else if (u >= 0.48 && u < 0.78 && v > 0.12 && v < 0.76) {
-          // Warm amber / orange neon sign
           const glow = 0.72 + 0.28 * Math.sin(x * 0.9 + y * 0.7);
           r = Math.round(255 * glow);
           g = Math.round(168 * glow);
           b = Math.round(42 * glow);
         } else if (u >= 0.78 && v > 0.22 && v < 0.88) {
-          // Magenta / rose neon edge
-          r = 248;
-          g = 68;
-          b = 132;
+          r = 248; g = 68; b = 132;
         } else if (v > 0.76) {
-          // Wet street cyan/amber reflection
           r = Math.round(40 + 140 * Math.abs(Math.sin(x * 0.6)));
           g = Math.round(110 + 90 * Math.abs(Math.cos(x * 0.4)));
           b = Math.round(190 + 55 * Math.sin(y * 0.8));
@@ -172,6 +470,7 @@
   function loadImage(src) {
     return new Promise((resolve) => {
       const img = new Image();
+      img.decoding = 'async';
       img.onload = () => resolve(img);
       img.onerror = () => resolve(null);
       img.src = src;
@@ -190,11 +489,8 @@
     if (tokyo) {
       Assets.tokyoFrost = buildDownsampledFrost(tokyo, 44, 25, 2);
       Assets.tokyoCoarse = buildDownsampledFrost(tokyo, 56, 32, 1);
-      tryExtractPixelBuffer('tokyo', tokyo, 512, 288);
-      // Also extract exact high-res zoomed patch around FOCUS_U, FOCUS_V
       try {
-        const patchW = 40;
-        const patchH = 26;
+        const patchW = 40, patchH = 26;
         const c = document.createElement('canvas');
         c.width = patchW;
         c.height = patchH;
@@ -211,50 +507,36 @@
         }
         Assets.fallbackPatch = { data: rgb, w: patchW, h: patchH };
       } catch (_e) {
-        // file:// fallback already populated
+        // file:// fallback already built
       }
-    }
-
-    if (alpine) {
-      Assets.alpineFrost = buildDownsampledFrost(alpine, 44, 25, 2);
-      tryExtractPixelBuffer('alpine', alpine, 512, 288);
     }
 
     Assets.ready = true;
   }
 
-  // Shared Liquid Glass Renderer (Frosted Blur + Refractive Rim + Chromatic Bevel)
-  function drawLiquidGlassPanel(ctx, x, y, w, h, radius, frostCanvas, imgRect, labelLeft, labelRight, opacity = 1) {
+  // Fast Zero-ShadowBlur Liquid Glass helper (used only in StoryStage Chapter 6 & 2D fallback)
+  function drawLiquidGlassPanel2D(ctx, x, y, w, h, radius, frostCanvas, imgRect, labelLeft, labelRight, opacity = 1) {
     if (opacity <= 0.005) return;
     ctx.save();
     ctx.globalAlpha = opacity;
 
-    // Fast ambient shadow (avoids expensive per-frame 2D canvas shadowBlur on Retina displays)
-    ctx.save();
-    for (let s = 3; s >= 1; s--) {
-      const pad = s * 7;
-      roundRectPath(ctx, x - pad * 0.45, y + s * 5, w + pad * 0.9, h + pad * 0.4, radius + pad * 0.35);
-      ctx.fillStyle = `rgba(0, 0, 0, ${0.14 / s + 0.04})`;
-      ctx.fill();
-    }
-    ctx.restore();
+    // Cheap 2-layer ambient shadow (zero shadowBlur)
+    roundRectPath(ctx, x - 6, y + 10, w + 12, h + 8, radius + 5);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.30)';
+    ctx.fill();
 
-    // Clip interior to rounded squircle
     ctx.save();
     roundRectPath(ctx, x, y, w, h, radius);
     ctx.clip();
 
-    // 1. Real-time frosted coarse-lattice image with subtle optical refraction scale (1.045x)
     if (frostCanvas) {
       const cx = x + w * 0.5;
       const cy = y + h * 0.5;
-      const scale = 1.045;
       ctx.save();
       ctx.translate(cx, cy);
-      ctx.scale(scale, scale);
+      ctx.scale(1.045, 1.045);
       ctx.translate(-cx, -cy);
       ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(frostCanvas, imgRect.dx, imgRect.dy, imgRect.dw, imgRect.dh);
       ctx.restore();
     } else {
@@ -262,7 +544,6 @@
       ctx.fillRect(x, y, w, h);
     }
 
-    // 2. Subtle frosted luminance tint & glass depth gradient
     const glassGrad = ctx.createLinearGradient(x, y, x + w * 0.85, y + h);
     glassGrad.addColorStop(0, 'rgba(255, 255, 255, 0.20)');
     glassGrad.addColorStop(0.28, 'rgba(255, 255, 255, 0.05)');
@@ -271,18 +552,6 @@
     ctx.fillStyle = glassGrad;
     ctx.fillRect(x, y, w, h);
 
-    // 3. Top curved specular sheen (Liquid Glass caustic highlight)
-    const specGrad = ctx.createRadialGradient(
-      x + w * 0.28, y - h * 0.15, w * 0.04,
-      x + w * 0.35, y + h * 0.18, w * 0.72
-    );
-    specGrad.addColorStop(0, 'rgba(255, 255, 255, 0.34)');
-    specGrad.addColorStop(0.45, 'rgba(255, 255, 255, 0.06)');
-    specGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-    ctx.fillStyle = specGrad;
-    ctx.fillRect(x, y, w, h);
-
-    // 4. Optional crisp minimal footer badge inside glass
     if (labelLeft || labelRight) {
       const padX = Math.max(16, w * 0.055);
       const baseY = y + h - 18;
@@ -292,7 +561,6 @@
         ctx.beginPath();
         ctx.arc(x + padX + 4, baseY - 3.5, 3.2, 0, TAU);
         ctx.fill();
-
         ctx.fillStyle = 'rgba(255, 255, 255, 0.90)';
         ctx.textAlign = 'left';
         ctx.fillText(labelLeft, x + padX + 14, baseY);
@@ -303,44 +571,34 @@
         ctx.fillText(labelRight, x + w - padX, baseY);
       }
     }
+    ctx.restore();
 
-    ctx.restore(); // end interior clip
-
-    // 5. Chromatic Dispersion Prism Rim (Cyan top-left, Rose bottom-right)
-    ctx.save();
     roundRectPath(ctx, x - 0.8, y - 0.8, w + 1.6, h + 1.6, radius + 0.8);
-    const chromaCyan = ctx.createLinearGradient(x, y, x + w, y + h);
-    chromaCyan.addColorStop(0, 'rgba(0, 229, 255, 0.55)');
-    chromaCyan.addColorStop(0.35, 'rgba(255, 255, 255, 0.08)');
-    chromaCyan.addColorStop(1, 'rgba(255, 69, 103, 0.42)');
-    ctx.strokeStyle = chromaCyan;
+    const chroma = ctx.createLinearGradient(x, y, x + w, y + h);
+    chroma.addColorStop(0, 'rgba(0, 229, 255, 0.55)');
+    chroma.addColorStop(0.35, 'rgba(255, 255, 255, 0.08)');
+    chroma.addColorStop(1, 'rgba(255, 69, 103, 0.42)');
+    ctx.strokeStyle = chroma;
     ctx.lineWidth = 1.6;
     ctx.stroke();
-    ctx.restore();
 
-    // 6. Crisp Specular Inner Bevel
-    ctx.save();
     roundRectPath(ctx, x + 0.6, y + 0.6, w - 1.2, h - 1.2, radius - 0.5);
-    const bevelGrad = ctx.createLinearGradient(x, y, x, y + h);
-    bevelGrad.addColorStop(0, 'rgba(255, 255, 255, 0.68)');
-    bevelGrad.addColorStop(0.22, 'rgba(255, 255, 255, 0.16)');
-    bevelGrad.addColorStop(0.82, 'rgba(255, 255, 255, 0.08)');
-    bevelGrad.addColorStop(1, 'rgba(255, 255, 255, 0.42)');
-    ctx.strokeStyle = bevelGrad;
+    const bevel = ctx.createLinearGradient(x, y, x, y + h);
+    bevel.addColorStop(0, 'rgba(255, 255, 255, 0.68)');
+    bevel.addColorStop(0.25, 'rgba(255, 255, 255, 0.14)');
+    bevel.addColorStop(1, 'rgba(255, 255, 255, 0.40)');
+    ctx.strokeStyle = bevel;
     ctx.lineWidth = 1.15;
     ctx.stroke();
-    ctx.restore();
-
     ctx.restore();
   }
 
   // --------------------------------------------------------------------------
-  // HERO STAGE — Interactive Draggable Liquid Glass Lens over Tokyo Neon
+  // HERO STAGE — WebGL2 GPU Real Zero-Copy HyperBlur Liquid Glass (120 FPS!)
   // --------------------------------------------------------------------------
   class HeroStage {
     constructor(canvas) {
       this.canvas = canvas;
-      this.ctx = canvas.getContext('2d');
       this.hintEl = document.getElementById('hero-drag-hint');
       this.w = 1280;
       this.h = 720;
@@ -354,8 +612,84 @@
       this.userMoved = false;
       this.visible = true;
 
+      this.gl = canvas.getContext('webgl2', {
+        alpha: false,
+        antialias: false,
+        depth: false,
+        stencil: false,
+        powerPreference: 'high-performance',
+      });
+      this.ctx2d = this.gl ? null : canvas.getContext('2d');
+      this.gpuReady = false;
+
+      if (this.gl) this.initGL();
       this.resize();
       this.bindEvents();
+    }
+
+    initGL() {
+      const gl = this.gl;
+      this.vao = gl.createVertexArray();
+      this.progDown = createProgram(gl, VS_FULLSCREEN, FS_DOWNSAMPLE);
+      this.progRes = createProgram(gl, VS_FULLSCREEN, FS_RESIDUAL_EMA);
+      this.progHero = createProgram(gl, VS_FULLSCREEN, FS_HERO_GLASS);
+      if (!this.progDown || !this.progRes || !this.progHero) {
+        this.gl = null;
+        this.ctx2d = this.canvas.getContext('2d');
+        return;
+      }
+      this.uHero = {
+        sharp: gl.getUniformLocation(this.progHero, 'uSharp'),
+        coarse: gl.getUniformLocation(this.progHero, 'uCoarse'),
+        viewport: gl.getUniformLocation(this.progHero, 'uViewport'),
+        coarseSize: gl.getUniformLocation(this.progHero, 'uCoarseSize'),
+        cover: gl.getUniformLocation(this.progHero, 'uCover'),
+        lensRect: gl.getUniformLocation(this.progHero, 'uLensRect'),
+        radius: gl.getUniformLocation(this.progHero, 'uRadius'),
+      };
+      this.coarseW = 54;
+      this.coarseH = 30;
+      this.fboA = createFBO(gl, this.coarseW, this.coarseH);
+      this.fboB = createFBO(gl, this.coarseW, this.coarseH);
+    }
+
+    uploadAssets() {
+      if (!this.gl || !Assets.tokyo) return;
+      const gl = this.gl;
+      this.sharpTex = createTextureFromImage(gl, Assets.tokyo);
+      this.imgW = Assets.tokyo.naturalWidth;
+      this.imgH = Assets.tokyo.naturalHeight;
+
+      // Pre-compute the 31 KB-equivalent coarse HyperBlur field ONCE on GPU!
+      gl.bindVertexArray(this.vao);
+      gl.viewport(0, 0, this.coarseW, this.coarseH);
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.fboA.fb);
+      gl.useProgram(this.progDown);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.sharpTex);
+      gl.uniform1i(gl.getUniformLocation(this.progDown, 'uSrc'), 0);
+      gl.uniform2f(gl.getUniformLocation(this.progDown, 'uCoarseSize'), this.coarseW, this.coarseH);
+      gl.uniform4f(gl.getUniformLocation(this.progDown, 'uUvBounds'), 0, 0, 1, 1);
+      gl.uniform1i(gl.getUniformLocation(this.progDown, 'uMode'), 2); // Exact clean coarse base
+      gl.uniform1f(gl.getUniformLocation(this.progDown, 'uPhase'), 0.0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.fboB.fb);
+      gl.useProgram(this.progRes);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.fboA.tex);
+      gl.uniform1i(gl.getUniformLocation(this.progRes, 'uCoarse'), 0);
+      gl.uniform1i(gl.getUniformLocation(this.progRes, 'uHist'), 0);
+      gl.uniform2f(gl.getUniformLocation(this.progRes, 'uCoarseSize'), this.coarseW, this.coarseH);
+      gl.uniform2f(gl.getUniformLocation(this.progRes, 'uShiftCells'), 0, 0);
+      gl.uniform1f(gl.getUniformLocation(this.progRes, 'uSigmaRes'), 1.35);
+      gl.uniform1i(gl.getUniformLocation(this.progRes, 'uUseTemporal'), 0);
+      gl.uniform1i(gl.getUniformLocation(this.progRes, 'uHasHist'), 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      this.gpuReady = true;
     }
 
     resize() {
@@ -393,73 +727,84 @@
         this.targetY = ny;
       });
 
-      const endDrag = () => {
-        this.dragging = false;
-      };
+      const endDrag = () => { this.dragging = false; };
       this.canvas.addEventListener('pointerup', endDrag);
       this.canvas.addEventListener('pointercancel', endDrag);
     }
 
     render(timeSec) {
       if (!this.visible) return;
-      const ctx = this.ctx;
-      ctx.save();
-      ctx.scale(this.dpr, this.dpr);
 
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(0, 0, this.w, this.h);
-
-      let imgRect = { dx: 0, dy: 0, dw: this.w, dh: this.h };
-      if (Assets.tokyo) {
-        imgRect = coverRect(Assets.tokyo.naturalWidth, Assets.tokyo.naturalHeight, this.w, this.h);
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(Assets.tokyo, imgRect.dx, imgRect.dy, imgRect.dw, imgRect.dh);
-      }
-
-      // Autonomous silky figure-8 glide before user drags
       if (!this.userMoved) {
         this.targetX = 0.5 + Math.sin(timeSec * 0.45) * 0.20;
         this.targetY = 0.64 + Math.sin(timeSec * 0.9) * 0.065;
       }
 
-      const ease = this.dragging ? 0.85 : 0.08;
+      const ease = this.dragging ? 0.45 : 0.08;
       this.lensX += (this.targetX - this.lensX) * ease;
       this.lensY += (this.targetY - this.lensY) * ease;
 
       const lensW = clamp(this.w * 0.30, 260, 420);
       const lensH = clamp(lensW * 0.54, 150, 228);
-      const lx = this.lensX * this.w - lensW * 0.5;
-      const ly = this.lensY * this.h - lensH * 0.5 + (this.userMoved && !this.dragging ? Math.sin(timeSec * 1.6) * 3 : 0);
+      const bob = (this.userMoved && !this.dragging) ? Math.sin(timeSec * 1.6) * 3 : 0;
+      const cx = this.lensX * this.w;
+      const cy = this.lensY * this.h + bob;
 
-      // Subtle glowing target ring underneath the glass showing sampled coarse grid cells
+      if (this.gl && this.gpuReady) {
+        const gl = this.gl;
+        const pw = this.canvas.width;
+        const ph = this.canvas.height;
+        const rect = coverRect(this.imgW, this.imgH, this.w, this.h);
+        const sx = this.w / rect.dw;
+        const sy = this.h / rect.dh;
+        const ox = -rect.dx / rect.dw;
+        const oy = -rect.dy / rect.dh;
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, pw, ph);
+        gl.useProgram(this.progHero);
+        gl.bindVertexArray(this.vao);
+
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, this.sharpTex);
+        gl.uniform1i(this.uHero.sharp, 0);
+
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, this.fboB.tex);
+        gl.uniform1i(this.uHero.coarse, 1);
+
+        gl.uniform2f(this.uHero.viewport, this.w, this.h);
+        gl.uniform2f(this.uHero.coarseSize, this.coarseW, this.coarseH);
+        gl.uniform4f(this.uHero.cover, sx, sy, ox, oy);
+        gl.uniform4f(this.uHero.lensRect, cx, cy, lensW * 0.5, lensH * 0.5);
+        gl.uniform1f(this.uHero.radius, 32.0);
+
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        return;
+      }
+
+      // 2D Canvas fallback (zero shadowBlur)
+      if (!this.ctx2d) return;
+      const ctx = this.ctx2d;
       ctx.save();
-      roundRectPath(ctx, lx + 12, ly + 12, lensW - 24, lensH - 24, 24);
-      ctx.strokeStyle = 'rgba(0, 229, 255, 0.14)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      ctx.restore();
-
-      drawLiquidGlassPanel(
-        ctx,
-        lx,
-        ly,
-        lensW,
-        lensH,
-        32,
-        Assets.tokyoFrost,
-        imgRect,
-        'LIQUID GLASS · 31 KB FIELD',
-        '0.038 ms',
-        1
+      ctx.scale(this.dpr, this.dpr);
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, this.w, this.h);
+      let imgRect = { dx: 0, dy: 0, dw: this.w, dh: this.h };
+      if (Assets.tokyo) {
+        imgRect = coverRect(Assets.tokyo.naturalWidth, Assets.tokyo.naturalHeight, this.w, this.h);
+        ctx.drawImage(Assets.tokyo, imgRect.dx, imgRect.dy, imgRect.dw, imgRect.dh);
+      }
+      drawLiquidGlassPanel2D(
+        ctx, cx - lensW * 0.5, cy - lensH * 0.5, lensW, lensH, 32,
+        Assets.tokyoFrost, imgRect, 'LIQUID GLASS · 31 KB FIELD', '0.038 ms', 1
       );
-
       ctx.restore();
     }
   }
 
   // --------------------------------------------------------------------------
-  // STICKY 6-CHAPTER SCROLLYTELLING ENGINE
+  // STICKY 6-CHAPTER SCROLLYTELLING ENGINE (Zero shadowBlur · Zero DOM Thrash)
   // --------------------------------------------------------------------------
   const CHAPTERS = [
     {
@@ -494,7 +839,6 @@
     },
   ];
 
-  // Blue-noise pre-rotated angle offsets (in radians) for a 5×3 showcase lattice
   const BN_ANGLES = [
     0.18, 1.07, 0.54, 1.38, 0.81,
     1.29, 0.37, 0.92, 0.14, 1.46,
@@ -504,7 +848,7 @@
   class StoryStage {
     constructor(canvas, trackEl) {
       this.canvas = canvas;
-      this.ctx = canvas.getContext('2d');
+      this.ctx = canvas.getContext('2d', { alpha: false });
       this.trackEl = trackEl;
 
       this.eyebrowEl = document.getElementById('story-eyebrow');
@@ -522,44 +866,61 @@
       this.w = 1280;
       this.h = 720;
       this.dpr = 1;
+      this.trackTop = 0;
+      this.scrollable = 1;
       this.targetP = 0;
       this.smoothP = 0;
       this.activeChapter = -1;
-      this.visible = true;
+      this.visible = false;
+
+      // Dirty-check caches so we NEVER touch DOM unless value actually changed!
+      this.lastHudKey = '';
+      this.lastOverlayOpacity = '';
 
       this.resize();
-      this.bindRail();
+      this.bindEvents();
+    }
+
+    measureTrack() {
+      const rect = this.trackEl.getBoundingClientRect();
+      this.trackTop = rect.top + window.scrollY;
+      this.scrollable = Math.max(1, this.trackEl.offsetHeight - window.innerHeight);
+      this.updateScrollFromY(window.scrollY);
+    }
+
+    updateScrollFromY(scrollY) {
+      const rel = scrollY - this.trackTop;
+      this.targetP = clamp(rel / this.scrollable, 0, 1);
+      this.visible = rel > -window.innerHeight - 150 && rel < this.scrollable + window.innerHeight + 150;
     }
 
     resize() {
       const rect = this.canvas.getBoundingClientRect();
-      this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // Cap 2D vector canvas DPR at 1.5 for crisp visuals + 44% less fillrate
+      this.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       this.w = Math.max(1, rect.width);
       this.h = Math.max(1, rect.height);
       this.canvas.width = Math.round(this.w * this.dpr);
       this.canvas.height = Math.round(this.h * this.dpr);
+      this.measureTrack();
     }
 
-    bindRail() {
+    bindEvents() {
+      // Passive scroll listener: zero getBoundingClientRect() inside rAF!
+      window.addEventListener('scroll', () => {
+        this.updateScrollFromY(window.scrollY);
+      }, { passive: true });
+
       this.railDots.forEach((btn) => {
         btn.addEventListener('click', () => {
           const ch = Number(btn.dataset.chapter);
-          const trackTop = this.trackEl.getBoundingClientRect().top + window.scrollY;
-          const scrollable = this.trackEl.offsetHeight - window.innerHeight;
           const destP = (ch + 0.42) / CHAPTERS.length;
           window.scrollTo({
-            top: trackTop + destP * scrollable,
+            top: this.trackTop + destP * this.scrollable,
             behavior: 'smooth',
           });
         });
       });
-    }
-
-    updateScrollTarget() {
-      const rect = this.trackEl.getBoundingClientRect();
-      const scrollable = Math.max(1, this.trackEl.offsetHeight - window.innerHeight);
-      this.targetP = clamp(-rect.top / scrollable, 0, 1);
-      this.visible = rect.bottom > -200 && rect.top < window.innerHeight + 200;
     }
 
     setChapterCopy(idx) {
@@ -576,6 +937,9 @@
     }
 
     setHud(l1, v1, cls1, l2, v2, cls2) {
+      const key = `${l1}|${v1}|${cls1}|${l2}|${v2}|${cls2}`;
+      if (key === this.lastHudKey) return;
+      this.lastHudKey = key;
       this.hudL1.textContent = l1;
       this.hudV1.textContent = v1;
       this.hudV1.className = 'hud-value' + (cls1 ? ' ' + cls1 : '');
@@ -584,7 +948,6 @@
       this.hudV2.className = 'hud-value' + (cls2 ? ' ' + cls2 : '');
     }
 
-    // Helper: read an RGB color from the real zoomed Tokyo Neon patch
     getPatchRGB(gx, gy) {
       const p = Assets.fallbackPatch;
       if (!p) return [40, 180, 255];
@@ -594,7 +957,6 @@
       return [p.data[idx], p.data[idx + 1], p.data[idx + 2]];
     }
 
-    // Helper: draw zoomed Tokyo Neon at magnification `zoom` centered on (FOCUS_U, FOCUS_V)
     drawZoomedTokyo(ctx, zoom, gridAlpha, crispness) {
       const W = this.w;
       const H = this.h;
@@ -602,8 +964,6 @@
 
       const img = Assets.tokyo;
       const base = coverRect(img.naturalWidth, img.naturalHeight, W, H);
-
-      // Focus point in base screen coordinates
       const fx = base.dx + base.dw * FOCUS_U;
       const fy = base.dy + base.dh * FOCUS_V;
 
@@ -612,17 +972,26 @@
       const dx = W * 0.5 - (fx - base.dx) * zoom;
       const dy = H * 0.5 - (fy - base.dy) * zoom;
 
+      // Fast source-crop drawImage so browser never rasterizes off-screen 38x pixels!
+      const sx = clamp((-dx / dw) * img.naturalWidth, 0, img.naturalWidth - 1);
+      const sy = clamp((-dy / dh) * img.naturalHeight, 0, img.naturalHeight - 1);
+      const sw = clamp((W / dw) * img.naturalWidth, 1, img.naturalWidth - sx);
+      const sh = clamp((H / dh) * img.naturalHeight, 1, img.naturalHeight - sy);
+
+      const dstX = dx + (sx / img.naturalWidth) * dw;
+      const dstY = dy + (sy / img.naturalHeight) * dh;
+      const dstW = (sw / img.naturalWidth) * dw;
+      const dstH = (sh / img.naturalHeight) * dh;
+
       ctx.save();
       ctx.imageSmoothingEnabled = crispness < 0.5;
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(img, dx, dy, dw, dh);
+      ctx.drawImage(img, sx, sy, sw, sh, dstX, dstY, dstW, dstH);
       ctx.restore();
 
       const cellPx = dw / img.naturalWidth;
       const originX = ((dx % cellPx) + cellPx) % cellPx;
       const originY = ((dy % cellPx) + cellPx) % cellPx;
 
-      // Pixel grid lines + subtle luminous cell borders
       if (gridAlpha > 0.01 && cellPx >= 8) {
         ctx.save();
         ctx.strokeStyle = `rgba(4, 7, 14, ${0.72 * gridAlpha})`;
@@ -638,7 +1007,6 @@
         }
         ctx.stroke();
 
-        // Subtle inner highlight along top/left edges of visible pixels
         if (cellPx >= 24) {
           ctx.strokeStyle = `rgba(255, 255, 255, ${0.12 * gridAlpha})`;
           ctx.lineWidth = 1;
@@ -655,19 +1023,16 @@
       return { cellPx, originX, originY, dx, dy, dw, dh };
     }
 
-    // ------------------------------------------------------------------------
     // CHAPTER 1: Zoom Into the Photo -> Individual Luminous Pixels
-    // ------------------------------------------------------------------------
     renderChapter1(ctx, t, timeSec) {
       const W = this.w;
       const H = this.h;
-      const zoom = Math.pow(38, easeInOutCubic(t)); // 1x -> 38x
+      const zoom = Math.pow(38, easeInOutCubic(t));
       const gridAlpha = smoothstep(0.42, 0.85, t);
       const crisp = smoothstep(0.48, 0.65, t);
 
       const grid = this.drawZoomedTokyo(ctx, zoom, gridAlpha, crisp);
 
-      // Early targeting reticle zooming into the neon signage
       const reticleAlpha = (1 - smoothstep(0.28, 0.58, t)) * smoothstep(0.02, 0.14, t);
       if (reticleAlpha > 0.01) {
         const size = lerp(190, 62, easeOutCubic(clamp(t * 2, 0, 1)));
@@ -677,22 +1042,22 @@
         const brk = 18;
 
         ctx.save();
-        ctx.strokeStyle = `rgba(0, 229, 255, ${0.9 * reticleAlpha})`;
-        ctx.lineWidth = 2;
-        ctx.shadowColor = 'rgba(0, 229, 255, 0.7)';
-        ctx.shadowBlur = 16;
-
-        // 4 corner brackets
-        const corners = [
-          [-1, -1], [1, -1], [1, 1], [-1, 1],
-        ];
-        corners.forEach(([sx, sy]) => {
+        const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+        // Soft outer glow stroke + crisp inner stroke (zero shadowBlur!)
+        for (let pass = 0; pass < 2; pass++) {
+          ctx.strokeStyle = pass === 0
+            ? `rgba(0, 229, 255, ${0.26 * reticleAlpha})`
+            : `rgba(0, 229, 255, ${0.95 * reticleAlpha})`;
+          ctx.lineWidth = pass === 0 ? 6 : 2;
           ctx.beginPath();
-          ctx.moveTo(cx + sx * half, cy + sy * (half - brk));
-          ctx.lineTo(cx + sx * half, cy + sy * half);
-          ctx.lineTo(cx + sx * (half - brk), cy + sy * half);
+          for (let i = 0; i < 4; i++) {
+            const [sx, sy] = corners[i];
+            ctx.moveTo(cx + sx * half, cy + sy * (half - brk));
+            ctx.lineTo(cx + sx * half, cy + sy * half);
+            ctx.lineTo(cx + sx * (half - brk), cy + sy * half);
+          }
           ctx.stroke();
-        });
+        }
 
         ctx.font = '600 11px ui-monospace, "SF Mono", Menlo, monospace';
         ctx.fillStyle = `rgba(139, 233, 255, ${0.95 * reticleAlpha})`;
@@ -701,7 +1066,6 @@
         ctx.restore();
       }
 
-      // At high magnification, highlight subtle RGB subpixel channels on center tile
       const subAlpha = smoothstep(0.76, 0.98, t);
       if (subAlpha > 0.01 && grid.cellPx > 22) {
         const colIdx = Math.round((W * 0.5 - grid.originX) / grid.cellPx);
@@ -711,51 +1075,44 @@
         const s = grid.cellPx;
 
         ctx.save();
-        ctx.strokeStyle = `rgba(255, 255, 255, ${0.88 * subAlpha})`;
+        ctx.strokeStyle = `rgba(0, 229, 255, ${0.35 * subAlpha})`;
+        ctx.lineWidth = 6;
+        ctx.strokeRect(px, py, s, s);
+        ctx.strokeStyle = `rgba(255, 255, 255, ${0.92 * subAlpha})`;
         ctx.lineWidth = 2;
-        ctx.shadowColor = 'rgba(0, 229, 255, 0.8)';
-        ctx.shadowBlur = 16;
         ctx.strokeRect(px + 1, py + 1, s - 2, s - 2);
 
-        // Subtle R/G/B indicator bars beneath the highlighted pixel
         const rgb = this.getPatchRGB(20, 13);
         const barY = py + s + 12;
         const barW = Math.max(44, s * 1.4);
         const bx = px + s * 0.5 - barW * 0.5;
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = `rgba(6, 10, 18, ${0.82 * subAlpha})`;
+        ctx.fillStyle = `rgba(6, 10, 18, ${0.86 * subAlpha})`;
         roundRectPath(ctx, bx - 8, barY - 6, barW + 16, 26, 8);
         ctx.fill();
 
         const cols = ['#ff4567', '#30d158', '#38bdf8'];
         const labels = ['R', 'G', 'B'];
+        ctx.font = '600 10px ui-monospace, "SF Mono", Menlo, monospace';
+        ctx.textAlign = 'center';
         for (let k = 0; k < 3; k++) {
           const cx = bx + (k + 0.5) * (barW / 3);
           ctx.fillStyle = cols[k];
-          ctx.globalAlpha = subAlpha * (0.75 + 0.25 * Math.sin(timeSec * 3 + k));
-          ctx.font = '600 10px ui-monospace, "SF Mono", Menlo, monospace';
-          ctx.textAlign = 'center';
+          ctx.globalAlpha = subAlpha * (0.78 + 0.22 * Math.sin(timeSec * 3 + k));
           ctx.fillText(`${labels[k]}:${rgb[k]}`, cx, barY + 11);
         }
         ctx.restore();
       }
 
-      this.setHud(
-        'MAGNIFICATION', `${zoom.toFixed(1)}×`, 'cyan',
-        '4K PIXELS', '8,294,400', ''
-      );
+      this.setHud('MAGNIFICATION', `${zoom.toFixed(1)}×`, 'cyan', '4K PIXELS', '8,294,400', '');
     }
 
-    // ------------------------------------------------------------------------
     // CHAPTER 2: How Traditional Blur Works (The Bottleneck / Memory Wall)
-    // ------------------------------------------------------------------------
     renderChapter2(ctx, t, timeSec) {
       const W = this.w;
       const H = this.h;
       const grid = this.drawZoomedTokyo(ctx, 38, 1.0, 1.0);
       const s = grid.cellPx;
 
-      // Darken background pixels subtly so the neighborhood gathering rays glow vividly
       ctx.fillStyle = `rgba(4, 7, 14, ${lerp(0.28, 0.54, smoothstep(0.0, 0.25, t))})`;
       ctx.fillRect(0, 0, W, H);
 
@@ -764,7 +1121,6 @@
       const baseCol = Math.floor(cols * 0.5);
       const baseRow = Math.floor(rows * 0.52);
 
-      // Determine active center pixel based on chapter phase
       let activeCol = baseCol;
       let activeRow = baseRow;
       let sweepProgress = 1;
@@ -773,25 +1129,18 @@
       let totalReads = 0;
 
       if (t < 0.42) {
-        // Phase A: Single center pixel gathers glowing neighbor radius
         sweepProgress = smoothstep(0.04, 0.36, t);
         totalReads = Math.round(sweepProgress * 193);
       } else if (t < 0.66) {
-        // Phase B: Step to adjacent pixel -> show massive overlapping redundant reads
         const stepT = smoothstep(0.42, 0.62, t);
         activeCol = baseCol + (stepT > 0.35 ? 1 : 0);
         showOverlap = stepT > 0.35;
-        sweepProgress = 1;
         totalReads = Math.round(193 + stepT * 193);
       } else {
-        // Phase C: Accelerate rapidly across grid -> Memory Wall!
         speedPhase = smoothstep(0.66, 1.0, t);
         const stepIndex = Math.floor(timeSec * lerp(8, 52, speedPhase) + speedPhase * 120);
-        const spanX = 9;
-        const spanY = 5;
-        activeCol = baseCol - 4 + (stepIndex % spanX);
-        activeRow = baseRow - 2 + (Math.floor(stepIndex / spanX) % spanY);
-        sweepProgress = 1;
+        activeCol = baseCol - 4 + (stepIndex % 9);
+        activeRow = baseRow - 2 + (Math.floor(stepIndex / 9) % 5);
         totalReads = Math.round(386 + Math.pow(speedPhase, 2.2) * 1600818814);
       }
 
@@ -800,7 +1149,6 @@
       const radiusCells = 3.5;
       const radPx = radiusCells * s * easeOutCubic(sweepProgress);
 
-      // If Phase B overlap, draw ghost of previous pixel's kernel footprint in amber/coral
       if (showOverlap) {
         const prevX = grid.originX + (baseCol + 0.5) * s;
         const prevY = grid.originY + (baseRow + 0.5) * s;
@@ -816,7 +1164,6 @@
         ctx.restore();
       }
 
-      // Draw neighborhood glow disc + pulling tendrils from neighbors into center
       if (radPx > 4) {
         ctx.save();
         const discGrad = ctx.createRadialGradient(cx, cy, s * 0.3, cx, cy, radPx);
@@ -828,16 +1175,23 @@
         ctx.fillStyle = discGrad;
         ctx.fill();
 
-        ctx.strokeStyle = 'rgba(255, 90, 120, 0.85)';
-        ctx.lineWidth = 2;
-        ctx.shadowColor = 'rgba(255, 69, 103, 0.75)';
-        ctx.shadowBlur = 18;
+        // Layered glow ring (zero shadowBlur!)
+        ctx.strokeStyle = 'rgba(255, 69, 103, 0.25)';
+        ctx.lineWidth = 7;
         ctx.stroke();
-        ctx.shadowBlur = 0;
+        ctx.strokeStyle = 'rgba(255, 90, 120, 0.88)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
 
-        // Gather tendrils from neighboring pixels inside the radius
         let sumR = 0, sumG = 0, sumB = 0, cnt = 0;
         const maxD = Math.ceil(radiusCells);
+        const lineAlpha = lerp(0.45, 0.22, speedPhase);
+
+        // Batch tendril lines
+        ctx.strokeStyle = `rgba(255, 120, 150, ${lineAlpha})`;
+        ctx.lineWidth = 1.15;
+        ctx.beginPath();
+        const droplets = [];
         for (let dy = -maxD; dy <= maxD; dy++) {
           for (let dx = -maxD; dx <= maxD; dx++) {
             const dist = Math.hypot(dx, dy);
@@ -845,40 +1199,32 @@
             const nx = grid.originX + (activeCol + dx + 0.5) * s;
             const ny = grid.originY + (activeRow + dy + 0.5) * s;
             const rgb = this.getPatchRGB(20 + dx, 13 + dy);
-            sumR += rgb[0];
-            sumG += rgb[1];
-            sumB += rgb[2];
-            cnt++;
+            sumR += rgb[0]; sumG += rgb[1]; sumB += rgb[2]; cnt++;
 
-            // Animated flow pulse from neighbor -> center
-            const flow = (timeSec * (1.6 + speedPhase * 3.5) + dist * 0.22) % 1;
-            const px = lerp(nx, cx, flow);
-            const py = lerp(ny, cy, flow);
-
-            ctx.strokeStyle = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${lerp(0.45, 0.22, speedPhase)})`;
-            ctx.lineWidth = 1.25;
-            ctx.beginPath();
             ctx.moveTo(nx, ny);
             ctx.lineTo(cx, cy);
-            ctx.stroke();
-
-            // Flowing color droplet pulled to center
-            ctx.fillStyle = `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
-            ctx.beginPath();
-            ctx.arc(px, py, 2.3, 0, TAU);
-            ctx.fill();
+            const flow = (timeSec * (1.6 + speedPhase * 3.5) + dist * 0.22) % 1;
+            droplets.push([lerp(nx, cx, flow), lerp(ny, cy, flow), rgb]);
           }
         }
+        ctx.stroke();
 
-        // Blended center pixel output
+        for (let i = 0; i < droplets.length; i++) {
+          const [px, py, rgb] = droplets[i];
+          ctx.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+          ctx.fillRect(px - 2, py - 2, 4, 4);
+        }
+
         const avgR = cnt > 0 ? Math.round(sumR / cnt) : 90;
         const avgG = cnt > 0 ? Math.round(sumG / cnt) : 200;
         const avgB = cnt > 0 ? Math.round(sumB / cnt) : 255;
 
-        ctx.fillStyle = `rgb(${avgR}, ${avgG}, ${avgB})`;
-        ctx.shadowColor = `rgba(${avgR}, ${avgG}, ${avgB}, 0.9)`;
-        ctx.shadowBlur = 20;
+        roundRectPath(ctx, cx - s * 0.54, cy - s * 0.54, s * 1.08, s * 1.08, 9);
+        ctx.fillStyle = `rgba(${avgR}, ${avgG}, ${avgB}, 0.28)`;
+        ctx.fill();
+
         roundRectPath(ctx, cx - s * 0.46, cy - s * 0.46, s * 0.92, s * 0.92, 6);
+        ctx.fillStyle = `rgb(${avgR}, ${avgG}, ${avgB})`;
         ctx.fill();
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 2.2;
@@ -886,7 +1232,6 @@
         ctx.restore();
       }
 
-      // In Phase C, draw dramatic glowing Memory Wall warning callout on right side
       if (speedPhase > 0.15) {
         const alpha = smoothstep(0.15, 0.55, speedPhase);
         const cardW = Math.min(340, W - 48);
@@ -897,7 +1242,7 @@
         ctx.save();
         ctx.globalAlpha = alpha;
         roundRectPath(ctx, cardX, cardY, cardW, cardH, 16);
-        ctx.fillStyle = 'rgba(28, 8, 16, 0.86)';
+        ctx.fillStyle = 'rgba(28, 8, 16, 0.90)';
         ctx.fill();
         ctx.strokeStyle = 'rgba(255, 69, 103, 0.65)';
         ctx.lineWidth = 1.4;
@@ -925,16 +1270,10 @@
       );
     }
 
-    // ------------------------------------------------------------------------
-    // CHAPTER 3: Rethinking the Lattice (Direct 32×32 Coarse Collapse -> 31 KB)
-    // ------------------------------------------------------------------------
+    // CHAPTER 3: Direct 32x32 Coarse Collapse -> 31 KB
     renderChapter3(ctx, t, timeSec) {
       const W = this.w;
       const H = this.h;
-
-      // Phase 1 (0..0.38): Pull back from zoomed pixels to tile grid
-      // Phase 2 (0.38..0.72): Collapse each 32x32 block directly into 1 glowing cell (no pyramid!)
-      // Phase 3 (0.72..1.00): Whole 4K frame shrinks into tiny 31 KB L1 Chip-Cache block
       const pullT = easeInOutCubic(smoothstep(0.0, 0.38, t));
       const collapseT = easeInOutCubic(smoothstep(0.36, 0.72, t));
       const chipT = easeInOutCubic(smoothstep(0.70, 1.0, t));
@@ -942,7 +1281,6 @@
       ctx.fillStyle = '#05070c';
       ctx.fillRect(0, 0, W, H);
 
-      // Compute full-frame viewport rect -> shrinking smoothly into the chip cache die
       const fullW = Math.min(W * 0.82, H * 1.45);
       const fullH = fullW * (9 / 16);
       const targetW = clamp(W * 0.24, 210, 310);
@@ -953,7 +1291,6 @@
       const frameX = (W - frameW) * 0.5;
       const frameY = (H - frameH) * 0.5 + lerp(0, 26, chipT);
 
-      // Early pull-back photo fades cleanly into the coarse lattice
       if (Assets.tokyo && collapseT < 0.92) {
         ctx.save();
         roundRectPath(ctx, frameX, frameY, frameW, frameH, lerp(0, 16, pullT));
@@ -963,13 +1300,11 @@
         if (pullT < 0.85) {
           this.drawZoomedTokyo(ctx, zoom, 1 - pullT, 1 - pullT);
         } else {
-          ctx.imageSmoothingEnabled = true;
           ctx.drawImage(Assets.tokyo, frameX, frameY, frameW, frameH);
         }
         ctx.restore();
       }
 
-      // Draw Apple Silicon L1 / Tile Cache die housing behind the shrunken 31 KB lattice
       if (chipT > 0.05) {
         const dieW = targetW * 1.62;
         const dieH = targetH * 1.88;
@@ -979,7 +1314,6 @@
         ctx.save();
         ctx.globalAlpha = chipT;
 
-        // Ambient cyan/emerald chip glow
         const glow = ctx.createRadialGradient(W * 0.5, frameY + frameH * 0.5, 20, W * 0.5, frameY + frameH * 0.5, dieW * 0.85);
         glow.addColorStop(0, 'rgba(0, 229, 255, 0.20)');
         glow.addColorStop(0.55, 'rgba(48, 209, 88, 0.08)');
@@ -987,28 +1321,23 @@
         ctx.fillStyle = glow;
         ctx.fillRect(dieX - 120, dieY - 120, dieW + 240, dieH + 240);
 
-        // Silicon package outer bezel
         roundRectPath(ctx, dieX, dieY, dieW, dieH, 26);
-        ctx.fillStyle = 'rgba(11, 16, 26, 0.92)';
+        ctx.fillStyle = 'rgba(11, 16, 26, 0.94)';
         ctx.fill();
         ctx.strokeStyle = 'rgba(56, 189, 248, 0.42)';
         ctx.lineWidth = 1.5;
         ctx.stroke();
 
-        // Subtle silicon pin traces around edges
         ctx.strokeStyle = 'rgba(56, 189, 248, 0.18)';
         ctx.lineWidth = 1.2;
+        ctx.beginPath();
         for (let i = 1; i <= 9; i++) {
           const px = dieX + (dieW * i) / 10;
-          ctx.beginPath();
-          ctx.moveTo(px, dieY);
-          ctx.lineTo(px, dieY - 14);
-          ctx.moveTo(px, dieY + dieH);
-          ctx.lineTo(px, dieY + dieH + 14);
-          ctx.stroke();
+          ctx.moveTo(px, dieY); ctx.lineTo(px, dieY - 14);
+          ctx.moveTo(px, dieY + dieH); ctx.lineTo(px, dieY + dieH + 14);
         }
+        ctx.stroke();
 
-        // Chip label
         ctx.font = '600 11px ui-monospace, "SF Mono", Menlo, monospace';
         ctx.fillStyle = 'rgba(139, 233, 255, 0.88)';
         ctx.textAlign = 'left';
@@ -1018,7 +1347,6 @@
         ctx.textAlign = 'right';
         ctx.fillText('FITS IN 31 KB', dieX + dieW - 20, dieY + 26);
 
-        // Bottom comparison badge inside silicon housing
         ctx.font = '600 12px ui-monospace, "SF Mono", Menlo, monospace';
         ctx.fillStyle = 'rgba(235, 242, 255, 0.72)';
         ctx.textAlign = 'center';
@@ -1026,7 +1354,6 @@
         ctx.restore();
       }
 
-      // Draw the 16×9 visual coarse lattice (representing 120×68 @ 4K) collapsing directly!
       const gridCols = 16;
       const gridRows = 9;
       const cellW = frameW / gridCols;
@@ -1035,7 +1362,6 @@
 
       if (blockVisAlpha > 0.01) {
         ctx.save();
-        // Draw coarse image underneath when collapsed
         if (Assets.tokyoCoarse && collapseT > 0.2) {
           ctx.save();
           roundRectPath(ctx, frameX, frameY, frameW, frameH, lerp(8, 12, chipT));
@@ -1046,55 +1372,59 @@
           ctx.restore();
         }
 
+        const boxShrink = lerp(1.0, 0.86, collapseT);
+        const bw = cellW * boxShrink;
+        const bh = cellH * boxShrink;
+        const rayIntensity = Math.sin(collapseT * Math.PI);
+        const inset = lerp(0.45, 0.08, collapseT);
+
+        // Batch cell outlines
+        ctx.strokeStyle = `rgba(56, 189, 248, ${(0.42 - 0.16 * chipT) * blockVisAlpha})`;
+        ctx.lineWidth = chipT > 0.5 ? 0.8 : 1.1;
+        ctx.beginPath();
         for (let r = 0; r < gridRows; r++) {
+          const cy = frameY + (r + 0.5) * cellH;
           for (let c = 0; c < gridCols; c++) {
-            const x0 = frameX + c * cellW;
-            const y0 = frameY + r * cellH;
-            const cx = x0 + cellW * 0.5;
-            const cy = y0 + cellH * 0.5;
-
-            // Block outline fades cleanly as it collapses to a coarse node
-            const boxShrink = lerp(1.0, 0.86, collapseT);
-            const bw = cellW * boxShrink;
-            const bh = cellH * boxShrink;
-
-            ctx.strokeStyle = `rgba(56, 189, 248, ${(0.42 - 0.16 * chipT) * blockVisAlpha})`;
-            ctx.lineWidth = chipT > 0.5 ? 0.8 : 1.1;
-            ctx.strokeRect(cx - bw * 0.5, cy - bh * 0.5, bw, bh);
-
-            // Direct collapse implosion rays (4 block corners folding directly to 1 center cell!)
-            const rayIntensity = Math.sin(collapseT * Math.PI);
-            if (rayIntensity > 0.04) {
-              ctx.strokeStyle = `rgba(0, 229, 255, ${0.72 * rayIntensity})`;
-              ctx.lineWidth = 1.15;
-              const inset = lerp(0.45, 0.08, collapseT);
-              const corners = [
-                [cx - cellW * inset, cy - cellH * inset],
-                [cx + cellW * inset, cy - cellH * inset],
-                [cx + cellW * inset, cy + cellH * inset],
-                [cx - cellW * inset, cy + cellH * inset],
-              ];
-              ctx.beginPath();
-              corners.forEach(([px, py]) => {
-                ctx.moveTo(px, py);
-                ctx.lineTo(cx, cy);
-              });
-              ctx.stroke();
-            }
-
-            // Glowing coarse cell center dot
-            if (collapseT > 0.15) {
-              const dotR = lerp(1.2, Math.max(2.2, Math.min(cellW, cellH) * 0.16), collapseT);
-              const pulse = 0.78 + 0.22 * Math.sin(timeSec * 3.2 + c * 0.5 + r * 0.7);
-              ctx.fillStyle = `rgba(139, 233, 255, ${collapseT * pulse})`;
-              ctx.beginPath();
-              ctx.arc(cx, cy, dotR, 0, TAU);
-              ctx.fill();
-            }
+            const cx = frameX + (c + 0.5) * cellW;
+            ctx.rect(cx - bw * 0.5, cy - bh * 0.5, bw, bh);
           }
         }
+        ctx.stroke();
 
-        // Outer luminous border of the coarse lattice
+        // Batch implosion rays
+        if (rayIntensity > 0.04) {
+          ctx.strokeStyle = `rgba(0, 229, 255, ${0.72 * rayIntensity})`;
+          ctx.lineWidth = 1.15;
+          ctx.beginPath();
+          for (let r = 0; r < gridRows; r++) {
+            const cy = frameY + (r + 0.5) * cellH;
+            for (let c = 0; c < gridCols; c++) {
+              const cx = frameX + (c + 0.5) * cellW;
+              ctx.moveTo(cx - cellW * inset, cy - cellH * inset); ctx.lineTo(cx, cy);
+              ctx.moveTo(cx + cellW * inset, cy - cellH * inset); ctx.lineTo(cx, cy);
+              ctx.moveTo(cx + cellW * inset, cy + cellH * inset); ctx.lineTo(cx, cy);
+              ctx.moveTo(cx - cellW * inset, cy + cellH * inset); ctx.lineTo(cx, cy);
+            }
+          }
+          ctx.stroke();
+        }
+
+        // Batch center dots
+        if (collapseT > 0.15) {
+          const dotR = lerp(1.2, Math.max(2.2, Math.min(cellW, cellH) * 0.16), collapseT);
+          ctx.fillStyle = `rgba(139, 233, 255, ${collapseT * (0.85 + 0.15 * Math.sin(timeSec * 3.2))})`;
+          ctx.beginPath();
+          for (let r = 0; r < gridRows; r++) {
+            const cy = frameY + (r + 0.5) * cellH;
+            for (let c = 0; c < gridCols; c++) {
+              const cx = frameX + (c + 0.5) * cellW;
+              ctx.moveTo(cx + dotR, cy);
+              ctx.arc(cx, cy, dotR, 0, TAU);
+            }
+          }
+          ctx.fill();
+        }
+
         roundRectPath(ctx, frameX, frameY, frameW, frameH, lerp(6, 12, chipT));
         ctx.strokeStyle = `rgba(0, 229, 255, ${lerp(0.35, 0.92, chipT)})`;
         ctx.lineWidth = 1.8;
@@ -1109,18 +1439,14 @@
       );
     }
 
-    // ------------------------------------------------------------------------
-    // CHAPTER 4: Blue-Noise Rotated Centrosymmetric (BN-RC4)
-    // ------------------------------------------------------------------------
+    // CHAPTER 4: Blue-Noise Rotated Centrosymmetric (BN-RC4) — ZERO shadowBlur!
     renderChapter4(ctx, t, timeSec) {
       const W = this.w;
       const H = this.h;
       ctx.fillStyle = '#05070c';
       ctx.fillRect(0, 0, W, H);
 
-      // Morph factor: 0 = Rigid 2x2 Grid (Aliasing), 1 = BN-RC4 (Zero Moiré)
       const morph = easeInOutCubic(smoothstep(0.38, 0.68, t));
-
       const gridCols = 5;
       const gridRows = 3;
       const cellSize = Math.min(W * 0.145, H * 0.195, 148);
@@ -1129,28 +1455,22 @@
       const startX = (W - gridW) * 0.5;
       const startY = (H - gridH) * 0.5 + 34;
 
-      // 1. Background high-contrast crisp stripes (the stress test that breaks rigid grids!)
       const drift = timeSec * 18;
       ctx.save();
       roundRectPath(ctx, startX - 20, startY - 20, gridW + 40, gridH + 40, 22);
       ctx.clip();
-
       ctx.fillStyle = '#070b14';
       ctx.fillRect(startX - 20, startY - 20, gridW + 40, gridH + 40);
 
-      const stripePeriod = cellSize * 0.5; // Resonates destructively with rigid 2x2 grid!
+      const stripePeriod = cellSize * 0.5;
+      const stripeAlpha = lerp(0.28, 0.18, morph);
       for (let x = startX - 80; x < startX + gridW + 80; x += stripePeriod) {
         const sx = x + (drift % stripePeriod);
-        const grad = ctx.createLinearGradient(sx, 0, sx + stripePeriod * 0.42, 0);
-        grad.addColorStop(0, 'rgba(56, 189, 248, 0)');
-        grad.addColorStop(0.5, `rgba(56, 189, 248, ${lerp(0.28, 0.18, morph)})`);
-        grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
-        ctx.fillStyle = grad;
-        ctx.fillRect(sx, startY - 20, stripePeriod * 0.44, gridH + 40);
+        ctx.fillStyle = `rgba(56, 189, 248, ${stripeAlpha * 0.65})`;
+        ctx.fillRect(sx, startY - 20, stripePeriod * 0.24, gridH + 40);
       }
       ctx.restore();
 
-      // 2. Render 5x3 cells comparing Rigid 2x2 vs BN-RC4
       const tapR = cellSize * 0.29;
       for (let r = 0; r < gridRows; r++) {
         for (let c = 0; c < gridCols; c++) {
@@ -1161,17 +1481,15 @@
           const cy = y0 + cellSize * 0.5;
           const isHero = r === 1 && c === 2;
 
-          // Rigid 2x2 angle = pi/4 (axis-aligned square), BN-RC4 rotates each cell by unique blue-noise angle!
           const rigidAngle = Math.PI * 0.25;
           const bnAngle = BN_ANGLES[idx % BN_ANGLES.length];
           const theta = lerp(rigidAngle, bnAngle, morph);
 
-          // Sample stripe intensity at the 4 taps to demonstrate REAL moiré vs stability!
           const dirs = [
-            [Math.cos(theta), Math.sin(theta)],       // +u
-            [-Math.cos(theta), -Math.sin(theta)],     // -u
-            [-Math.sin(theta), Math.cos(theta)],      // +v
-            [Math.sin(theta), -Math.cos(theta)],      // -v
+            [Math.cos(theta), Math.sin(theta)],
+            [-Math.cos(theta), -Math.sin(theta)],
+            [-Math.sin(theta), Math.cos(theta)],
+            [Math.sin(theta), -Math.cos(theta)],
           ];
 
           let sampleSum = 0;
@@ -1181,12 +1499,10 @@
             const phase = ((px - drift) / stripePeriod) * TAU;
             const val = 0.5 + 0.5 * Math.cos(phase);
             sampleSum += val;
-            return { px, py, val };
+            return { px, py };
           });
-          const avg = sampleSum * 0.25;
-          const aliasErr = Math.abs(avg - 0.5) * 2 * (1 - morph);
+          const aliasErr = Math.abs(sampleSum * 0.25 - 0.5) * 2 * (1 - morph);
 
-          // Cell fill shows harsh coral moiré pulse under Rigid 2x2 -> calm cyan/emerald under BN-RC4
           roundRectPath(ctx, x0 + 4, y0 + 4, cellSize - 8, cellSize - 8, 12);
           if (morph < 0.99) {
             ctx.fillStyle = `rgba(255, 69, 103, ${aliasErr * 0.42})`;
@@ -1197,24 +1513,19 @@
 
           ctx.strokeStyle = isHero
             ? (morph > 0.5 ? 'rgba(0, 229, 255, 0.90)' : 'rgba(255, 90, 120, 0.85)')
-            : `rgba(255, 255, 255, ${isHero ? 0.45 : 0.14})`;
+            : 'rgba(255, 255, 255, 0.14)';
           ctx.lineWidth = isHero ? 2 : 1;
           ctx.stroke();
 
-          // Orthogonal crosshairs connecting paired centrosymmetric offsets (+u <-> -u, +v <-> -v)
-          ctx.save();
           ctx.strokeStyle = morph > 0.4
             ? `rgba(0, 229, 255, ${isHero ? 0.88 : 0.44 * morph})`
             : `rgba(255, 90, 120, ${0.32 * (1 - morph)})`;
           ctx.lineWidth = isHero ? 1.8 : 1.1;
           ctx.beginPath();
-          ctx.moveTo(pts[0].px, pts[0].py);
-          ctx.lineTo(pts[1].px, pts[1].py);
-          ctx.moveTo(pts[2].px, pts[2].py);
-          ctx.lineTo(pts[3].px, pts[3].py);
+          ctx.moveTo(pts[0].px, pts[0].py); ctx.lineTo(pts[1].px, pts[1].py);
+          ctx.moveTo(pts[2].px, pts[2].py); ctx.lineTo(pts[3].px, pts[3].py);
           ctx.stroke();
 
-          // Subtle rotation arc on hero cell
           if (isHero && morph > 0.15) {
             ctx.strokeStyle = `rgba(255, 189, 46, ${0.65 * morph})`;
             ctx.lineWidth = 1.4;
@@ -1223,19 +1534,12 @@
             ctx.stroke();
           }
 
-          // The 4 paired tap dots
-          pts.forEach((pt, k) => {
-            ctx.beginPath();
-            ctx.arc(pt.px, pt.py, isHero ? 5.2 : 3.6, 0, TAU);
-            ctx.fillStyle = morph > 0.45
-              ? (k < 2 ? '#00e5ff' : '#38bdf8')
-              : '#ff5274';
-            ctx.shadowColor = morph > 0.45 ? 'rgba(0, 229, 255, 0.8)' : 'rgba(255, 69, 103, 0.8)';
-            ctx.shadowBlur = isHero ? 12 : 6;
-            ctx.fill();
-            ctx.shadowBlur = 0;
+          const dotGlow = morph > 0.45 ? 'rgba(0, 229, 255, 0.22)' : 'rgba(255, 69, 103, 0.22)';
+          for (let k = 0; k < 4; k++) {
+            const pt = pts[k];
+            const dotCol = morph > 0.45 ? (k < 2 ? '#00e5ff' : '#38bdf8') : '#ff5274';
+            drawGlowDot(ctx, pt.px, pt.py, isHero ? 5.2 : 3.6, dotCol, dotGlow);
 
-            // Hero cell vector labels: +u, -u, +v, -v
             if (isHero && morph > 0.4) {
               const tags = ['+u', '−u', '+v', '−v'];
               const lx = cx + dirs[k][0] * (tapR + 18);
@@ -1246,20 +1550,16 @@
               ctx.textBaseline = 'middle';
               ctx.fillText(tags[k], lx, ly);
             }
-          });
+          }
 
-          // Exact balanced centroid dot dead-center ((+u - u + v - v)/4 = 0)
-          ctx.beginPath();
-          ctx.arc(cx, cy, isHero ? 4.2 : 2.6, 0, TAU);
-          ctx.fillStyle = morph > 0.45 ? '#30d158' : 'rgba(255,255,255,0.45)';
-          ctx.shadowColor = 'rgba(48, 209, 88, 0.9)';
-          ctx.shadowBlur = isHero ? 14 : 5;
-          ctx.fill();
-          ctx.restore();
+          drawGlowDot(
+            ctx, cx, cy, isHero ? 4.2 : 2.6,
+            morph > 0.45 ? '#30d158' : 'rgba(255,255,255,0.45)',
+            'rgba(48, 209, 88, 0.22)'
+          );
         }
       }
 
-      // Status pill cleanly centered below the 5x3 lattice
       const pillY = startY + gridH + 34;
       const pillText = morph < 0.5
         ? 'RIGID 2×2 SUB-GRID  ·  PERIODIC MOIRÉ & FLICKER'
@@ -1268,7 +1568,7 @@
       ctx.font = '600 11.5px ui-monospace, "SF Mono", Menlo, monospace';
       const tw = ctx.measureText(pillText).width + 34;
       roundRectPath(ctx, (W - tw) * 0.5, pillY - 16, tw, 32, 999);
-      ctx.fillStyle = morph < 0.5 ? 'rgba(40, 10, 18, 0.85)' : 'rgba(8, 28, 24, 0.85)';
+      ctx.fillStyle = morph < 0.5 ? 'rgba(40, 10, 18, 0.88)' : 'rgba(8, 28, 24, 0.88)';
       ctx.fill();
       ctx.strokeStyle = morph < 0.5 ? 'rgba(255, 69, 103, 0.55)' : 'rgba(48, 209, 88, 0.55)';
       ctx.lineWidth = 1.2;
@@ -1286,52 +1586,40 @@
       );
     }
 
-    // ------------------------------------------------------------------------
-    // CHAPTER 5: Crushing Motion Shimmer (T-BN-RC Temporal Golden-Ratio)
-    // ------------------------------------------------------------------------
+    // CHAPTER 5: Temporal Golden-Ratio (T-BN-RC) — ZERO shadowBlur!
     renderChapter5(ctx, t, timeSec) {
       const W = this.w;
       const H = this.h;
       ctx.fillStyle = '#05070c';
       ctx.fillRect(0, 0, W, H);
 
-      // Layout: Big Golden-Ratio Cell Magnifier on left-center, Live Stability Oscilloscope on right
       const compact = W < 860;
       const cellR = compact ? Math.min(W * 0.28, 124) : Math.min(W * 0.16, H * 0.25, 168);
       const cx = compact ? W * 0.5 : W * 0.36;
       const cy = compact ? H * 0.46 : H * 0.54;
 
-      // 1. Drifting glowing neon background details passing underneath the cell
       ctx.save();
       roundRectPath(ctx, cx - cellR - 36, cy - cellR - 36, (cellR + 36) * 2, (cellR + 36) * 2, 28);
       ctx.clip();
       ctx.fillStyle = '#080d18';
       ctx.fillRect(cx - cellR - 36, cy - cellR - 36, (cellR + 36) * 2, (cellR + 36) * 2);
 
-      // Smoothly drifting luminous neon streaks (simulating scroll/camera motion)
       const driftX = timeSec * 46;
       for (let i = -4; i <= 10; i++) {
         const sx = cx - cellR - 60 + ((i * 54 + driftX) % (cellR * 2 + 160));
-        const g = ctx.createLinearGradient(sx, 0, sx + 22, 0);
-        const isGold = i % 2 === 0;
-        g.addColorStop(0, 'rgba(0,0,0,0)');
-        g.addColorStop(0.5, isGold ? 'rgba(255, 189, 46, 0.20)' : 'rgba(0, 229, 255, 0.22)');
-        g.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = g;
-        ctx.fillRect(sx, cy - cellR - 40, 22, (cellR + 40) * 2);
+        ctx.fillStyle = (i % 2 === 0) ? 'rgba(255, 189, 46, 0.13)' : 'rgba(0, 229, 255, 0.14)';
+        ctx.fillRect(sx, cy - cellR - 40, 14, (cellR + 40) * 2);
       }
       ctx.restore();
 
-      // 2. Cell Frame & Circular Sampling Disk
       ctx.save();
       roundRectPath(ctx, cx - cellR, cy - cellR, cellR * 2, cellR * 2, 22);
-      ctx.fillStyle = 'rgba(10, 14, 24, 0.58)';
+      ctx.fillStyle = 'rgba(10, 14, 24, 0.62)';
       ctx.fill();
       ctx.strokeStyle = 'rgba(255, 189, 46, 0.42)';
       ctx.lineWidth = 1.6;
       ctx.stroke();
 
-      // Concentric dashed reference orbit
       const tapOrbit = cellR * 0.64;
       ctx.beginPath();
       ctx.arc(cx, cy, tapOrbit, 0, TAU);
@@ -1341,13 +1629,11 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // 3. Temporal Golden-Ratio Rotation Trails (5 frames × 4 taps = 20 stratified samples!)
-      const frameRate = 2.1; // Visual cadence so user clearly sees each +phi step
-      const frameFloat = timeSec * frameRate + t * 5.0;
+      const frameFloat = timeSec * 2.1 + t * 5.0;
       const currentFrame = Math.floor(frameFloat);
       const frac = easeOutCubic(frameFloat - currentFrame);
 
-      const historyFrames = 5; // 5 x 4 = 20 stratified golden-ratio taps
+      const historyFrames = 5;
       for (let h = historyFrames - 1; h >= 0; h--) {
         const fIdx = currentFrame - h;
         const baseTheta = fIdx * GOLDEN_ANGLE;
@@ -1369,19 +1655,13 @@
           [cx - vx, cy - vy],
         ];
 
-        // Faint golden orthogonal cross for each trailing frame
-        ctx.strokeStyle = h === 0
-          ? 'rgba(255, 208, 92, 0.92)'
-          : `rgba(255, 189, 46, ${alpha * 0.42})`;
+        ctx.strokeStyle = h === 0 ? 'rgba(255, 208, 92, 0.92)' : `rgba(255, 189, 46, ${alpha * 0.42})`;
         ctx.lineWidth = h === 0 ? 2.0 : 1.1;
         ctx.beginPath();
-        ctx.moveTo(pts[0][0], pts[0][1]);
-        ctx.lineTo(pts[1][0], pts[1][1]);
-        ctx.moveTo(pts[2][0], pts[2][1]);
-        ctx.lineTo(pts[3][0], pts[3][1]);
+        ctx.moveTo(pts[0][0], pts[0][1]); ctx.lineTo(pts[1][0], pts[1][1]);
+        ctx.moveTo(pts[2][0], pts[2][1]); ctx.lineTo(pts[3][0], pts[3][1]);
         ctx.stroke();
 
-        // Subtle golden arc trail along the orbit
         if (h === 0) {
           ctx.strokeStyle = 'rgba(255, 189, 46, 0.42)';
           ctx.lineWidth = 2.4;
@@ -1394,41 +1674,27 @@
           }
         }
 
-        // Sample dots
-        pts.forEach(([px, py]) => {
-          ctx.beginPath();
-          ctx.arc(px, py, rDot, 0, TAU);
-          ctx.fillStyle = h === 0
-            ? '#ffe082'
-            : `rgba(255, 189, 46, ${alpha})`;
+        for (let i = 0; i < 4; i++) {
+          const [px, py] = pts[i];
           if (h === 0) {
-            ctx.shadowColor = 'rgba(255, 189, 46, 0.95)';
-            ctx.shadowBlur = 16;
+            drawGlowDot(ctx, px, py, rDot, '#ffe082', 'rgba(255, 189, 46, 0.28)');
           } else {
-            ctx.shadowBlur = 0;
+            ctx.beginPath();
+            ctx.arc(px, py, rDot, 0, TAU);
+            ctx.fillStyle = `rgba(255, 189, 46, ${alpha})`;
+            ctx.fill();
           }
-          ctx.fill();
-          ctx.shadowBlur = 0;
-        });
+        }
       }
 
-      // Exact balanced center dot
-      ctx.beginPath();
-      ctx.arc(cx, cy, 4.8, 0, TAU);
-      ctx.fillStyle = '#30d158';
-      ctx.shadowColor = 'rgba(48, 209, 88, 0.9)';
-      ctx.shadowBlur = 14;
-      ctx.fill();
-      ctx.shadowBlur = 0;
+      drawGlowDot(ctx, cx, cy, 4.8, '#30d158', 'rgba(48, 209, 88, 0.26)');
 
-      // Label underneath golden cell
       ctx.font = '600 11.5px ui-monospace, "SF Mono", Menlo, monospace';
       ctx.fillStyle = '#ffd166';
       ctx.textAlign = 'center';
       ctx.fillText('Δθ = +φ / FRAME  ·  20 STRATIFIED SAMPLES', cx, cy + cellR + 24);
       ctx.restore();
 
-      // 4. Live "Static vs Temporal Stabilized" Oscilloscope Panel (right side on desktop)
       const panelW = compact ? Math.min(W - 48, 360) : Math.min(W * 0.34, 380);
       const panelH = compact ? 132 : 210;
       const panelX = compact ? (W - panelW) * 0.5 : W * 0.56;
@@ -1437,7 +1703,7 @@
       if (panelY + panelH < H - 48) {
         ctx.save();
         roundRectPath(ctx, panelX, panelY, panelW, panelH, 20);
-        ctx.fillStyle = 'rgba(11, 15, 25, 0.88)';
+        ctx.fillStyle = 'rgba(11, 15, 25, 0.90)';
         ctx.fill();
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
         ctx.lineWidth = 1.2;
@@ -1454,66 +1720,52 @@
         const plotH = panelH - 84;
         const midY = plotTopY + plotH * 0.5;
 
-        // Baseline guide
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
         ctx.beginPath();
-        ctx.moveTo(plotX, midY);
-        ctx.lineTo(plotX + plotW, midY);
+        ctx.moveTo(plotX, midY); ctx.lineTo(plotX + plotW, midY);
         ctx.stroke();
 
-        // Waveform 1: Static BN-RC4 (high-frequency shimmer spikes under motion)
         ctx.strokeStyle = 'rgba(255, 69, 103, 0.86)';
         ctx.lineWidth = 1.8;
         ctx.beginPath();
-        for (let i = 0; i <= 72; i++) {
-          const u = i / 72;
+        for (let i = 0; i <= 60; i++) {
+          const u = i / 60;
           const x = plotX + u * plotW;
           const phase = u * 22 + timeSec * 5.2;
-          const amp = plotH * 0.34;
-          const y = midY + (Math.sin(phase) * 0.65 + Math.sin(phase * 2.37) * 0.35) * amp;
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
+          const y = midY + (Math.sin(phase) * 0.65 + Math.sin(phase * 2.37) * 0.35) * (plotH * 0.34);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         }
         ctx.stroke();
 
-        // Waveform 2: Temporal T-BN-RC4 (φ-EMA rock-steady line!)
+        // Stabilized waveform (layered glow stroke, zero shadowBlur)
+        ctx.beginPath();
+        for (let i = 0; i <= 60; i++) {
+          const u = i / 60;
+          const x = plotX + u * plotW;
+          const y = midY + Math.sin(u * 10 + timeSec * 2.0) * (plotH * 0.032);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = 'rgba(48, 209, 88, 0.25)';
+        ctx.lineWidth = 7;
+        ctx.stroke();
         ctx.strokeStyle = '#30d158';
         ctx.lineWidth = 2.6;
-        ctx.shadowColor = 'rgba(48, 209, 88, 0.75)';
-        ctx.shadowBlur = 12;
-        ctx.beginPath();
-        for (let i = 0; i <= 72; i++) {
-          const u = i / 72;
-          const x = plotX + u * plotW;
-          const phase = u * 10 + timeSec * 2.0;
-          const y = midY + Math.sin(phase) * (plotH * 0.032);
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
         ctx.stroke();
-        ctx.shadowBlur = 0;
 
-        // Legend pills inside oscilloscope
         const legY = panelY + panelH - 18;
         ctx.font = '600 10.5px ui-monospace, "SF Mono", Menlo, monospace';
         ctx.fillStyle = '#ff6b86';
         ctx.fillText('● Static BN-RC4 (Shimmer)', plotX, legY);
-
         ctx.fillStyle = '#30d158';
         ctx.textAlign = 'right';
         ctx.fillText('● Temporal T-BN-RC4 (Stabilized)', plotX + plotW, legY);
         ctx.restore();
       }
 
-      this.setHud(
-        'FRAME ROTATION', '+φ Golden Ratio', 'gold',
-        'EFFECTIVE COVERAGE', '16–20 Stratified Taps', 'good'
-      );
+      this.setHud('FRAME ROTATION', '+φ Golden Ratio', 'gold', 'EFFECTIVE COVERAGE', '16–20 Stratified Taps', 'good');
     }
 
-    // ------------------------------------------------------------------------
     // CHAPTER 6: Zero-Copy Cubic B-Spline Liquid Glass -> Faster than memcpy
-    // ------------------------------------------------------------------------
     renderChapter6(ctx, t, timeSec) {
       const W = this.w;
       const H = this.h;
@@ -1523,7 +1775,6 @@
       const splineT = easeInOutCubic(smoothstep(0.0, 0.52, t));
       const revealT = easeInOutCubic(smoothstep(0.42, 0.92, t));
 
-      // 1. Background zooms back out into full-bleed 4K Tokyo Neon
       let imgRect = { dx: 0, dy: 0, dw: W, dh: H };
       if (Assets.tokyo) {
         imgRect = coverRect(Assets.tokyo.naturalWidth, Assets.tokyo.naturalHeight, W, H);
@@ -1533,14 +1784,11 @@
         ctx.translate(W * 0.5, H * 0.5);
         ctx.scale(z, z);
         ctx.translate(-W * 0.5, -H * 0.5);
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(Assets.tokyo, imgRect.dx, imgRect.dy, imgRect.dw, imgRect.dh);
         ctx.restore();
       }
 
-      // 2. Smooth Cubic B-Spline Surface Reconstruction Wave (visible in first half, melts into Liquid Glass!)
-      const waveAlpha = (1 - smoothstep(0.55, 0.90, t));
+      const waveAlpha = 1 - smoothstep(0.55, 0.90, t);
       if (waveAlpha > 0.01) {
         ctx.save();
         ctx.globalAlpha = waveAlpha;
@@ -1551,114 +1799,93 @@
         const spanW = W - padX * 2;
         const spanH = H - padY * 2;
 
-        // Vertical subtle B-spline curves knitting rows into a continuous C^2 surface
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.20)';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
         for (let c = 0; c < cols; c++) {
           const u = c / (cols - 1);
           const x = padX + u * spanW;
-          ctx.beginPath();
-          for (let s = 0; s <= 36; s++) {
-            const v = s / 36;
+          for (let s = 0; s <= 24; s++) {
+            const v = s / 24;
             const rFloat = v * (rows - 1);
-            const baseY = padY + v * spanH;
-            const wave = Math.sin(u * Math.PI * 3 + rFloat * 0.7 + timeSec * 1.6) * 18 * splineT
+            const y = padY + v * spanH
+              + Math.sin(u * Math.PI * 3 + rFloat * 0.7 + timeSec * 1.6) * 18 * splineT
               + Math.cos(u * Math.PI * 2 - rFloat * 0.9 + timeSec * 1.1) * 10 * splineT;
-            const y = baseY + wave;
-            if (s === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
+            if (s === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
           }
-          ctx.strokeStyle = 'rgba(56, 189, 248, 0.20)';
-          ctx.lineWidth = 1.1;
-          ctx.stroke();
         }
+        ctx.stroke();
 
-        // Horizontal smooth C^2 cubic B-spline curves knitting coarse nodes
+        const lg = ctx.createLinearGradient(padX, 0, padX + spanW, 0);
+        lg.addColorStop(0, 'rgba(56, 189, 248, 0.15)');
+        lg.addColorStop(0.5, 'rgba(0, 229, 255, 0.85)');
+        lg.addColorStop(1, 'rgba(48, 209, 88, 0.45)');
+        ctx.strokeStyle = lg;
+        ctx.lineWidth = 2.1;
+
         for (let r = 0; r < rows; r++) {
           const baseY = padY + (r / (rows - 1)) * spanH;
           ctx.beginPath();
-          const steps = 64;
-          for (let s = 0; s <= steps; s++) {
-            const u = s / steps;
+          for (let s = 0; s <= 40; s++) {
+            const u = s / 40;
             const x = padX + u * spanW;
-            const wave = Math.sin(u * Math.PI * 3 + r * 0.7 + timeSec * 1.6) * 18 * splineT
+            const y = baseY
+              + Math.sin(u * Math.PI * 3 + r * 0.7 + timeSec * 1.6) * 18 * splineT
               + Math.cos(u * Math.PI * 2 - r * 0.9 + timeSec * 1.1) * 10 * splineT;
-            const y = baseY + wave;
-            if (s === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
+            if (s === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
           }
-          const lg = ctx.createLinearGradient(padX, 0, padX + spanW, 0);
-          lg.addColorStop(0, 'rgba(56, 189, 248, 0.15)');
-          lg.addColorStop(0.5, 'rgba(0, 229, 255, 0.85)');
-          lg.addColorStop(1, 'rgba(48, 209, 88, 0.45)');
-          ctx.strokeStyle = lg;
-          ctx.lineWidth = 2.1;
           ctx.stroke();
+        }
 
-          // Discrete coarse lattice nodes along the B-spline curve
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        for (let r = 0; r < rows; r++) {
+          const baseY = padY + (r / (rows - 1)) * spanH;
           for (let c = 0; c < cols; c++) {
             const u = c / (cols - 1);
             const x = padX + u * spanW;
-            const wave = Math.sin(u * Math.PI * 3 + r * 0.7 + timeSec * 1.6) * 18 * splineT
+            const y = baseY
+              + Math.sin(u * Math.PI * 3 + r * 0.7 + timeSec * 1.6) * 18 * splineT
               + Math.cos(u * Math.PI * 2 - r * 0.9 + timeSec * 1.1) * 10 * splineT;
-            const y = baseY + wave;
-            ctx.beginPath();
+            ctx.moveTo(x + 3.2, y);
             ctx.arc(x, y, 3.2, 0, TAU);
-            ctx.fillStyle = '#ffffff';
-            ctx.fill();
           }
         }
+        ctx.fill();
         ctx.restore();
       }
 
-      // 3. Silky 4K Liquid Glass Showcase Panel crystallizes straight from the 31 KB B-spline field
       if (revealT > 0.05) {
         const panelW = clamp(W * 0.56, 300, 680);
         const panelH = clamp(H * 0.36, 190, 310);
         const px = (W - panelW) * 0.5;
         const py = (H - panelH) * 0.5 + 36;
 
-        drawLiquidGlassPanel(
-          ctx,
-          px,
-          py,
-          panelW,
-          panelH,
-          36,
-          Assets.tokyoFrost,
-          imgRect,
-          'ZERO-COPY CUBIC B-SPLINE LIQUID GLASS',
-          '0.038 ms · 4K',
-          revealT
+        drawLiquidGlassPanel2D(
+          ctx, px, py, panelW, panelH, 36, Assets.tokyoFrost, imgRect,
+          'ZERO-COPY CUBIC B-SPLINE LIQUID GLASS', '0.038 ms · 4K', revealT
         );
 
-        // Clean centered keynote punchline inside the Liquid Glass panel
         ctx.save();
         ctx.globalAlpha = smoothstep(0.35, 0.88, revealT);
         ctx.textAlign = 'center';
         ctx.fillStyle = '#ffffff';
         ctx.font = `700 ${Math.round(clamp(panelW * 0.078, 24, 46))}px -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif`;
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
-        ctx.shadowBlur = 20;
         ctx.fillText('22× faster than memcpy.', W * 0.5, py + panelH * 0.46);
 
-        ctx.shadowBlur = 0;
         ctx.font = '500 13.5px ui-monospace, "SF Mono", Menlo, monospace';
         ctx.fillStyle = 'rgba(224, 248, 255, 0.92)';
         ctx.fillText('Raw 4K memcpy: 0.84 ms   vs   HyperBlur BN-RC4 ZC: 0.038 ms', W * 0.5, py + panelH * 0.64);
         ctx.restore();
       }
 
-      this.setHud(
-        '4K APPLE M3', '0.038 ms', 'good',
-        'VS RAW MEMCPY (0.84 ms)', '22× Faster · Zero-Copy', 'good'
-      );
+      this.setHud('4K APPLE M3', '0.038 ms', 'good', 'VS RAW MEMCPY (0.84 ms)', '22× Faster · Zero-Copy', 'good');
     }
 
     render(timeSec) {
-      this.updateScrollTarget();
-      // Silky Apple-style scroll lerping
       const diff = this.targetP - this.smoothP;
       if (Math.abs(diff) < 0.00015) this.smoothP = this.targetP;
-      else this.smoothP += diff * 0.095;
+      else this.smoothP += diff * 0.14;
 
       if (!this.visible) return;
 
@@ -1669,9 +1896,12 @@
 
       this.setChapterCopy(chIdx);
 
-      // Subtle fade-polish right at chapter handoffs
       const edgeFade = Math.min(smoothstep(0.0, 0.06, localT), 1 - smoothstep(0.94, 1.0, localT));
-      this.overlayEl.style.opacity = String(0.35 + 0.65 * edgeFade);
+      const opStr = (0.35 + 0.65 * edgeFade).toFixed(2);
+      if (opStr !== this.lastOverlayOpacity) {
+        this.lastOverlayOpacity = opStr;
+        this.overlayEl.style.opacity = opStr;
+      }
 
       const ctx = this.ctx;
       ctx.save();
@@ -1691,13 +1921,12 @@
   }
 
   // --------------------------------------------------------------------------
-  // INTERACTIVE LIVE PLAYGROUND (Real BN-RC4 / T-BN-RC4 / Exact + Split View)
+  // INTERACTIVE LIVE PLAYGROUND — REAL WEBGL2 GPU HYPERBLUR (120 FPS!)
   // --------------------------------------------------------------------------
   class PlaygroundStage {
     constructor() {
       this.stageEl = document.getElementById('pg-stage');
       this.canvas = document.getElementById('pg-canvas');
-      this.ctx = this.canvas.getContext('2d');
       this.dividerEl = document.getElementById('pg-divider');
       this.modeTagEl = document.getElementById('pg-mode-tag');
       this.sigmaSlider = document.getElementById('sigma-slider');
@@ -1709,7 +1938,7 @@
       this.scene = 'tokyo';
       this.mode = 'temporal'; // 'static' | 'temporal' | 'exact'
       this.sigma = 48;
-      this.motion = 'drift'; // 'still' | 'drift'
+      this.motion = 'drift';  // 'still' | 'drift'
       this.split = 0.48;
       this.dragging = false;
       this.visible = false;
@@ -1719,21 +1948,100 @@
       this.dpr = 1;
       this.frameCounter = 0;
 
-      // Offscreen coarse canvas + temporal EMA accumulator (with motion reprojection)
-      this.coarseCanvas = document.createElement('canvas');
-      this.coarseCtx = this.coarseCanvas.getContext('2d');
-      this.smoothCanvas = document.createElement('canvas');
-      this.smoothCtx = this.smoothCanvas.getContext('2d');
-      this.emaBuffer = null;
-      this.emaScratch = null;
-      this.emaKey = '';
-      this.prevU0 = null;
-      this.prevV0 = null;
+      this.gl = this.canvas.getContext('webgl2', {
+        alpha: false,
+        antialias: false,
+        depth: false,
+        stencil: false,
+        powerPreference: 'high-performance',
+      });
+      this.gpuReady = false;
+      this.textures = {};
+      this.coarseW = 0;
+      this.coarseH = 0;
+      this.fboDown = null;
+      this.fboPing = null;
+      this.fboPong = null;
+      this.histValid = false;
+      this.prevU0 = 0;
+      this.prevV0 = 0;
 
+      if (this.gl) this.initGL();
       this.resize();
       this.bindControls();
       this.observeVisibility();
       this.updateReadouts();
+    }
+
+    initGL() {
+      const gl = this.gl;
+      this.vao = gl.createVertexArray();
+      this.progDown = createProgram(gl, VS_FULLSCREEN, FS_DOWNSAMPLE);
+      this.progRes = createProgram(gl, VS_FULLSCREEN, FS_RESIDUAL_EMA);
+      this.progDisp = createProgram(gl, VS_FULLSCREEN, FS_PLAYGROUND_DISPLAY);
+      if (!this.progDown || !this.progRes || !this.progDisp) {
+        this.gl = null;
+        return;
+      }
+      this.uDown = {
+        src: gl.getUniformLocation(this.progDown, 'uSrc'),
+        coarseSize: gl.getUniformLocation(this.progDown, 'uCoarseSize'),
+        uvBounds: gl.getUniformLocation(this.progDown, 'uUvBounds'),
+        mode: gl.getUniformLocation(this.progDown, 'uMode'),
+        phase: gl.getUniformLocation(this.progDown, 'uPhase'),
+      };
+      this.uRes = {
+        coarse: gl.getUniformLocation(this.progRes, 'uCoarse'),
+        hist: gl.getUniformLocation(this.progRes, 'uHist'),
+        coarseSize: gl.getUniformLocation(this.progRes, 'uCoarseSize'),
+        shiftCells: gl.getUniformLocation(this.progRes, 'uShiftCells'),
+        sigmaRes: gl.getUniformLocation(this.progRes, 'uSigmaRes'),
+        useTemporal: gl.getUniformLocation(this.progRes, 'uUseTemporal'),
+        hasHist: gl.getUniformLocation(this.progRes, 'uHasHist'),
+      };
+      this.uDisp = {
+        sharp: gl.getUniformLocation(this.progDisp, 'uSharp'),
+        coarse: gl.getUniformLocation(this.progDisp, 'uCoarse'),
+        coarseSize: gl.getUniformLocation(this.progDisp, 'uCoarseSize'),
+        uvBounds: gl.getUniformLocation(this.progDisp, 'uUvBounds'),
+        split: gl.getUniformLocation(this.progDisp, 'uSplit'),
+      };
+    }
+
+    uploadAssets() {
+      if (!this.gl) return;
+      if (Assets.tokyo) {
+        this.textures.tokyo = {
+          tex: createTextureFromImage(this.gl, Assets.tokyo),
+          w: Assets.tokyo.naturalWidth,
+          h: Assets.tokyo.naturalHeight,
+        };
+      }
+      if (Assets.alpine) {
+        this.textures.alpine = {
+          tex: createTextureFromImage(this.gl, Assets.alpine),
+          w: Assets.alpine.naturalWidth,
+          h: Assets.alpine.naturalHeight,
+        };
+      }
+      this.gpuReady = true;
+    }
+
+    ensureFBOs(cw, ch) {
+      if (this.coarseW === cw && this.coarseH === ch && this.fboDown) return;
+      const gl = this.gl;
+      for (const f of [this.fboDown, this.fboPing, this.fboPong]) {
+        if (f) {
+          gl.deleteFramebuffer(f.fb);
+          gl.deleteTexture(f.tex);
+        }
+      }
+      this.coarseW = cw;
+      this.coarseH = ch;
+      this.fboDown = createFBO(gl, cw, ch);
+      this.fboPing = createFBO(gl, cw, ch);
+      this.fboPong = createFBO(gl, cw, ch);
+      this.histValid = false;
     }
 
     resize() {
@@ -1747,9 +2055,7 @@
 
     observeVisibility() {
       const obs = new IntersectionObserver(
-        (entries) => {
-          this.visible = entries[0].isIntersecting;
-        },
+        (entries) => { this.visible = entries[0].isIntersecting; },
         { rootMargin: '140px' }
       );
       obs.observe(this.stageEl);
@@ -1767,7 +2073,7 @@
             b.setAttribute('aria-checked', String(b === btn));
           });
           cb(btn.dataset[attr]);
-          this.emaBuffer = null;
+          this.histValid = false;
           this.updateReadouts();
         });
       };
@@ -1778,7 +2084,7 @@
 
       this.sigmaSlider.addEventListener('input', () => {
         this.sigma = Number(this.sigmaSlider.value);
-        this.emaBuffer = null;
+        this.histValid = false;
         this.updateReadouts();
       });
 
@@ -1797,17 +2103,14 @@
 
       this.dividerEl.addEventListener('pointerdown', startDrag);
       this.stageEl.addEventListener('pointerdown', startDrag);
-
       this.stageEl.addEventListener('pointermove', (e) => {
         if (!this.dragging) return;
         updateSplitFromClientX(e.clientX);
       });
-
       const endDrag = () => { this.dragging = false; };
       this.stageEl.addEventListener('pointerup', endDrag);
       this.stageEl.addEventListener('pointercancel', endDrag);
 
-      // Keyboard accessibility on split handle
       this.dividerEl.addEventListener('keydown', (e) => {
         if (e.key === 'ArrowLeft') {
           this.split = clamp(this.split - 0.03, 0.05, 0.95);
@@ -1828,7 +2131,6 @@
       this.sigmaReadout.textContent = `${this.sigma} px`;
       this.modeTagEl.textContent = `${modeNames[this.mode]} · σ = ${this.sigma} px`;
 
-      // Compute realistic 4K coarse lattice size in KB (RGBA16F = 8 bytes/cell)
       const stride4K = Math.max(8, Math.round(this.sigma * 0.67));
       const cells4K = Math.ceil(3840 / stride4K) * Math.ceil(2160 / stride4K);
       const kb = Math.max(8, Math.round((cells4K * 4) / 1024));
@@ -1846,244 +2148,97 @@
       }
     }
 
-    // Bilinear sample from 512x288 RGBA pixel buffer
-    sampleBilinear(buf, u, v, out) {
-      const x = clamp(u * (buf.w - 1), 0, buf.w - 1.001);
-      const y = clamp(v * (buf.h - 1), 0, buf.h - 1.001);
-      const x0 = Math.floor(x);
-      const y0 = Math.floor(y);
-      const fx = x - x0;
-      const fy = y - y0;
-      const w = buf.w;
-      const d = buf.data;
-
-      const i00 = (y0 * w + x0) * 4;
-      const i10 = i00 + 4;
-      const i01 = i00 + w * 4;
-      const i11 = i01 + 4;
-
-      const w00 = (1 - fx) * (1 - fy);
-      const w10 = fx * (1 - fy);
-      const w01 = (1 - fx) * fy;
-      const w11 = fx * fy;
-
-      out[0] = d[i00] * w00 + d[i10] * w10 + d[i01] * w01 + d[i11] * w11;
-      out[1] = d[i00 + 1] * w00 + d[i10 + 1] * w10 + d[i01 + 1] * w01 + d[i11 + 1] * w11;
-      out[2] = d[i00 + 2] * w00 + d[i10 + 2] * w10 + d[i01 + 2] * w01 + d[i11 + 2] * w11;
-    }
-
-    // Genuine Coarse-Lattice HyperBlur (BN-RC4 / T-BN-RC4 / Exact) + Cubic B-Spline Cascade
-    computeBlurredField(u0, v0, u1, v1) {
-      const img = this.scene === 'tokyo' ? Assets.tokyo : Assets.alpine;
-      if (!img) return null;
-
-      // Coarse grid dimensions scale inversely with blur radius sigma
-      const coarseW = clamp(Math.round(1320 / this.sigma), 14, 72);
-      const coarseH = Math.max(8, Math.round(coarseW * (this.h / Math.max(1, this.w))));
-
-      if (this.coarseCanvas.width !== coarseW || this.coarseCanvas.height !== coarseH) {
-        this.coarseCanvas.width = coarseW;
-        this.coarseCanvas.height = coarseH;
-        this.smoothCanvas.width = coarseW * 3;
-        this.smoothCanvas.height = coarseH * 3;
-        this.emaBuffer = null;
-      }
-
-      const buf = Assets.pixelBuffers[this.scene];
-      const spanU = u1 - u0;
-      const spanV = v1 - v0;
-
-      if (Assets.canReadPixels && buf) {
-        const key = `${this.scene}:${coarseW}x${coarseH}:${this.mode}`;
-        if (!this.emaBuffer || this.emaKey !== key) {
-          this.emaBuffer = new Float32Array(coarseW * coarseH * 3);
-          this.emaScratch = new Float32Array(coarseW * coarseH * 3);
-          this.emaKey = key;
-          this.emaInit = false;
-          this.prevU0 = u0;
-          this.prevV0 = v0;
-        }
-
-        const imgData = this.coarseCtx.createImageData(coarseW, coarseH);
-        const out = imgData.data;
-        const tmp = [0, 0, 0];
-        const cellU = spanU / coarseW;
-        const cellV = spanV / coarseH;
-        // Tap offset radius inside each coarse cell (optimal ~0.35 cell radius)
-        const rU = cellU * 0.35;
-        const rV = cellV * 0.35;
-        const temporalStep = this.mode === 'temporal' ? this.frameCounter * GOLDEN_ANGLE : 0;
-
-        // Motion-reprojection shift in coarse cell coordinates for zero-ghosting T-BN-RC4 EMA
-        const shiftCellsX = this.emaInit ? (u0 - this.prevU0) / cellU : 0;
-        const shiftCellsY = this.emaInit ? (v0 - this.prevV0) / cellV : 0;
-
-        for (let cy = 0; cy < coarseH; cy++) {
-          for (let cx = 0; cx < coarseW; cx++) {
-            const baseU = u0 + (cx + 0.5) * cellU;
-            const baseV = v0 + (cy + 0.5) * cellV;
-            let sr = 0, sg = 0, sb = 0;
-
-            if (this.mode === 'exact') {
-              // Exact 4x4 stratified block integration inside each cell
-              for (let sy = -1.5; sy <= 1.5; sy += 1.0) {
-                for (let sx = -1.5; sx <= 1.5; sx += 1.0) {
-                  this.sampleBilinear(buf, baseU + sx * cellU * 0.24, baseV + sy * cellV * 0.24, tmp);
-                  sr += tmp[0]; sg += tmp[1]; sb += tmp[2];
-                }
-              }
-              sr /= 16; sg /= 16; sb /= 16;
-            } else {
-              // BN-RC4: 4 Blue-Noise Rotated Centrosymmetric taps (+u, -u, +v, -v)
-              const theta = ign(cx, cy) * (Math.PI * 0.5) + temporalStep;
-              const ux = Math.cos(theta) * rU;
-              const uy = Math.sin(theta) * rV;
-              const vx = -Math.sin(theta) * rU;
-              const vy = Math.cos(theta) * rV;
-
-              this.sampleBilinear(buf, baseU + ux, baseV + uy, tmp); sr += tmp[0]; sg += tmp[1]; sb += tmp[2];
-              this.sampleBilinear(buf, baseU - ux, baseV - uy, tmp); sr += tmp[0]; sg += tmp[1]; sb += tmp[2];
-              this.sampleBilinear(buf, baseU + vx, baseV + vy, tmp); sr += tmp[0]; sg += tmp[1]; sb += tmp[2];
-              this.sampleBilinear(buf, baseU - vx, baseV - vy, tmp); sr += tmp[0]; sg += tmp[1]; sb += tmp[2];
-              sr *= 0.25; sg *= 0.25; sb *= 0.25;
-            }
-
-            const eIdx = (cy * coarseW + cx) * 3;
-            if (this.mode === 'temporal') {
-              let pr = sr, pg = sg, pb = sb;
-              if (this.emaInit) {
-                // Reproject previous frame's coarse grid using bilinear sample
-                const rx = clamp(cx + shiftCellsX, 0, coarseW - 1.001);
-                const ry = clamp(cy + shiftCellsY, 0, coarseH - 1.001);
-                const x0 = Math.floor(rx);
-                const y0 = Math.floor(ry);
-                const fx = rx - x0;
-                const fy = ry - y0;
-                const b = this.emaBuffer;
-                const i00 = (y0 * coarseW + x0) * 3;
-                const i10 = i00 + 3;
-                const i01 = i00 + coarseW * 3;
-                const i11 = i01 + 3;
-                const w00 = (1 - fx) * (1 - fy);
-                const w10 = fx * (1 - fy);
-                const w01 = (1 - fx) * fy;
-                const w11 = fx * fy;
-                pr = b[i00] * w00 + b[i10] * w10 + b[i01] * w01 + b[i11] * w11;
-                pg = b[i00 + 1] * w00 + b[i10 + 1] * w10 + b[i01 + 1] * w01 + b[i11 + 1] * w11;
-                pb = b[i00 + 2] * w00 + b[i10 + 2] * w10 + b[i01 + 2] * w01 + b[i11 + 2] * w11;
-              }
-              const alpha = this.emaInit ? 0.22 : 1.0;
-              sr = lerp(pr, sr, alpha);
-              sg = lerp(pg, sg, alpha);
-              sb = lerp(pb, sb, alpha);
-              this.emaScratch[eIdx] = sr;
-              this.emaScratch[eIdx + 1] = sg;
-              this.emaScratch[eIdx + 2] = sb;
-            }
-
-            const pIdx = (cy * coarseW + cx) * 4;
-            out[pIdx] = sr;
-            out[pIdx + 1] = sg;
-            out[pIdx + 2] = sb;
-            out[pIdx + 3] = 255;
-          }
-        }
-        if (this.mode === 'temporal') {
-          const swap = this.emaBuffer;
-          this.emaBuffer = this.emaScratch;
-          this.emaScratch = swap;
-          this.emaInit = true;
-          this.prevU0 = u0;
-          this.prevV0 = v0;
-        }
-        this.coarseCtx.putImageData(imgData, 0, 0);
-      } else {
-        // Bulletproof file:// fallback using exact aligned hardware drawImage downsampling
-        this.coarseCtx.imageSmoothingEnabled = true;
-        this.coarseCtx.imageSmoothingQuality = 'high';
-        const jitter = (this.mode === 'static' && this.motion === 'drift')
-          ? Math.sin(this.frameCounter * 1.9) * 1.5
-          : 0;
-        const sx = clamp(u0 * img.naturalWidth + jitter, 0, img.naturalWidth - 2);
-        const sy = clamp(v0 * img.naturalHeight, 0, img.naturalHeight - 2);
-        const sw = clamp(spanU * img.naturalWidth, 2, img.naturalWidth - sx);
-        const sh = clamp(spanV * img.naturalHeight, 2, img.naturalHeight - sy);
-        this.coarseCtx.drawImage(img, sx, sy, sw, sh, 0, 0, coarseW, coarseH);
-      }
-
-      // Smooth upsample approximating C^2 Cubic B-Spline reconstruction
-      this.smoothCtx.imageSmoothingEnabled = true;
-      this.smoothCtx.imageSmoothingQuality = 'high';
-      this.smoothCtx.drawImage(this.coarseCanvas, 0, 0, this.smoothCanvas.width, this.smoothCanvas.height);
-      return this.smoothCanvas;
-    }
-
     render(timeSec) {
-      if (!this.visible || !Assets.ready) return;
+      if (!this.visible || !this.gl || !this.gpuReady) return;
+      const src = this.textures[this.scene];
+      if (!src) return;
+
       this.frameCounter++;
+      const gl = this.gl;
 
-      const img = this.scene === 'tokyo' ? Assets.tokyo : Assets.alpine;
-      if (!img) return;
-
-      const ctx = this.ctx;
-      ctx.save();
-      ctx.scale(this.dpr, this.dpr);
-
-      // Gentle motion drift so users can clearly inspect Temporal Stabilization vs Static BN-RC4
       const panAmp = this.motion === 'drift' ? 0.028 : 0;
       const panU = Math.sin(timeSec * 0.72) * panAmp;
       const panV = Math.cos(timeSec * 0.54) * (panAmp * 0.45);
 
-      const rect = coverRect(img.naturalWidth, img.naturalHeight, this.w, this.h);
+      const rect = coverRect(src.w, src.h, this.w, this.h);
       const padScale = 1.09;
       const shiftX = -panU * rect.dw * padScale;
       const shiftY = -panV * rect.dh * padScale;
-      const splitX = this.split * this.w;
 
-      // Exact visible image UV bounds so Left (Original) and Right (HyperBlur) align pixel-for-pixel!
       const u0 = ((-this.w * 0.5 - shiftX) / padScale + this.w * 0.5 - rect.dx) / rect.dw;
       const u1 = ((this.w * 0.5 - shiftX) / padScale + this.w * 0.5 - rect.dx) / rect.dw;
-      const v0 = ((-this.h * 0.5 - shiftY) / padScale + this.h * 0.5 - rect.dy) / rect.dh;
-      const v1 = ((this.h * 0.5 - shiftY) / padScale + this.h * 0.5 - rect.dy) / rect.dh;
+      const v0Top = ((-this.h * 0.5 - shiftY) / padScale + this.h * 0.5 - rect.dy) / rect.dh;
+      const v1Top = ((this.h * 0.5 - shiftY) / padScale + this.h * 0.5 - rect.dy) / rect.dh;
+      // Convert top-down image V to bottom-up WebGL texture V
+      const v0 = 1.0 - v1Top;
+      const v1 = 1.0 - v0Top;
 
-      // 1. LEFT SIDE: Sharp Original Photo
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(0, 0, splitX, this.h);
-      ctx.clip();
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      const cx = this.w * 0.5;
-      const cy = this.h * 0.5;
-      ctx.translate(cx + shiftX, cy + shiftY);
-      ctx.scale(padScale, padScale);
-      ctx.translate(-cx, -cy);
-      ctx.drawImage(img, rect.dx, rect.dy, rect.dw, rect.dh);
-      ctx.restore();
+      const cw = clamp(Math.round(1440 / this.sigma), 16, 96);
+      const ch = Math.max(10, Math.round(cw * (this.h / Math.max(1, this.w))));
+      this.ensureFBOs(cw, ch);
 
-      // 2. RIGHT SIDE: Live HyperBlur Coarse-Lattice Reconstruction
-      const blurred = this.computeBlurredField(u0, v0, u1, v1);
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(splitX, 0, this.w - splitX, this.h);
-      ctx.clip();
+      const cellU = (u1 - u0) / cw;
+      const cellV = (v1 - v0) / ch;
+      const shiftCellsX = this.histValid ? (u0 - this.prevU0) / cellU : 0;
+      const shiftCellsY = this.histValid ? (v0 - this.prevV0) / cellV : 0;
 
-      if (blurred) {
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(blurred, 0, 0, this.w, this.h);
-      }
+      const modeInt = this.mode === 'static' ? 0 : (this.mode === 'temporal' ? 1 : 2);
+      const phase = (this.frameCounter * 0.61803398875) % 1.0;
 
-      // Subtle frosted Liquid Glass sheen over the blurred right half
-      const sheen = ctx.createLinearGradient(splitX, 0, this.w, this.h);
-      sheen.addColorStop(0, 'rgba(255, 255, 255, 0.09)');
-      sheen.addColorStop(0.5, 'rgba(56, 189, 248, 0.03)');
-      sheen.addColorStop(1, 'rgba(0, 0, 0, 0.14)');
-      ctx.fillStyle = sheen;
-      ctx.fillRect(splitX, 0, this.w - splitX, this.h);
-      ctx.restore();
+      gl.bindVertexArray(this.vao);
 
-      ctx.restore();
+      // Pass 1: Direct Coarse Lattice Downsample on GPU
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.fboDown.fb);
+      gl.viewport(0, 0, cw, ch);
+      gl.useProgram(this.progDown);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, src.tex);
+      gl.uniform1i(this.uDown.src, 0);
+      gl.uniform2f(this.uDown.coarseSize, cw, ch);
+      gl.uniform4f(this.uDown.uvBounds, u0, v0, u1, v1);
+      gl.uniform1i(this.uDown.mode, modeInt);
+      gl.uniform1f(this.uDown.phase, phase);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      // Pass 2: Residual 5x5 Gaussian + Optional 3x3 Variance-Clamped Temporal EMA
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.fboPong.fb);
+      gl.viewport(0, 0, cw, ch);
+      gl.useProgram(this.progRes);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.fboDown.tex);
+      gl.uniform1i(this.uRes.coarse, 0);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, this.fboPing.tex);
+      gl.uniform1i(this.uRes.hist, 1);
+      gl.uniform2f(this.uRes.coarseSize, cw, ch);
+      gl.uniform2f(this.uRes.shiftCells, shiftCellsX, shiftCellsY);
+      gl.uniform1f(this.uRes.sigmaRes, 1.15);
+      gl.uniform1i(this.uRes.useTemporal, modeInt === 1 ? 1 : 0);
+      gl.uniform1i(this.uRes.hasHist, this.histValid ? 1 : 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      // Swap ping/pong history
+      const tmp = this.fboPing;
+      this.fboPing = this.fboPong;
+      this.fboPong = tmp;
+      this.histValid = true;
+      this.prevU0 = u0;
+      this.prevV0 = v0;
+
+      // Pass 3: Zero-Copy 4-Tap Cubic B-Spline Split-Screen Display
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+      gl.useProgram(this.progDisp);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, src.tex);
+      gl.uniform1i(this.uDisp.sharp, 0);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, this.fboPing.tex);
+      gl.uniform1i(this.uDisp.coarse, 1);
+      gl.uniform2f(this.uDisp.coarseSize, cw, ch);
+      gl.uniform4f(this.uDisp.uvBounds, u0, v0, u1, v1);
+      gl.uniform1f(this.uDisp.split, this.split);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
   }
 
@@ -2103,11 +2258,8 @@
         const ms = parseFloat(row.dataset.ms);
         const max = parseFloat(row.dataset.max);
         const bar = row.querySelector('.bench-bar');
-        // Ensure 0.038 ms stays crisply visible while strictly proportional
         const pct = Math.max(2.2, (ms / max) * 100);
-        setTimeout(() => {
-          bar.style.width = `${pct.toFixed(2)}%`;
-        }, idx * 75);
+        setTimeout(() => { bar.style.width = `${pct.toFixed(2)}%`; }, idx * 75);
       });
     };
 
@@ -2123,8 +2275,20 @@
     obs.observe(card);
   }
 
+  // Smooth anchor scrolling (replaces global CSS scroll-behavior: smooth so trackpad scroll stays zero-lag)
+  function initSmoothAnchors() {
+    document.querySelectorAll('a[href^="#"]').forEach((link) => {
+      link.addEventListener('click', (e) => {
+        const target = document.querySelector(link.getAttribute('href'));
+        if (!target) return;
+        e.preventDefault();
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+  }
+
   // --------------------------------------------------------------------------
-  // BOOTSTRAP & MAIN 60 FPS RENDER LOOP
+  // BOOTSTRAP & MAIN 120 FPS RENDER LOOP
   // --------------------------------------------------------------------------
   async function main() {
     const heroCanvas = document.getElementById('hero-canvas');
@@ -2135,15 +2299,19 @@
     const story = new StoryStage(storyCanvas, storyTrack);
     const playground = new PlaygroundStage();
 
-    // Pause hero rendering when scrolled past hero
     const heroObs = new IntersectionObserver(
       (entries) => { hero.visible = entries[0].isIntersecting; },
       { rootMargin: '120px' }
     );
     heroObs.observe(document.getElementById('hero'));
 
+    initSmoothAnchors();
     initBenchmarks();
+
     await initAssets();
+    hero.uploadAssets();
+    playground.uploadAssets();
+    story.measureTrack();
 
     let resizeTimer = null;
     window.addEventListener('resize', () => {
@@ -2153,7 +2321,7 @@
         story.resize();
         playground.resize();
       }, 80);
-    });
+    }, { passive: true });
 
     const startTime = performance.now();
     function tick(now) {
