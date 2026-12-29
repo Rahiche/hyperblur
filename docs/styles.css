@@ -332,12 +332,12 @@ body {
 }
 
 /* ==========================================================================
-   Sticky Scrollytelling Visual Journey (680vh)
+   Sticky Scrollytelling Visual Journey (820vh — unhurried arrow beats)
    ========================================================================== */
 
 .story-track {
   position: relative;
-  height: 680vh;
+  height: 820vh;
   background: var(--bg-obsidian);
 }
 
@@ -544,8 +544,7 @@ body {
   transition: opacity 0.2s ease, transform 0.2s var(--ease-apple);
 }
 
-.rail-dot:hover .rail-tooltip,
-.rail-dot.active .rail-tooltip {
+.rail-dot:hover .rail-tooltip {
   opacity: 1;
   transform: translateY(-50%) translateX(0);
 }
@@ -567,7 +566,7 @@ body {
 }
 
 .benchmarks-section {
-  padding-top: clamp(48px, 6vh, 72px);
+  padding-top: clamp(86px, 11vh, 116px);
   background: radial-gradient(ellipse 75% 45% at 50% 100%, rgba(48, 209, 88, 0.06), transparent 65%), var(--bg-pure);
 }
 
@@ -588,7 +587,6 @@ body {
   font-size: 0.74rem;
   font-weight: 600;
   letter-spacing: 0.14em;
-  text-transform: uppercase;
   color: var(--cyan);
   margin-bottom: 12px;
 }

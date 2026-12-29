@@ -804,40 +804,9 @@
   }
 
   // --------------------------------------------------------------------------
-  // STICKY 6-CHAPTER SCROLLYTELLING ENGINE (Zero shadowBlur · Zero DOM Thrash)
+  // STICKY 6-CHAPTER SCROLLYTELLING ENGINE (Show -> Arrow Callout -> Dismiss)
   // --------------------------------------------------------------------------
-  const CHAPTERS = [
-    {
-      eyebrow: '01 / THE PIXEL GRID',
-      headline: 'Every 4K frame hides 8.3M pixels.',
-      caption: 'Zoom into a single glowing neon edge — where every GPU blur begins.',
-    },
-    {
-      eyebrow: '02 / THE MEMORY WALL',
-      headline: 'Traditional blur floods memory bandwidth.',
-      caption: 'Every pixel gathers hundreds of overlapping neighbors — 1.6 billion reads per frame.',
-    },
-    {
-      eyebrow: '03 / DIRECT COARSE LATTICE',
-      headline: 'Skip the pyramid. Collapse straight to coarse.',
-      caption: 'Each 32×32 block folds directly into one glowing cell — just 31 KB total.',
-    },
-    {
-      eyebrow: '04 / BLUE-NOISE ROTATED CENTROSYMMETRIC',
-      headline: 'Four rotated taps. Zero moiré.',
-      caption: 'Blue-noise angles break grid aliasing while paired offsets preserve the exact center.',
-    },
-    {
-      eyebrow: '05 / TEMPORAL GOLDEN-RATIO (T-BN-RC)',
-      headline: 'Golden-ratio rotation erases motion shimmer.',
-      caption: 'Each frame rotates by φ, accumulating 16–20 stratified samples seamlessly.',
-    },
-    {
-      eyebrow: '06 / ZERO-COPY CUBIC B-SPLINE',
-      headline: 'Zero-copy B-splines. Faster than memcpy.',
-      caption: 'The 31 KB coarse field reconstructs silky 4K Liquid Glass directly in-shader.',
-    },
-  ];
+  const CHAPTER_COUNT = 6;
 
   const BN_ANGLES = [
     0.18, 1.07, 0.54, 1.38, 0.81,
@@ -845,22 +814,51 @@
     0.66, 1.42, 0.23, 1.12, 0.49,
   ];
 
+  const CALLOUT_THEMES = {
+    cyan: {
+      stroke: '#38bdf8',
+      glow: 'rgba(56, 189, 248, 0.26)',
+      border: 'rgba(56, 189, 248, 0.48)',
+      sub: '#9be7ff',
+    },
+    coral: {
+      stroke: '#ff5274',
+      glow: 'rgba(255, 69, 103, 0.26)',
+      border: 'rgba(255, 82, 116, 0.52)',
+      sub: '#ff9eb1',
+    },
+    gold: {
+      stroke: '#ffbd2e',
+      glow: 'rgba(255, 189, 46, 0.26)',
+      border: 'rgba(255, 189, 46, 0.50)',
+      sub: '#ffe08a',
+    },
+    emerald: {
+      stroke: '#30d158',
+      glow: 'rgba(48, 209, 88, 0.26)',
+      border: 'rgba(48, 209, 88, 0.50)',
+      sub: '#8ff0a4',
+    },
+  };
+
+  function beatEnvelope(t, t0, t1) {
+    if (t <= t0 || t >= t1) return null;
+    const u = (t - t0) / (t1 - t0);
+    const inDraw = smoothstep(0.0, 0.24, u);
+    const inText = smoothstep(0.05, 0.28, u);
+    const outAll = 1 - smoothstep(0.78, 1.0, u);
+    const drawT = easeOutCubic(inDraw) * easeInOutCubic(outAll);
+    const alpha = inText * outAll;
+    const yOff = (1 - easeOutCubic(inText)) * 8 - (1 - outAll) * 6;
+    if (alpha < 0.01 && drawT < 0.01) return null;
+    return { alpha, drawT, yOff, u };
+  }
+
   class StoryStage {
     constructor(canvas, trackEl) {
       this.canvas = canvas;
       this.ctx = canvas.getContext('2d', { alpha: false });
       this.trackEl = trackEl;
-
-      this.eyebrowEl = document.getElementById('story-eyebrow');
-      this.headlineEl = document.getElementById('story-headline');
-      this.captionEl = document.getElementById('story-caption');
-      this.overlayEl = document.getElementById('story-overlay');
-
-      this.hudL1 = document.getElementById('hud-label-1');
-      this.hudV1 = document.getElementById('hud-value-1');
-      this.hudL2 = document.getElementById('hud-label-2');
-      this.hudV2 = document.getElementById('hud-value-2');
-
       this.railDots = Array.from(document.querySelectorAll('.rail-dot'));
 
       this.w = 1280;
@@ -872,10 +870,6 @@
       this.smoothP = 0;
       this.activeChapter = -1;
       this.visible = false;
-
-      // Dirty-check caches so we NEVER touch DOM unless value actually changed!
-      this.lastHudKey = '';
-      this.lastOverlayOpacity = '';
 
       this.resize();
       this.bindEvents();
@@ -906,7 +900,6 @@
     }
 
     bindEvents() {
-      // Passive scroll listener: zero getBoundingClientRect() inside rAF!
       window.addEventListener('scroll', () => {
         this.updateScrollFromY(window.scrollY);
       }, { passive: true });
@@ -914,7 +907,7 @@
       this.railDots.forEach((btn) => {
         btn.addEventListener('click', () => {
           const ch = Number(btn.dataset.chapter);
-          const destP = (ch + 0.42) / CHAPTERS.length;
+          const destP = (ch + 0.30) / CHAPTER_COUNT;
           window.scrollTo({
             top: this.trackTop + destP * this.scrollable,
             behavior: 'smooth',
@@ -923,29 +916,12 @@
       });
     }
 
-    setChapterCopy(idx) {
+    setActiveChapter(idx) {
       if (idx === this.activeChapter) return;
       this.activeChapter = idx;
-      const ch = CHAPTERS[idx];
-      this.eyebrowEl.textContent = ch.eyebrow;
-      this.headlineEl.textContent = ch.headline;
-      this.captionEl.textContent = ch.caption;
-
       this.railDots.forEach((dot, i) => {
         dot.classList.toggle('active', i === idx);
       });
-    }
-
-    setHud(l1, v1, cls1, l2, v2, cls2) {
-      const key = `${l1}|${v1}|${cls1}|${l2}|${v2}|${cls2}`;
-      if (key === this.lastHudKey) return;
-      this.lastHudKey = key;
-      this.hudL1.textContent = l1;
-      this.hudV1.textContent = v1;
-      this.hudV1.className = 'hud-value' + (cls1 ? ' ' + cls1 : '');
-      this.hudL2.textContent = l2;
-      this.hudV2.textContent = v2;
-      this.hudV2.className = 'hud-value' + (cls2 ? ' ' + cls2 : '');
     }
 
     getPatchRGB(gx, gy) {
@@ -955,6 +931,183 @@
       const cy = clamp(Math.floor(gy), 0, p.h - 1);
       const idx = (cy * p.w + cx) * 3;
       return [p.data[idx], p.data[idx + 1], p.data[idx + 2]];
+    }
+
+    // Minimal curved pointer arrow + few-word callout pill (zero shadowBlur)
+    drawArrowCallout(ctx, opts) {
+      const { targetX, targetY, boxX, boxY, text, sub = '', accent = 'cyan', env, curve = 1, timeSec = 0 } = opts;
+      if (!env) return;
+      const { alpha, drawT, yOff } = env;
+      const theme = CALLOUT_THEMES[accent] || CALLOUT_THEMES.cyan;
+      const compact = this.w < 720;
+
+      const mainFont = `600 ${compact ? 15 : 18.5}px -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif`;
+      const subFont = `500 ${compact ? 11.5 : 13}px -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif`;
+
+      ctx.save();
+      ctx.font = mainFont;
+      const mainW = ctx.measureText(text).width;
+      let subW = 0;
+      if (sub) {
+        ctx.font = subFont;
+        subW = ctx.measureText(sub).width;
+      }
+
+      const padX = compact ? 16 : 20;
+      const padY = compact ? 11 : 13;
+      const dotGap = 14;
+      const boxW = Math.min(this.w - 48, Math.max(mainW, subW) + padX * 2 + dotGap);
+      const boxH = sub ? (compact ? 54 : 62) : (compact ? 40 : 46);
+
+      const safeLeft = 24;
+      const safeRight = this.w - (compact ? 24 : 58);
+      const safeTop = 84;
+      const safeBottom = this.h - 28;
+
+      const rx = clamp(boxX - boxW * 0.5, safeLeft, Math.max(safeLeft, safeRight - boxW));
+      const ry = clamp(boxY - boxH * 0.5, safeTop, Math.max(safeTop, safeBottom - boxH)) + yOff;
+      const bcx = rx + boxW * 0.5;
+      const bcy = ry + boxH * 0.5;
+
+      // Pick the cleanest edge on the pill facing the target
+      const dxFull = targetX - bcx;
+      const dyFull = targetY - bcy;
+      let sx = bcx;
+      let sy = bcy;
+      if (Math.abs(dxFull) / (boxW * 0.5 + 1) > Math.abs(dyFull) / (boxH * 0.5 + 1)) {
+        sx = dxFull >= 0 ? rx + boxW + 8 : rx - 8;
+        sy = bcy + clamp(dyFull * 0.22, -boxH * 0.24, boxH * 0.24);
+      } else {
+        sx = bcx + clamp(dxFull * 0.24, -boxW * 0.26, boxW * 0.26);
+        sy = dyFull >= 0 ? ry + boxH + 8 : ry - 8;
+      }
+
+      // Stop arrow tip 11px before target dot so the pin stays crisp
+      const vx = targetX - sx;
+      const vy = targetY - sy;
+      const dist = Math.hypot(vx, vy);
+
+      if (dist > 26 && drawT > 0.02) {
+        const stop = Math.min(11, dist * 0.25);
+        const ex = targetX - (vx / dist) * stop;
+        const ey = targetY - (vy / dist) * stop;
+
+        // Gentle organic quadratic curve perpendicular to chord
+        const mx = (sx + ex) * 0.5;
+        const my = (sy + ey) * 0.5;
+        const nx = -(ey - sy) / dist;
+        const ny = (ex - sx) / dist;
+        const bend = clamp(dist * 0.16, 16, 54) * curve;
+        const cpx = mx + nx * bend;
+        const cpy = my + ny * bend;
+
+        const steps = 26;
+        const evalQ = (u) => {
+          const inv = 1 - u;
+          return [
+            inv * inv * sx + 2 * inv * u * cpx + u * u * ex,
+            inv * inv * sy + 2 * inv * u * cpy + u * u * ey,
+          ];
+        };
+
+        // Dark high-contrast casing + soft glow + crisp colored arrow shaft
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const u = (i / steps) * drawT;
+          const [px, py] = evalQ(u);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.globalAlpha = Math.min(1, drawT * 1.4);
+        ctx.strokeStyle = 'rgba(3, 6, 14, 0.76)';
+        ctx.lineWidth = 6.2;
+        ctx.stroke();
+
+        ctx.strokeStyle = theme.glow;
+        ctx.lineWidth = 8.5;
+        ctx.stroke();
+
+        ctx.strokeStyle = theme.stroke;
+        ctx.lineWidth = 2.25;
+        ctx.stroke();
+
+        // Crisp open chevron arrowhead at live tip (with dark backing)
+        const [tipX, tipY] = evalQ(drawT);
+        const [prevX, prevY] = evalQ(Math.max(0, drawT - 0.06));
+        const ang = Math.atan2(tipY - prevY, tipX - prevX);
+        const headLen = 10;
+        const spread = 0.52;
+
+        ctx.beginPath();
+        ctx.moveTo(tipX - Math.cos(ang - spread) * headLen, tipY - Math.sin(ang - spread) * headLen);
+        ctx.lineTo(tipX, tipY);
+        ctx.lineTo(tipX - Math.cos(ang + spread) * headLen, tipY - Math.sin(ang + spread) * headLen);
+        ctx.strokeStyle = 'rgba(3, 6, 14, 0.78)';
+        ctx.lineWidth = 5.4;
+        ctx.stroke();
+        ctx.strokeStyle = theme.stroke;
+        ctx.lineWidth = 2.3;
+        ctx.stroke();
+
+        // Subtle pulsing pin ring right on the visual element
+        const pinAlpha = smoothstep(0.55, 1.0, drawT);
+        if (pinAlpha > 0.01) {
+          const pulse = 1 + 0.22 * Math.sin(timeSec * 4.5);
+          ctx.globalAlpha = pinAlpha;
+          ctx.beginPath();
+          ctx.arc(targetX, targetY, 9.5 * pulse, 0, TAU);
+          ctx.fillStyle = theme.glow;
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(targetX, targetY, 5.2, 0, TAU);
+          ctx.fillStyle = 'rgba(3, 6, 14, 0.80)';
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(targetX, targetY, 3.6, 0, TAU);
+          ctx.fillStyle = theme.stroke;
+          ctx.fill();
+        }
+      }
+
+      // Floating minimal pill container
+      ctx.globalAlpha = alpha;
+      roundRectPath(ctx, rx - 3, ry + 5, boxW + 6, boxH + 4, 17);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+      ctx.fill();
+
+      roundRectPath(ctx, rx, ry, boxW, boxH, 14);
+      ctx.fillStyle = 'rgba(8, 12, 22, 0.88)';
+      ctx.fill();
+      ctx.strokeStyle = theme.border;
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
+
+      // Small accent indicator dot inside left edge of pill
+      const dotX = rx + padX * 0.72;
+      const dotY = sub ? ry + padY + 9 : ry + boxH * 0.5;
+      ctx.beginPath();
+      ctx.arc(dotX, dotY, 3.5, 0, TAU);
+      ctx.fillStyle = theme.stroke;
+      ctx.fill();
+
+      // Crisp 1-line primary phrase (+ optional ultra-short subline)
+      const textX = rx + padX + dotGap - 2;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.font = mainFont;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(text, textX, sub ? ry + padY + 9 : ry + boxH * 0.5 + 0.5);
+
+      if (sub) {
+        ctx.font = subFont;
+        ctx.fillStyle = theme.sub;
+        ctx.fillText(sub, textX, ry + padY + (compact ? 29 : 33));
+      }
+
+      ctx.restore();
     }
 
     drawZoomedTokyo(ctx, zoom, gridAlpha, crispness) {
@@ -972,7 +1125,6 @@
       const dx = W * 0.5 - (fx - base.dx) * zoom;
       const dy = H * 0.5 - (fy - base.dy) * zoom;
 
-      // Fast source-crop drawImage so browser never rasterizes off-screen 38x pixels!
       const sx = clamp((-dx / dw) * img.naturalWidth, 0, img.naturalWidth - 1);
       const sy = clamp((-dy / dh) * img.naturalHeight, 0, img.naturalHeight - 1);
       const sw = clamp((W / dw) * img.naturalWidth, 1, img.naturalWidth - sx);
@@ -1033,17 +1185,17 @@
 
       const grid = this.drawZoomedTokyo(ctx, zoom, gridAlpha, crisp);
 
-      const reticleAlpha = (1 - smoothstep(0.28, 0.58, t)) * smoothstep(0.02, 0.14, t);
+      const reticleAlpha = (1 - smoothstep(0.44, 0.60, t)) * smoothstep(0.02, 0.14, t);
+      const reticleSize = lerp(190, 74, easeOutCubic(clamp(t * 1.8, 0, 1)));
+      const half = reticleSize * 0.5;
+
       if (reticleAlpha > 0.01) {
-        const size = lerp(190, 62, easeOutCubic(clamp(t * 2, 0, 1)));
         const cx = W * 0.5;
         const cy = H * 0.5;
-        const half = size * 0.5;
         const brk = 18;
 
         ctx.save();
         const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-        // Soft outer glow stroke + crisp inner stroke (zero shadowBlur!)
         for (let pass = 0; pass < 2; pass++) {
           ctx.strokeStyle = pass === 0
             ? `rgba(0, 229, 255, ${0.26 * reticleAlpha})`
@@ -1058,16 +1210,27 @@
           }
           ctx.stroke();
         }
-
-        ctx.font = '600 11px ui-monospace, "SF Mono", Menlo, monospace';
-        ctx.fillStyle = `rgba(139, 233, 255, ${0.95 * reticleAlpha})`;
-        ctx.textAlign = 'center';
-        ctx.fillText('SHIBUYA NEON · TARGET ROI', cx, cy + half + 22);
         ctx.restore();
       }
 
-      const subAlpha = smoothstep(0.76, 0.98, t);
-      if (subAlpha > 0.01 && grid.cellPx > 22) {
+      // Beat 1: Reticle locks on -> arrow points to neon edge
+      const env1 = beatEnvelope(t, 0.16, 0.52);
+      if (env1) {
+        this.drawArrowCallout(ctx, {
+          targetX: W * 0.5 + half,
+          targetY: H * 0.5 - half * 0.6,
+          boxX: W * 0.5 + Math.min(270, W * 0.25),
+          boxY: H * 0.30,
+          text: '8.3 million pixels in one 4K frame.',
+          accent: 'cyan',
+          env: env1,
+          curve: -1,
+          timeSec,
+        });
+      }
+
+      const subAlpha = smoothstep(0.64, 0.84, t);
+      if (subAlpha > 0.01 && grid.cellPx > 20) {
         const colIdx = Math.round((W * 0.5 - grid.originX) / grid.cellPx);
         const rowIdx = Math.round((H * 0.5 - grid.originY) / grid.cellPx);
         const px = grid.originX + colIdx * grid.cellPx;
@@ -1075,35 +1238,31 @@
         const s = grid.cellPx;
 
         ctx.save();
-        ctx.strokeStyle = `rgba(0, 229, 255, ${0.35 * subAlpha})`;
+        ctx.strokeStyle = `rgba(0, 229, 255, ${0.38 * subAlpha})`;
         ctx.lineWidth = 6;
         ctx.strokeRect(px, py, s, s);
-        ctx.strokeStyle = `rgba(255, 255, 255, ${0.92 * subAlpha})`;
+        ctx.strokeStyle = `rgba(255, 255, 255, ${0.95 * subAlpha})`;
         ctx.lineWidth = 2;
         ctx.strokeRect(px + 1, py + 1, s - 2, s - 2);
-
-        const rgb = this.getPatchRGB(20, 13);
-        const barY = py + s + 12;
-        const barW = Math.max(44, s * 1.4);
-        const bx = px + s * 0.5 - barW * 0.5;
-        ctx.fillStyle = `rgba(6, 10, 18, ${0.86 * subAlpha})`;
-        roundRectPath(ctx, bx - 8, barY - 6, barW + 16, 26, 8);
-        ctx.fill();
-
-        const cols = ['#ff4567', '#30d158', '#38bdf8'];
-        const labels = ['R', 'G', 'B'];
-        ctx.font = '600 10px ui-monospace, "SF Mono", Menlo, monospace';
-        ctx.textAlign = 'center';
-        for (let k = 0; k < 3; k++) {
-          const cx = bx + (k + 0.5) * (barW / 3);
-          ctx.fillStyle = cols[k];
-          ctx.globalAlpha = subAlpha * (0.78 + 0.22 * Math.sin(timeSec * 3 + k));
-          ctx.fillText(`${labels[k]}:${rgb[k]}`, cx, barY + 11);
-        }
         ctx.restore();
-      }
 
-      this.setHud('MAGNIFICATION', `${zoom.toFixed(1)}×`, 'cyan', '4K PIXELS', '8,294,400', '');
+        // Beat 2: Arrow points straight to the highlighted single pixel
+        const env2 = beatEnvelope(t, 0.66, 0.98);
+        if (env2) {
+          this.drawArrowCallout(ctx, {
+            targetX: px + s * 0.5,
+            targetY: py - 3,
+            boxX: W * 0.5 + Math.min(210, W * 0.20),
+            boxY: py - Math.min(130, H * 0.20),
+            text: 'One pixel.',
+            sub: 'Every blur starts right here.',
+            accent: 'cyan',
+            env: env2,
+            curve: 1,
+            timeSec,
+          });
+        }
+      }
     }
 
     // CHAPTER 2: How Traditional Blur Works (The Bottleneck / Memory Wall)
@@ -1119,29 +1278,25 @@
       const cols = Math.ceil(W / s);
       const rows = Math.ceil(H / s);
       const baseCol = Math.floor(cols * 0.5);
-      const baseRow = Math.floor(rows * 0.52);
+      const baseRow = Math.floor(rows * 0.54);
 
       let activeCol = baseCol;
       let activeRow = baseRow;
       let sweepProgress = 1;
       let showOverlap = false;
       let speedPhase = 0;
-      let totalReads = 0;
 
-      if (t < 0.42) {
-        sweepProgress = smoothstep(0.04, 0.36, t);
-        totalReads = Math.round(sweepProgress * 193);
-      } else if (t < 0.66) {
-        const stepT = smoothstep(0.42, 0.62, t);
+      if (t < 0.44) {
+        sweepProgress = smoothstep(0.02, 0.22, t);
+      } else if (t < 0.72) {
+        const stepT = smoothstep(0.44, 0.54, t);
         activeCol = baseCol + (stepT > 0.35 ? 1 : 0);
         showOverlap = stepT > 0.35;
-        totalReads = Math.round(193 + stepT * 193);
       } else {
-        speedPhase = smoothstep(0.66, 1.0, t);
-        const stepIndex = Math.floor(timeSec * lerp(8, 52, speedPhase) + speedPhase * 120);
+        speedPhase = smoothstep(0.72, 1.0, t);
+        const stepIndex = Math.floor(timeSec * lerp(8, 48, speedPhase) + speedPhase * 120);
         activeCol = baseCol - 4 + (stepIndex % 9);
         activeRow = baseRow - 2 + (Math.floor(stepIndex / 9) % 5);
-        totalReads = Math.round(386 + Math.pow(speedPhase, 2.2) * 1600818814);
       }
 
       const cx = grid.originX + (activeCol + 0.5) * s;
@@ -1149,17 +1304,18 @@
       const radiusCells = 3.5;
       const radPx = radiusCells * s * easeOutCubic(sweepProgress);
 
+      const prevX = grid.originX + (baseCol + 0.5) * s;
+      const prevY = grid.originY + (baseRow + 0.5) * s;
+
       if (showOverlap) {
-        const prevX = grid.originX + (baseCol + 0.5) * s;
-        const prevY = grid.originY + (baseRow + 0.5) * s;
         ctx.save();
         ctx.beginPath();
         ctx.arc(prevX, prevY, radiusCells * s, 0, TAU);
-        ctx.fillStyle = 'rgba(255, 189, 46, 0.12)';
+        ctx.fillStyle = 'rgba(255, 189, 46, 0.14)';
         ctx.fill();
-        ctx.strokeStyle = 'rgba(255, 189, 46, 0.55)';
+        ctx.strokeStyle = 'rgba(255, 189, 46, 0.65)';
         ctx.setLineDash([5, 5]);
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = 1.8;
         ctx.stroke();
         ctx.restore();
       }
@@ -1175,7 +1331,6 @@
         ctx.fillStyle = discGrad;
         ctx.fill();
 
-        // Layered glow ring (zero shadowBlur!)
         ctx.strokeStyle = 'rgba(255, 69, 103, 0.25)';
         ctx.lineWidth = 7;
         ctx.stroke();
@@ -1187,7 +1342,6 @@
         const maxD = Math.ceil(radiusCells);
         const lineAlpha = lerp(0.45, 0.22, speedPhase);
 
-        // Batch tendril lines
         ctx.strokeStyle = `rgba(255, 120, 150, ${lineAlpha})`;
         ctx.lineWidth = 1.15;
         ctx.beginPath();
@@ -1232,64 +1386,76 @@
         ctx.restore();
       }
 
-      if (speedPhase > 0.15) {
-        const alpha = smoothstep(0.15, 0.55, speedPhase);
-        const cardW = Math.min(340, W - 48);
-        const cardH = 82;
-        const cardX = W - cardW - clamp(W * 0.06, 24, 72);
-        const cardY = H - cardH - 36;
-
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        roundRectPath(ctx, cardX, cardY, cardW, cardH, 16);
-        ctx.fillStyle = 'rgba(28, 8, 16, 0.90)';
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(255, 69, 103, 0.65)';
-        ctx.lineWidth = 1.4;
-        ctx.stroke();
-
-        ctx.font = '600 11px ui-monospace, "SF Mono", Menlo, monospace';
-        ctx.fillStyle = '#ff6b86';
-        ctx.textAlign = 'left';
-        ctx.fillText('8.3M PIXELS × 193 TAPS', cardX + 18, cardY + 28);
-
-        ctx.font = '700 22px -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif';
-        ctx.fillStyle = '#ffffff';
-        ctx.fillText('1.60 Billion Reads · Memory Wall', cardX + 18, cardY + 58);
-        ctx.restore();
+      // Beat 1: Red gather circle expands -> arrow points to gather radius
+      const env1 = beatEnvelope(t, 0.14, 0.43);
+      if (env1) {
+        this.drawArrowCallout(ctx, {
+          targetX: cx + radPx * 0.72,
+          targetY: cy - radPx * 0.68,
+          boxX: Math.min(W * 0.76, cx + radPx + 180),
+          boxY: Math.max(124, cy - radPx - 46),
+          text: 'Normal blur reads 193 neighbors.',
+          accent: 'coral',
+          env: env1,
+          curve: -1,
+          timeSec,
+        });
       }
 
-      const formattedReads = totalReads > 1e8
-        ? `${(totalReads / 1e9).toFixed(2)}B Reads`
-        : totalReads.toLocaleString() + ' Reads';
+      // Beat 2: Steps 1 pixel right -> arrow points to golden overlap ring
+      const env2 = beatEnvelope(t, 0.48, 0.72);
+      if (env2) {
+        this.drawArrowCallout(ctx, {
+          targetX: prevX - radiusCells * s * 0.70,
+          targetY: prevY - radiusCells * s * 0.56,
+          boxX: Math.max(W * 0.24, prevX - radiusCells * s - 160),
+          boxY: Math.max(124, prevY - radiusCells * s - 46),
+          text: 'Move one pixel — 96% is re-read.',
+          accent: 'gold',
+          env: env2,
+          curve: 1,
+          timeSec,
+        });
+      }
 
-      this.setHud(
-        'TEXTURE READS / FRAME', formattedReads, 'warn',
-        'BANDWIDTH STATE', speedPhase > 0.35 ? 'MEMORY WALL (1.27 ms)' : (showOverlap ? '96% Redundant Overlap' : 'Gathering 193 Taps'),
-        'warn'
-      );
+      // Beat 3: Rapid scanning across grid -> arrow points at moving red cursor
+      const env3 = beatEnvelope(t, 0.76, 0.98);
+      if (env3) {
+        this.drawArrowCallout(ctx, {
+          targetX: cx,
+          targetY: cy - s * 0.65,
+          boxX: W * 0.5,
+          boxY: Math.max(118, H * 0.18),
+          text: '1.6 billion reads per frame.',
+          sub: 'Memory bandwidth hits a wall.',
+          accent: 'coral',
+          env: env3,
+          curve: 1,
+          timeSec,
+        });
+      }
     }
 
     // CHAPTER 3: Direct 32x32 Coarse Collapse -> 31 KB
     renderChapter3(ctx, t, timeSec) {
       const W = this.w;
       const H = this.h;
-      const pullT = easeInOutCubic(smoothstep(0.0, 0.38, t));
-      const collapseT = easeInOutCubic(smoothstep(0.36, 0.72, t));
-      const chipT = easeInOutCubic(smoothstep(0.70, 1.0, t));
+      const pullT = easeInOutCubic(smoothstep(0.0, 0.34, t));
+      const collapseT = easeInOutCubic(smoothstep(0.32, 0.66, t));
+      const chipT = easeInOutCubic(smoothstep(0.64, 0.88, t));
 
       ctx.fillStyle = '#05070c';
       ctx.fillRect(0, 0, W, H);
 
-      const fullW = Math.min(W * 0.82, H * 1.45);
+      const fullW = Math.min(W * 0.72, H * 1.24);
       const fullH = fullW * (9 / 16);
-      const targetW = clamp(W * 0.24, 210, 310);
+      const targetW = clamp(W * 0.26, 220, 340);
       const targetH = targetW * (9 / 16);
 
       const frameW = lerp(W, lerp(fullW, targetW, chipT), pullT);
       const frameH = lerp(H, lerp(fullH, targetH, chipT), pullT);
       const frameX = (W - frameW) * 0.5;
-      const frameY = (H - frameH) * 0.5 + lerp(0, 26, chipT);
+      const frameY = (H - frameH) * 0.5 + lerp(0, lerp(34, 20, chipT), pullT);
 
       if (Assets.tokyo && collapseT < 0.92) {
         ctx.save();
@@ -1306,8 +1472,8 @@
       }
 
       if (chipT > 0.05) {
-        const dieW = targetW * 1.62;
-        const dieH = targetH * 1.88;
+        const dieW = targetW * 1.56;
+        const dieH = targetH * 1.72;
         const dieX = (W - dieW) * 0.5;
         const dieY = frameY + (frameH - dieH) * 0.5;
 
@@ -1328,7 +1494,7 @@
         ctx.lineWidth = 1.5;
         ctx.stroke();
 
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.18)';
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.20)';
         ctx.lineWidth = 1.2;
         ctx.beginPath();
         for (let i = 1; i <= 9; i++) {
@@ -1337,20 +1503,6 @@
           ctx.moveTo(px, dieY + dieH); ctx.lineTo(px, dieY + dieH + 14);
         }
         ctx.stroke();
-
-        ctx.font = '600 11px ui-monospace, "SF Mono", Menlo, monospace';
-        ctx.fillStyle = 'rgba(139, 233, 255, 0.88)';
-        ctx.textAlign = 'left';
-        ctx.fillText('GPU L1 / TILE CACHE', dieX + 20, dieY + 26);
-
-        ctx.fillStyle = '#30d158';
-        ctx.textAlign = 'right';
-        ctx.fillText('FITS IN 31 KB', dieX + dieW - 20, dieY + 26);
-
-        ctx.font = '600 12px ui-monospace, "SF Mono", Menlo, monospace';
-        ctx.fillStyle = 'rgba(235, 242, 255, 0.72)';
-        ctx.textAlign = 'center';
-        ctx.fillText('4K Frame 33.2 MB  →  Coarse Lattice 31 KB  (1,024× smaller)', W * 0.5, dieY + dieH - 18);
         ctx.restore();
       }
 
@@ -1358,7 +1510,7 @@
       const gridRows = 9;
       const cellW = frameW / gridCols;
       const cellH = frameH / gridRows;
-      const blockVisAlpha = smoothstep(0.16, 0.40, t);
+      const blockVisAlpha = smoothstep(0.14, 0.34, t);
 
       if (blockVisAlpha > 0.01) {
         ctx.save();
@@ -1378,7 +1530,6 @@
         const rayIntensity = Math.sin(collapseT * Math.PI);
         const inset = lerp(0.45, 0.08, collapseT);
 
-        // Batch cell outlines
         ctx.strokeStyle = `rgba(56, 189, 248, ${(0.42 - 0.16 * chipT) * blockVisAlpha})`;
         ctx.lineWidth = chipT > 0.5 ? 0.8 : 1.1;
         ctx.beginPath();
@@ -1391,7 +1542,6 @@
         }
         ctx.stroke();
 
-        // Batch implosion rays
         if (rayIntensity > 0.04) {
           ctx.strokeStyle = `rgba(0, 229, 255, ${0.72 * rayIntensity})`;
           ctx.lineWidth = 1.15;
@@ -1409,7 +1559,6 @@
           ctx.stroke();
         }
 
-        // Batch center dots
         if (collapseT > 0.15) {
           const dotR = lerp(1.2, Math.max(2.2, Math.min(cellW, cellH) * 0.16), collapseT);
           ctx.fillStyle = `rgba(139, 233, 255, ${collapseT * (0.85 + 0.15 * Math.sin(timeSec * 3.2))})`;
@@ -1432,28 +1581,57 @@
         ctx.restore();
       }
 
-      const liveKB = Math.round(lerp(33200, 31, easeOutCubic(smoothstep(0.34, 0.88, t))));
-      this.setHud(
-        'WORKING SET', liveKB > 500 ? `${(liveKB / 1000).toFixed(1)} MB` : `${liveKB} KB`, liveKB <= 100 ? 'good' : 'cyan',
-        'REDUCTION PASSES', collapseT > 0.3 ? '1 Direct Pass (No Pyramid)' : '32×32 Block Partition', 'cyan'
-      );
+      // Beat 1: Blocks implode -> arrow points directly at one collapsing 32x32 block
+      const env1 = beatEnvelope(t, 0.28, 0.60);
+      if (env1) {
+        const tgtX = frameX + 11.5 * cellW;
+        const tgtY = frameY + 2.5 * cellH;
+        this.drawArrowCallout(ctx, {
+          targetX: tgtX,
+          targetY: tgtY,
+          boxX: Math.min(W * 0.72, tgtX + 120),
+          boxY: Math.max(114, frameY - 46),
+          text: 'Each 32×32 block collapses to 1 cell.',
+          accent: 'cyan',
+          env: env1,
+          curve: -1,
+          timeSec,
+        });
+      }
+
+      // Beat 2: Grid shrinks inside GPU L1 cache die -> arrow points straight at it
+      const env2 = beatEnvelope(t, 0.70, 0.98);
+      if (env2) {
+        this.drawArrowCallout(ctx, {
+          targetX: frameX + 18,
+          targetY: frameY + 14,
+          boxX: Math.max(W * 0.28, frameX - 90),
+          boxY: Math.max(122, frameY - 120),
+          text: '33 MB shrinks to 31 KB.',
+          sub: 'Fits right inside GPU L1 cache.',
+          accent: 'emerald',
+          env: env2,
+          curve: 1,
+          timeSec,
+        });
+      }
     }
 
-    // CHAPTER 4: Blue-Noise Rotated Centrosymmetric (BN-RC4) — ZERO shadowBlur!
+    // CHAPTER 4: Blue-Noise Rotated Centrosymmetric (BN-RC4)
     renderChapter4(ctx, t, timeSec) {
       const W = this.w;
       const H = this.h;
       ctx.fillStyle = '#05070c';
       ctx.fillRect(0, 0, W, H);
 
-      const morph = easeInOutCubic(smoothstep(0.38, 0.68, t));
+      const morph = easeInOutCubic(smoothstep(0.40, 0.64, t));
       const gridCols = 5;
       const gridRows = 3;
-      const cellSize = Math.min(W * 0.145, H * 0.195, 148);
+      const cellSize = Math.min(W * 0.145, H * 0.20, 152);
       const gridW = gridCols * cellSize;
       const gridH = gridRows * cellSize;
       const startX = (W - gridW) * 0.5;
-      const startY = (H - gridH) * 0.5 + 34;
+      const startY = (H - gridH) * 0.5 + 16;
 
       const drift = timeSec * 18;
       ctx.save();
@@ -1472,6 +1650,9 @@
       ctx.restore();
 
       const tapR = cellSize * 0.29;
+      let heroTapX = W * 0.5;
+      let heroTapY = H * 0.5;
+
       for (let r = 0; r < gridRows; r++) {
         for (let c = 0; c < gridCols; c++) {
           const idx = r * gridCols + c;
@@ -1502,6 +1683,16 @@
             return { px, py };
           });
           const aliasErr = Math.abs(sampleSum * 0.25 - 0.5) * 2 * (1 - morph);
+
+          if (isHero) {
+            // Pick upper tap point for clean arrow targeting
+            let best = pts[0];
+            for (let k = 1; k < 4; k++) {
+              if (pts[k].py < best.py) best = pts[k];
+            }
+            heroTapX = best.px;
+            heroTapY = best.py;
+          }
 
           roundRectPath(ctx, x0 + 4, y0 + 4, cellSize - 8, cellSize - 8, 12);
           if (morph < 0.99) {
@@ -1539,17 +1730,6 @@
             const pt = pts[k];
             const dotCol = morph > 0.45 ? (k < 2 ? '#00e5ff' : '#38bdf8') : '#ff5274';
             drawGlowDot(ctx, pt.px, pt.py, isHero ? 5.2 : 3.6, dotCol, dotGlow);
-
-            if (isHero && morph > 0.4) {
-              const tags = ['+u', '−u', '+v', '−v'];
-              const lx = cx + dirs[k][0] * (tapR + 18);
-              const ly = cy + dirs[k][1] * (tapR + 18);
-              ctx.font = '700 11px ui-monospace, "SF Mono", Menlo, monospace';
-              ctx.fillStyle = `rgba(255, 255, 255, ${smoothstep(0.4, 0.8, morph)})`;
-              ctx.textAlign = 'center';
-              ctx.textBaseline = 'middle';
-              ctx.fillText(tags[k], lx, ly);
-            }
           }
 
           drawGlowDot(
@@ -1560,33 +1740,41 @@
         }
       }
 
-      const pillY = startY + gridH + 34;
-      const pillText = morph < 0.5
-        ? 'RIGID 2×2 SUB-GRID  ·  PERIODIC MOIRÉ & FLICKER'
-        : 'BN-RC4  ·  BLUE-NOISE ROTATED  ·  ZERO MOIRÉ · 98% FEWER READS';
-      ctx.save();
-      ctx.font = '600 11.5px ui-monospace, "SF Mono", Menlo, monospace';
-      const tw = ctx.measureText(pillText).width + 34;
-      roundRectPath(ctx, (W - tw) * 0.5, pillY - 16, tw, 32, 999);
-      ctx.fillStyle = morph < 0.5 ? 'rgba(40, 10, 18, 0.88)' : 'rgba(8, 28, 24, 0.88)';
-      ctx.fill();
-      ctx.strokeStyle = morph < 0.5 ? 'rgba(255, 69, 103, 0.55)' : 'rgba(48, 209, 88, 0.55)';
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
+      // Beat 1: Rigid 2x2 taps flash red on stripes
+      const env1 = beatEnvelope(t, 0.10, 0.39);
+      if (env1) {
+        this.drawArrowCallout(ctx, {
+          targetX: heroTapX,
+          targetY: heroTapY,
+          boxX: W * 0.29,
+          boxY: Math.max(114, startY - 52),
+          text: 'Rigid taps lock onto stripes and flicker.',
+          accent: 'coral',
+          env: env1,
+          curve: 1,
+          timeSec,
+        });
+      }
 
-      ctx.fillStyle = morph < 0.5 ? '#ff708c' : '#5ef296';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(pillText, W * 0.5, pillY);
-      ctx.restore();
-
-      this.setHud(
-        'SAMPLING PATTERN', morph < 0.5 ? 'Rigid 2×2 (Aliasing)' : 'BN-RC4 (4 Rotated Taps)', morph < 0.5 ? 'warn' : 'good',
-        'BANDWIDTH SAVED', morph < 0.5 ? 'Periodic Moiré' : '98% Fewer Reads · Zero Drift', morph < 0.5 ? 'warn' : 'cyan'
-      );
+      // Beat 2: After taps rotate to blue-noise angles -> moire vanishes
+      const env2 = beatEnvelope(t, 0.64, 0.96);
+      if (env2) {
+        this.drawArrowCallout(ctx, {
+          targetX: heroTapX,
+          targetY: heroTapY,
+          boxX: W * 0.71,
+          boxY: Math.max(114, startY - 52),
+          text: 'Rotate 4 taps per cell. Moiré gone.',
+          sub: '98% fewer memory reads.',
+          accent: 'emerald',
+          env: env2,
+          curve: -1,
+          timeSec,
+        });
+      }
     }
 
-    // CHAPTER 5: Temporal Golden-Ratio (T-BN-RC) — ZERO shadowBlur!
+    // CHAPTER 5: Temporal Golden-Ratio (T-BN-RC)
     renderChapter5(ctx, t, timeSec) {
       const W = this.w;
       const H = this.h;
@@ -1594,9 +1782,9 @@
       ctx.fillRect(0, 0, W, H);
 
       const compact = W < 860;
-      const cellR = compact ? Math.min(W * 0.28, 124) : Math.min(W * 0.16, H * 0.25, 168);
-      const cx = compact ? W * 0.5 : W * 0.36;
-      const cy = compact ? H * 0.46 : H * 0.54;
+      const cellR = compact ? Math.min(W * 0.27, 120) : Math.min(W * 0.16, H * 0.25, 168);
+      const cx = compact ? W * 0.5 : W * 0.35;
+      const cy = compact ? H * 0.40 : H * 0.53;
 
       ctx.save();
       roundRectPath(ctx, cx - cellR - 36, cy - cellR - 36, (cellR + 36) * 2, (cellR + 36) * 2, 28);
@@ -1688,19 +1876,20 @@
       }
 
       drawGlowDot(ctx, cx, cy, 4.8, '#30d158', 'rgba(48, 209, 88, 0.26)');
-
-      ctx.font = '600 11.5px ui-monospace, "SF Mono", Menlo, monospace';
-      ctx.fillStyle = '#ffd166';
-      ctx.textAlign = 'center';
-      ctx.fillText('Δθ = +φ / FRAME  ·  20 STRATIFIED SAMPLES', cx, cy + cellR + 24);
       ctx.restore();
 
       const panelW = compact ? Math.min(W - 48, 360) : Math.min(W * 0.34, 380);
-      const panelH = compact ? 132 : 210;
+      const panelH = compact ? 132 : 204;
       const panelX = compact ? (W - panelW) * 0.5 : W * 0.56;
-      const panelY = compact ? cy + cellR + 46 : cy - panelH * 0.5;
+      const panelY = compact ? cy + cellR + 48 : cy - panelH * 0.5;
 
-      if (panelY + panelH < H - 48) {
+      const plotX = panelX + 20;
+      const plotW = panelW - 40;
+      const plotTopY = panelY + 24;
+      const plotH = panelH - 48;
+      const midY = plotTopY + plotH * 0.5;
+
+      if (panelY + panelH < H - 24) {
         ctx.save();
         roundRectPath(ctx, panelX, panelY, panelW, panelH, 20);
         ctx.fillStyle = 'rgba(11, 15, 25, 0.90)';
@@ -1709,35 +1898,25 @@
         ctx.lineWidth = 1.2;
         ctx.stroke();
 
-        ctx.font = '600 11px ui-monospace, "SF Mono", Menlo, monospace';
-        ctx.fillStyle = 'rgba(235, 242, 255, 0.65)';
-        ctx.textAlign = 'left';
-        ctx.fillText('MOTION STABILITY · LUMINANCE VARIANCE', panelX + 18, panelY + 26);
-
-        const plotX = panelX + 18;
-        const plotW = panelW - 36;
-        const plotTopY = panelY + 46;
-        const plotH = panelH - 84;
-        const midY = plotTopY + plotH * 0.5;
-
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
         ctx.beginPath();
         ctx.moveTo(plotX, midY); ctx.lineTo(plotX + plotW, midY);
         ctx.stroke();
 
+        // Jagged static shimmer line (coral)
         ctx.strokeStyle = 'rgba(255, 69, 103, 0.86)';
-        ctx.lineWidth = 1.8;
+        ctx.lineWidth = 1.9;
         ctx.beginPath();
         for (let i = 0; i <= 60; i++) {
           const u = i / 60;
           const x = plotX + u * plotW;
           const phase = u * 22 + timeSec * 5.2;
-          const y = midY + (Math.sin(phase) * 0.65 + Math.sin(phase * 2.37) * 0.35) * (plotH * 0.34);
+          const y = midY + (Math.sin(phase) * 0.65 + Math.sin(phase * 2.37) * 0.35) * (plotH * 0.38);
           if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         }
         ctx.stroke();
 
-        // Stabilized waveform (layered glow stroke, zero shadowBlur)
+        // Stabilized flat line (emerald)
         ctx.beginPath();
         for (let i = 0; i <= 60; i++) {
           const u = i / 60;
@@ -1751,18 +1930,41 @@
         ctx.strokeStyle = '#30d158';
         ctx.lineWidth = 2.6;
         ctx.stroke();
-
-        const legY = panelY + panelH - 18;
-        ctx.font = '600 10.5px ui-monospace, "SF Mono", Menlo, monospace';
-        ctx.fillStyle = '#ff6b86';
-        ctx.fillText('● Static BN-RC4 (Shimmer)', plotX, legY);
-        ctx.fillStyle = '#30d158';
-        ctx.textAlign = 'right';
-        ctx.fillText('● Temporal T-BN-RC4 (Stabilized)', plotX + plotW, legY);
         ctx.restore();
       }
 
-      this.setHud('FRAME ROTATION', '+φ Golden Ratio', 'gold', 'EFFECTIVE COVERAGE', '16–20 Stratified Taps', 'good');
+      // Beat 1: Arrow points to the golden rotating orbit
+      const env1 = beatEnvelope(t, 0.12, 0.48);
+      if (env1) {
+        this.drawArrowCallout(ctx, {
+          targetX: cx + tapOrbit * 0.68,
+          targetY: cy - tapOrbit * 0.72,
+          boxX: compact ? W * 0.5 : cx + 30,
+          boxY: Math.max(114, cy - cellR - 86),
+          text: 'Rotate by φ every frame.',
+          sub: '20 samples over time, 4 per frame.',
+          accent: 'gold',
+          env: env1,
+          curve: -1,
+          timeSec,
+        });
+      }
+
+      // Beat 2: Arrow points right at the flat emerald stabilized waveform
+      const env2 = beatEnvelope(t, 0.56, 0.96);
+      if (env2 && panelY + panelH < H - 24) {
+        this.drawArrowCallout(ctx, {
+          targetX: plotX + plotW * 0.55,
+          targetY: midY - 4,
+          boxX: panelX + panelW * 0.5,
+          boxY: Math.max(114, panelY - 72),
+          text: 'Motion shimmer flattens out.',
+          accent: 'emerald',
+          env: env2,
+          curve: 1,
+          timeSec,
+        });
+      }
     }
 
     // CHAPTER 6: Zero-Copy Cubic B-Spline Liquid Glass -> Faster than memcpy
@@ -1772,8 +1974,8 @@
       ctx.fillStyle = '#04060b';
       ctx.fillRect(0, 0, W, H);
 
-      const splineT = easeInOutCubic(smoothstep(0.0, 0.52, t));
-      const revealT = easeInOutCubic(smoothstep(0.42, 0.92, t));
+      const splineT = easeInOutCubic(smoothstep(0.0, 0.48, t));
+      const revealT = easeInOutCubic(smoothstep(0.46, 0.82, t));
 
       let imgRect = { dx: 0, dy: 0, dw: W, dh: H };
       if (Assets.tokyo) {
@@ -1788,7 +1990,10 @@
         ctx.restore();
       }
 
-      const waveAlpha = 1 - smoothstep(0.55, 0.90, t);
+      const waveAlpha = 1 - smoothstep(0.50, 0.82, t);
+      let splineNodeX = W * 0.58;
+      let splineNodeY = H * 0.42;
+
       if (waveAlpha > 0.01) {
         ctx.save();
         ctx.globalAlpha = waveAlpha;
@@ -1847,6 +2052,10 @@
             const y = baseY
               + Math.sin(u * Math.PI * 3 + r * 0.7 + timeSec * 1.6) * 18 * splineT
               + Math.cos(u * Math.PI * 2 - r * 0.9 + timeSec * 1.1) * 10 * splineT;
+            if (r === 1 && c === 7) {
+              splineNodeX = x;
+              splineNodeY = y;
+            }
             ctx.moveTo(x + 3.2, y);
             ctx.arc(x, y, 3.2, 0, TAU);
           }
@@ -1855,31 +2064,51 @@
         ctx.restore();
       }
 
-      if (revealT > 0.05) {
-        const panelW = clamp(W * 0.56, 300, 680);
-        const panelH = clamp(H * 0.36, 190, 310);
-        const px = (W - panelW) * 0.5;
-        const py = (H - panelH) * 0.5 + 36;
-
-        drawLiquidGlassPanel2D(
-          ctx, px, py, panelW, panelH, 36, Assets.tokyoFrost, imgRect,
-          'ZERO-COPY CUBIC B-SPLINE LIQUID GLASS', '0.038 ms · 4K', revealT
-        );
-
-        ctx.save();
-        ctx.globalAlpha = smoothstep(0.35, 0.88, revealT);
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#ffffff';
-        ctx.font = `700 ${Math.round(clamp(panelW * 0.078, 24, 46))}px -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif`;
-        ctx.fillText('22× faster than memcpy.', W * 0.5, py + panelH * 0.46);
-
-        ctx.font = '500 13.5px ui-monospace, "SF Mono", Menlo, monospace';
-        ctx.fillStyle = 'rgba(224, 248, 255, 0.92)';
-        ctx.fillText('Raw 4K memcpy: 0.84 ms   vs   HyperBlur BN-RC4 ZC: 0.038 ms', W * 0.5, py + panelH * 0.64);
-        ctx.restore();
+      // Beat 1: Arrow points to the rippling Cubic B-Spline mesh node
+      const env1 = beatEnvelope(t, 0.12, 0.48);
+      if (env1) {
+        this.drawArrowCallout(ctx, {
+          targetX: splineNodeX,
+          targetY: splineNodeY,
+          boxX: W * 0.34,
+          boxY: Math.max(116, H * 0.17),
+          text: 'Cubic B-spline smooths the 31 KB grid.',
+          accent: 'cyan',
+          env: env1,
+          curve: 1,
+          timeSec,
+        });
       }
 
-      this.setHud('4K APPLE M3', '0.038 ms', 'good', 'VS RAW MEMCPY (0.84 ms)', '22× Faster · Zero-Copy', 'good');
+      if (revealT > 0.05) {
+        const panelW = clamp(W * 0.50, 290, 600);
+        const panelH = clamp(H * 0.33, 175, 280);
+        const px = (W - panelW) * 0.5;
+        const py = (H - panelH) * 0.5 + 42;
+
+        // Pure, uncluttered Liquid Glass surface — zero text stamped over it
+        drawLiquidGlassPanel2D(
+          ctx, px, py, panelW, panelH, 36, Assets.tokyoFrost, imgRect,
+          '', '', revealT
+        );
+
+        // Beat 2: Arrow points right to the luminous Liquid Glass bevel
+        const env2 = beatEnvelope(t, 0.60, 0.97);
+        if (env2) {
+          this.drawArrowCallout(ctx, {
+            targetX: px + panelW * 0.64,
+            targetY: py + 16,
+            boxX: Math.min(W * 0.74, px + panelW * 0.78),
+            boxY: Math.max(108, py - 108),
+            text: '0.038 ms at 4K.',
+            sub: '22× faster than copying pixels.',
+            accent: 'emerald',
+            env: env2,
+            curve: -1,
+            timeSec,
+          });
+        }
+      }
     }
 
     render(timeSec) {
@@ -1890,18 +2119,11 @@
       if (!this.visible) return;
 
       const p = clamp(this.smoothP, 0, 0.99999);
-      const scaled = p * CHAPTERS.length;
-      const chIdx = Math.min(CHAPTERS.length - 1, Math.floor(scaled));
+      const scaled = p * CHAPTER_COUNT;
+      const chIdx = Math.min(CHAPTER_COUNT - 1, Math.floor(scaled));
       const localT = clamp(scaled - chIdx, 0, 1);
 
-      this.setChapterCopy(chIdx);
-
-      const edgeFade = Math.min(smoothstep(0.0, 0.06, localT), 1 - smoothstep(0.94, 1.0, localT));
-      const opStr = (0.35 + 0.65 * edgeFade).toFixed(2);
-      if (opStr !== this.lastOverlayOpacity) {
-        this.lastOverlayOpacity = opStr;
-        this.overlayEl.style.opacity = opStr;
-      }
+      this.setActiveChapter(chIdx);
 
       const ctx = this.ctx;
       ctx.save();
