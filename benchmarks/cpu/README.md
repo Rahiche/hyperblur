@@ -2,9 +2,9 @@
 
 **On one Apple M3, reconstructing 16 adjacent pixels as a ramp cut full 4K CPU time from 6.48 to 2.13 ms.** Both paths used the original complementary sampler and the same residual. Curvature correction improved the ramp's accuracy at almost the same cost as plain interpolation. Across all eight outputs, the fitted version differed from direct cubic by at most one 8-bit level. It still failed on a texture aligned to the sparse sampler.
 
-This is a standalone, single-threaded C++ experiment. It measures CPU access to already resident pixels. The Flutter package does not invoke this executable. No claim of historical priority is made for spline approximation, fixed-point interpolation or the use of SIMD.
+This is a standalone, single-threaded C++ experiment. A [separate x86-64 replication](#linux-and-windows-on-x86-64) tests the same reconstruction on Google Compute Engine. It measures CPU access to already resident pixels. The Flutter package does not invoke this executable. No claim of historical priority is made for spline approximation, fixed-point interpolation or the use of SIMD.
 
-## Reproduce
+## Reproduce the Apple Silicon run
 
 Run in this directory on Apple Silicon with Xcode command-line tools and Python 3. The final commands regenerate the tracked measurements and print summaries.
 
@@ -40,7 +40,7 @@ By symmetry its mean equals $c$ times the average of the endpoint second derivat
 
 Only two knot formulas are needed per tile. At an integer knot the coefficients are $(1/6-c,2/3+2c,1/6-c)$. At a half knot they are $(1/48-c/2,23/48+c/2,23/48+c/2,1/48-c/2)$. They are positive and sum to one. Adjacent segments share an endpoint. The resulting continuous curve can change slope at the knots.
 
-The NEON kernel rounds knots to eighths of one code value. For integer endpoints $A,B$ in these units, output pixel $j$ uses
+The NEON and SSE kernels round knots to eighths of one code value. For integer endpoints $A,B$ in these units, output pixel $j$ uses
 
 $$
 \left\lfloor\frac{(31-2j)A+(1+2j)B+128}{256}\right\rfloor.
@@ -61,7 +61,7 @@ The numerator fits in 16 unsigned bits. Two consecutive RGBA pixels fit in one r
 
 For 16-pixel corrected segments, rounding both outputs to integers therefore leaves at most one level of disagreement in this model. These bounds compare reconstruction from the **same reduced field**. They exclude roundoff during FP32 operations and any differences introduced by sampling, choice of blur kernel or transfer function. An upper bound greater than one does not by itself establish a two-level error.
 
-## Timing
+## Apple Silicon timing
 
 Apple M3, macOS 26.3 (25D5087f), Apple Clang 17.0.0, arm64, `-O3 -mcpu=native -ffp-contract=fast`. Each of three runs used 8 warmups and 40 timed repetitions per method and resolution. Every repetition shuffled the methods on a common input, rotating through four sources. Figures are the median of three run medians and the median of three nearest-rank p95s in milliseconds. [Raw times](timing.csv) include output writes and all image-dependent work. Allocation, setup, reference generation, image decoding, display and any GPU transfers are outside the timer. No core pinning or cold-cache flush was used.
 
@@ -81,7 +81,7 @@ Field timings stop after reduction and the two residual passes. Sparse variants 
 
 The Accelerate comparison applies 127×127, 129×129 and 127×127 boxes to RGBA8 with `vImageBoxConvolve_ARGB8888`, `kvImageEdgeExtend` and `kvImageDoNotTile`. The nominal combined per-axis σ is about 63.83. All three passes process the whole image and extend their own boundaries, so their edge behavior and memory traffic differ. This comparator represents one conventional CPU approximation. No inference about all Apple blurs, multithreaded performance or other devices follows.
 
-## Accuracy and visible failure cases
+## Apple Silicon accuracy and visible failure cases
 
 [Quality data](quality.csv) cover two 1376×768 JPEGs scaled in sRGB to each target and two translations of a procedural scene with thin lines, text-like strokes, a circle and a checkerboard. The reference is a normalized, separable FP32 discrete Gaussian with radius 192 and source clamping. We measured the Cartesian product of every 31st x and y plus the final row and column, giving 2,268 points at 1080p and 8,875 at 4K. The step visits different phases of the 32-pixel grid. The PSNR column averages the four image scores per resolution. The peak is the largest sampled channel error in 8-bit levels. It is insufficient to certify a whole-image maximum.
 
@@ -97,3 +97,64 @@ The Accelerate comparison applies 127×127, 129×129 and 127×127 boxes to RGBA8
 Separately, comparisons with direct complementary cubic and horizontal/vertical neighbor checks covered **every RGB pixel**. Correction reduced the average of per-frame RMS disagreement with direct cubic from 0.235 to 0.200 levels at 1080p and from 0.218 to 0.191 at 4K. Peak disagreement was one level for both ramp variants. No method produced an adjacent-pixel step exceeding two levels on these images. A small first difference alone cannot establish perceptual smoothness. Bit reversal had higher PSNR on both photographs at both resolutions. Its largest sampled error came from the unshifted 4K synthetic UI.
 
 [Translated pattern tests](masks.csv) used the central 256×256 pixels of a 768×768 image. At all 32 offsets, every method returned red level 8 for horizontal, vertical and diagonal period-32 line combs. With white 2×2 blocks only at the complementary sample positions, the corrected ramp returned 255, reversal 128 and dense and vImage 16. The roles of the two sparse methods reversed on the reversal mask. The reconstruction improvement cannot recover information lost by sparse sampling. Use dense reduction when the source may contain such patterns.
+
+## Linux and Windows on x86-64
+
+[The x86 implementation](x86.hpp) uses SSE4.1 instructions for the tile sums, Q3 endpoints and integer ramps. It shares the source-clamped guard, phase-constrained filter, spline code, direct reference and tests with the ARM version. The two x86 binaries use the same four synthetic inputs. A gradient with a bright disk and a deterministic grain variant replace the two photos, avoiding dependencies on platform image codecs. The two UI inputs are unchanged. Use the x86 and ARM scores within their respective input sets.
+
+The comparison called `rolling_3box` is a local 127, 129, 127 box sequence. It uses rolling vertical sums in four 16-bit lanes, rolling horizontal sums in four 32-bit lanes, and a single normalization and RGBA8 write per square filter. It extends edge pixels again at each pass. It is a conventional full-resolution baseline with different approximation and boundary behavior from the spline pipeline. No platform CPU library is timed on x86.
+
+### Reproduce the x86 builds
+
+Use Zig 0.15.2 as the cross-compiler. The script targets x86-64-v2 for Linux musl and Windows GNU, keeps assertions enabled, and links static binaries. All four inputs are generated locally. From this directory run `./build_x86.sh`. Copy the corresponding binary to a temporary directory on each test machine and run the matching commands there.
+
+Linux
+
+```sh
+./blur_cpu_linux test
+./blur_cpu_linux taps > taps.txt
+./blur_cpu_linux quality > quality.csv
+./blur_cpu_linux masks > masks.csv
+./blur_cpu_linux time > timing.csv
+```
+
+Windows PowerShell
+
+```powershell
+.\blur_cpu_windows.exe test
+.\blur_cpu_windows.exe taps | Set-Content -Encoding ascii taps.txt
+.\blur_cpu_windows.exe quality | Set-Content -Encoding ascii quality.csv
+.\blur_cpu_windows.exe masks | Set-Content -Encoding ascii masks.csv
+.\blur_cpu_windows.exe time | Set-Content -Encoding ascii timing.csv
+```
+
+The checked-in [Linux](linux/) and [Windows](windows/) directories contain the four text outputs from each system. To recompute summaries and the rational certificate from the recorded taps, use the following commands.
+
+```sh
+python3 summarize.py linux
+python3 certificate.py linux
+python3 summarize.py windows
+python3 certificate.py windows
+```
+
+Both Google Compute Engine machines used `n2-standard-2` with 2 virtual CPUs, 8 GiB RAM and Intel Cascade Lake in `us-central1-a`. The test itself used one thread. The Debian 12 image was `debian-12-bookworm-v20261222`, kernel 6.1.0-59-cloud-amd64. The Windows Server 2022 Core image was `windows-server-2022-dc-core-v20261216`. The timings cover compute and writes to preallocated CPU memory, excluding file output, VM startup and test setup. One VM per operating system leaves host contention, scheduling, CPU frequency and cache state uncontrolled. These runs cannot isolate the effect of the operating system.
+
+### Results on Intel Cascade Lake
+
+Each entry shows median / p95 in milliseconds, aggregated across three runs as above. The x86 runs used the same shuffle seeds, 8 warmups and 40 timed repetitions per method and resolution. The Windows machine used build 10.0.20348. Its pay-as-you-go image reported an activation timeout during first boot on the private network. First-boot setup completed before running the workload.
+
+| Method | Linux 1080p | Linux 4K | Windows 1080p | Windows 4K |
+|---|---:|---:|---:|---:|
+| Complementary, field only | 0.522 / 0.674 | 2.566 / 2.745 | 0.674 / 0.851 | 2.809 / 3.075 |
+| Bit reversal, field only | 0.600 / 0.682 | 2.552 / 2.790 | 0.700 / 0.907 | 2.827 / 2.998 |
+| Dense, field only | 2.230 / 2.493 | 8.128 / 9.504 | 2.271 / 2.642 | 10.074 / 11.052 |
+| Complementary, direct cubic | 5.347 / 5.508 | 21.630 / 21.981 | 5.681 / 9.119 | 22.930 / 23.670 |
+| Complementary, plain ramp | 1.581 / 1.774 | 6.832 / 7.040 | 1.774 / 1.952 | 7.359 / 7.816 |
+| Complementary, corrected ramp | 1.578 / 1.783 | 6.849 / 7.049 | 1.813 / 2.310 | 7.306 / 7.670 |
+| Bit reversal, corrected ramp | 1.596 / 1.760 | 6.869 / 7.091 | 1.826 / 2.288 | 7.353 / 7.672 |
+| Dense, corrected ramp | 3.286 / 3.628 | 12.959 / 13.928 | 3.340 / 3.689 | 14.579 / 15.465 |
+| Rolling three boxes | 16.278 / 16.598 | 64.643 / 65.837 | 16.901 / 17.833 | 67.819 / 69.344 |
+
+At 4K, sharing work across 16-pixel segments yielded **3.16× on Linux and 3.14× on Windows** versus direct cubic on the same input and reducer. Plain interpolation and bit reversal were both close in speed to the corrected complementary implementation. Dense timings on the Linux VM varied appreciably. The three full 4K dense run medians were 9.13, 13.26 and 12.96 ms. This experiment tests the algorithm on two x86 operating systems, with no claims about optimized AVX2, AVX-512, multi-core or vendor implementations.
+
+The sampled Gaussian scores, frame-wide error summaries and adversarial tests were identical in the two x86 CSV reports. At 4K the corrected ramp averaged 55.73 dB over four synthetic inputs with a 2.70-level maximum sampled error. Direct cubic averaged 55.80 dB. The mean of per-frame RMS differences from direct cubic was 0.196 levels for corrected knots and 0.201 for plain knots. Both variants differed from cubic by at most one level over every RGB pixel at both resolutions. As on ARM, each translated comb returned 8 at every tested offset. The complementary mask still returned 255 instead of 16. These results validate the tested port and preserve the known sampler limitation.

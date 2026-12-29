@@ -1,8 +1,12 @@
-// CPU-only RGBA8 comparison for Apple Silicon, sigma 64, S=32.
+// CPU-only RGBA8 comparison for Apple Silicon and x86-64, sigma 64, S=32.
+#if defined(__x86_64__)
+#include <immintrin.h>
+#else
 #include <Accelerate/Accelerate.h>
 #include <CoreGraphics/CoreGraphics.h>
 #include <ImageIO/ImageIO.h>
 #include <arm_neon.h>
+#endif
 
 #include <algorithm>
 #include <array>
@@ -10,12 +14,14 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <random>
 #include <vector>
 
 using Pixel = uint8_t __attribute__((ext_vector_type(4)));
-using Color = float32x4_t;
+using Color = float __attribute__((ext_vector_type(4)));
 using Image = std::vector<Pixel>;
 using Row = std::vector<Color>;
 using Clock = std::chrono::steady_clock;
@@ -30,7 +36,7 @@ constexpr Method methods[] = {
     {"comp_cubic",complementary,cubic}, {"comp_plain",complementary,plain16},
     {"comp_fit",complementary,fit16}, {"rev_fit",reverse4,fit16}, {"dense_fit",dense,fit16},
 };
-constexpr int apple = std::size(methods);
+constexpr int boxIndex = std::size(methods);
 constexpr int S=32, guard=2, R=6;
 constexpr double variance=4.-5./12+1./(12*S*S);
 constexpr double correction=1./48+1./(24*S*S);
@@ -65,6 +71,9 @@ Color bspline(float t){
 
 inline Color load(Pixel p){ return __builtin_convertvector(p,Color); }
 
+#if defined(__x86_64__)
+#include "x86.hpp"
+#else
 inline Color collapse(uint16x8_t v, float norm){
     auto sum=vaddl_u16(vget_low_u16(v),vget_high_u16(v));
     return vcvtq_f32_u32(sum)*norm;
@@ -115,6 +124,10 @@ inline void ramp(Pixel *dst, uint16x4_t a, uint16x4_t b){
         p=q+step;
     }
 }
+
+inline Pixel pixel(Color c){ return __builtin_convertvector(vcvtnq_u32_f32(c),Pixel); }
+inline uint16x4_t endpoint(int v){ return vdup_n_u16(v*8); }
+#endif
 
 struct Pipeline {
     int w,h,nx,ny;
@@ -205,7 +218,7 @@ struct Pipeline {
                     int j=(x+16)/S;
                     Color wx=weights[(x+16)%S];
                     Color p=v[j]*wx[0]+v[j+1]*wx[1]+v[j+2]*wx[2]+v[j+3]*wx[3];
-                    dst[x]=__builtin_convertvector(vcvtnq_u32_f32(p),Pixel);
+                    dst[x]=pixel(p);
                 }
             } else {
                 constexpr float c=mode==fit16 ? correction : 0.;
@@ -233,12 +246,13 @@ struct Pipeline {
     }
 };
 
-struct AppleBoxes {
+#if !defined(__x86_64__)
+struct Boxes {
     size_t w,h;
     Image intermediate;
     std::vector<uint8_t> scratch;
     static constexpr vImage_Flags flags=kvImageEdgeExtend|kvImageDoNotTile;
-    AppleBoxes(int w,int h):w(w),h(h),intermediate(w*h){
+    Boxes(int w,int h):w(w),h(h),intermediate(w*h){
         vImage_Buffer b={intermediate.data(),this->h,this->w,this->w*4};
         for(int k:{127,129}){
             auto n=vImageBoxConvolve_ARGB8888(&b,&b,nullptr,0,0,k,k,nullptr,
@@ -275,6 +289,10 @@ Image photo(const char *name,int w,int h){
     return buf;
 }
 
+constexpr const char *names[]={"tokyo","alpine","ui","ui_shift"};
+constexpr const char *boxesLabel="vimage_3box";
+#endif
+
 Image scene(int w,int h,int dx,int dy){
     Image buf(w*h);
     for(int j=0;j<h;j++) for(int i=0;i<w;i++){
@@ -294,35 +312,39 @@ Image scene(int w,int h,int dx,int dy){
     return buf;
 }
 
-constexpr const char *names[]={"tokyo","alpine","ui","ui_shift"};
 std::vector<Image> inputs(int w,int h){
     std::vector<Image> src;
+#if defined(__x86_64__)
+    src.push_back(procedural(w,h,false));
+    src.push_back(procedural(w,h,true));
+#else
     src.push_back(photo("../../apps/flutter_demo/assets/images/tokyo_neon.jpg",w,h));
     src.push_back(photo("../../apps/flutter_demo/assets/images/alpine_golden.jpg",w,h));
+#endif
     src.push_back(scene(w,h,0,0));
     src.push_back(scene(w,h,9,5));
     return src;
 }
 
-const char *label(int m){ return m==apple?"vimage_3box":methods[m].label; }
+const char *label(int m){ return m==boxIndex?boxesLabel:methods[m].label; }
 volatile unsigned checksum=0;
 void timing(int w,int h,int run){
     Pipeline p(w,h);
-    AppleBoxes boxes(w,h);
+    Boxes boxes(w,h);
     auto src=inputs(w,h);
     Image dst(w*h);
-    std::array<int,apple+1> order;
-    for(int i=0;i<=apple;i++) order[i]=i;
+    std::array<int,boxIndex+1> order;
+    for(int i=0;i<=boxIndex;i++) order[i]=i;
     std::mt19937 rng(2718+run);
     for(int i=-8;i<40;i++){
         std::shuffle(order.begin(),order.end(),rng);
         for(auto m:order){
             const Image &in=src[(i+8)%4];
             auto start=Clock::now();
-            if(m==apple) boxes.run(in,dst);
+            if(m==boxIndex) boxes.run(in,dst);
             else p.run(in,dst,methods[m]);
             double ms=std::chrono::duration<double,std::milli>(Clock::now()-start).count();
-            if(m<apple && methods[m].output==field) checksum+=unsigned(p.filtered[(i+8)*13][1]);
+            if(m<boxIndex && methods[m].output==field) checksum+=unsigned(p.filtered[(i+8)*13][1]);
             else checksum+=dst[(i+8)*20011][1];
             if(i>=0) std::printf("%d,%d,%d,%s,%d,%s,%.6f\n",run,w,h,label(m),i,names[i%4],ms);
         }
@@ -361,14 +383,14 @@ std::vector<RefPoint> reference(const Image &img,int w,int h){
 
 void quality(int w,int h){
     Pipeline p(w,h);
-    AppleBoxes boxes(w,h);
+    Boxes boxes(w,h);
     auto src=inputs(w,h);
     Image dst(w*h),cubicOutput(w*h);
     for(int f=0;f<4;f++){
         auto ref=reference(src[f],w,h);
         p.run(src[f],cubicOutput,methods[3]);
-        for(int m=3;m<=apple;m++){
-            if(m==apple) boxes.run(src[f],dst);
+        for(int m=3;m<=boxIndex;m++){
+            if(m==boxIndex) boxes.run(src[f],dst);
             else p.run(src[f],dst,methods[m]);
             double err=0,peak=0;
             for(auto point:ref){
@@ -399,12 +421,12 @@ void quality(int w,int h){
 void masks(){
     constexpr int w=768,h=768;
     Pipeline p(w,h);
-    AppleBoxes boxes(w,h);
+    Boxes boxes(w,h);
     Image src(w*h),dst(w*h);
     const char *kind[]={"vertical","horizontal","diagonal","comp_mask","reverse_mask"};
     for(int k=0;k<5;k++){
-        int lo[apple+1],hi[apple+1]={};
-        std::fill_n(lo,apple+1,255);
+        int lo[boxIndex+1],hi[boxIndex+1]={};
+        std::fill_n(lo,boxIndex+1,255);
         for(int offset=0;offset<(k<3?32:1);offset++){
             for(int y=0;y<h;y++) for(int x=0;x<w;x++){
                 int i=(y/2)%16, j=(x/2)%16;
@@ -415,8 +437,8 @@ void masks(){
                 uint8_t v=white?255:0;
                 src[y*w+x]=Pixel{v,v,v,255};
             }
-            for(int m=3;m<=apple;m++){
-                if(m==apple) boxes.run(src,dst);
+            for(int m=3;m<=boxIndex;m++){
+                if(m==boxIndex) boxes.run(src,dst);
                 else p.run(src,dst,methods[m]);
                 for(int y=256;y<h-256;y++) for(int x=256;x<w-256;x++){
                     int v=dst[y*w+x][0];
@@ -424,7 +446,7 @@ void masks(){
                 }
             }
         }
-        for(int m=3;m<=apple;m++)
+        for(int m=3;m<=boxIndex;m++)
             std::printf("%s,%s,%d,%d\n",kind[k],label(m),lo[m],hi[m]);
     }
 }
@@ -433,7 +455,7 @@ void selfTest(){
     // Exhaust all integer endpoints, including falling ramps.
     Pixel buf[16];
     for(int a=0;a<=255;a++) for(int b=0;b<=255;b++){
-        ramp(buf,vdup_n_u16(a*8),vdup_n_u16(b*8));
+        ramp(buf,endpoint(a),endpoint(b));
         for(int k=0;k<16;k++) for(int c=0;c<4;c++)
             assert(buf[k][c]==((31-2*k)*a+(1+2*k)*b+16)/32);
     }

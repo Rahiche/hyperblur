@@ -1,10 +1,18 @@
 """Exact worst-case horizontal ramp error for the CPU residual's stored FP32 taps."""
 from fractions import Fraction as Q
 from pathlib import Path
+import argparse
 import subprocess
 
-binary = Path(__file__).resolve().with_name('blur_cpu')
-taps = [Q(float.fromhex(v)) for v in subprocess.check_output([binary, 'taps'], text=True).split()]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('platform', choices=('macos', 'linux', 'windows'), nargs='?', default='macos')
+target = parser.parse_args().platform
+folder = Path(__file__).resolve().parent
+if target == 'macos':
+    values = subprocess.check_output([folder / 'blur_cpu', 'taps'], text=True)
+else:
+    values = (folder / target / 'taps.txt').read_text()
+taps = [Q(float.fromhex(v)) for v in values.split()]
 assert len(taps) == 7 and min(taps) > 0
 mass = taps[0] + 2*sum(taps[1:])
 assert abs(mass - 1) < Q(1, 10**6)
