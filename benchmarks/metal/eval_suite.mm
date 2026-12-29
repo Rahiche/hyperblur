@@ -220,8 +220,8 @@ int main() {
         id<MTLComputePipelineState> psoSubNyq = P("hyperblur_direct_down_subnyquist");
         id<MTLComputePipelineState> psoFusedTAA = P("coarse_fused_residual_gaussian_taa");
 
-        id<MTLTexture> tokyoTex = loadPhotoTexture(dev, "../flutter_demo/assets/images/tokyo_neon.jpg");
-        id<MTLTexture> alpineTex = loadPhotoTexture(dev, "../flutter_demo/assets/images/alpine_golden.jpg");
+        id<MTLTexture> tokyoTex = loadPhotoTexture(dev, "../../apps/flutter_demo/assets/images/tokyo_neon.jpg");
+        id<MTLTexture> alpineTex = loadPhotoTexture(dev, "../../apps/flutter_demo/assets/images/alpine_golden.jpg");
 
         std::cout << "================================================================================\n";
         std::cout << "  HYPERBLUR CROSS-SCENARIO EVALUATION SUITE — GPU: " << [dev.name UTF8String] << "\n";
@@ -231,7 +231,7 @@ int main() {
                                uint32_t W, uint32_t H, id<MTLTexture> src, id<MTLTexture> dst,
                                NSArray<id<MTLTexture>>* mip, NSArray<id<MTLTexture>>* mipTmp,
                                id<MTLTexture> histTex, uint32_t frameIdx, bool forceFullOut,
-                               bool useBilinearUp = false) {
+                               bool useBilinearUp = false, bool advanceHistory = false) {
             if (algo == "copy") {
                 id<MTLComputeCommandEncoder> enc = [cb computeCommandEncoder];
                 [enc setComputePipelineState:psoCopy];
@@ -280,7 +280,7 @@ int main() {
 
             int effK = std::max(2, kLevel);
             int effS = 1 << effK;
-            uint32_t cw = std::max(1u, W >> effK), ch = std::max(1u, H >> effK);
+            uint32_t cw = std::max(1u, ((W + (1u<<effK)-1)>>effK)), ch = std::max(1u, ((H + (1u<<effK)-1)>>effK));
             double varRem = (double(sigma)*sigma - double(effS*effS - 1)/12.0 - double(effS*effS)/3.0) / double(effS*effS);
             float resSigma = (varRem > 0.01) ? (float)std::sqrt(varRem) : 0.0f;
             int resPairs = 0;
@@ -361,6 +361,11 @@ int main() {
                 [enc dispatchThreads:MTLSizeMake(W, H, 1) threadsPerThreadgroup:MTLSizeMake(16,16,1)];
             }
             [enc endEncoding];
+            if (advanceHistory && temporalOn) {
+                auto blit = [cb blitCommandEncoder];
+                [blit copyFromTexture:mipTmp[effK] toTexture:histTex];
+                [blit endEncoding];
+            }
         };
 
         // ====================================================================
@@ -368,9 +373,9 @@ int main() {
         // ====================================================================
         std::cout << "--- SCENARIO 1: MULTI-RESOLUTION SCALING (sigma = 64, RGBA8) ---\n";
         std::cout << std::left << std::setw(12) << "Resolution" << std::setw(9) << "Copy"
-                  << std::setw(9) << "MPS" << std::setw(9) << "Kawase" << std::setw(9) << "Smol"
-                  << std::setw(10) << "Exact-ZC" << std::setw(10) << "BNRC8-ZC"
-                  << std::setw(10) << "BNRC4-ZC" << std::setw(11) << "T-BNRC4-ZC" << "Spd(T4/MPS)\n";
+                  << std::setw(9) << "MPS" << std::setw(9) << "Kawase" << std::setw(9) << "Box"
+                  << std::setw(10) << "DenseFld" << std::setw(10) << "BNRC8-ZC"
+                  << std::setw(10) << "BNRC4-ZC" << std::setw(11) << "T-BNRC4-ZC" << "\n";
 
         struct Res { const char* name; uint32_t w, h; };
         for (auto r : std::vector<Res>{{"720p",1280,720},{"1080p",1920,1080},{"1440p",2560,1440},{"4K UHD",3840,2160},{"5K",5120,2880}}) {
@@ -379,10 +384,10 @@ int main() {
             NSMutableArray<id<MTLTexture>>* mip = [NSMutableArray array];
             NSMutableArray<id<MTLTexture>>* mipTmp = [NSMutableArray array];
             for (int i = 0; i < 6; ++i) {
-                [mip addObject:(i==0)?src:makeTex(dev, r.w>>i, r.h>>i, MTLPixelFormatRGBA8Unorm)];
-                [mipTmp addObject:makeTex(dev, r.w>>i, r.h>>i, MTLPixelFormatRGBA8Unorm)];
+                [mip addObject:(i==0)?src:makeTex(dev, ((r.w + (1u<<i)-1)>>i), ((r.h + (1u<<i)-1)>>i), MTLPixelFormatRGBA8Unorm)];
+                [mipTmp addObject:makeTex(dev, ((r.w + (1u<<i)-1)>>i), ((r.h + (1u<<i)-1)>>i), MTLPixelFormatRGBA8Unorm)];
             }
-            id<MTLTexture> hist = makeTex(dev, r.w>>5, r.h>>5, MTLPixelFormatRGBA8Unorm);
+            id<MTLTexture> hist = makeTex(dev, ((r.w + (1u<<5)-1)>>5), ((r.h + (1u<<5)-1)>>5), MTLPixelFormatRGBA8Unorm);
             {
                 ConfParams p = {r.w, r.h, 1, 1, 64, 0, 1, 1, 0, 0, 0, 0, 0, 0.22f, 1.25f, 0};
                 id<MTLCommandBuffer> cb = [q commandBuffer]; id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
@@ -392,14 +397,15 @@ int main() {
                 [e endEncoding]; [cb commit]; [cb waitUntilCompleted];
             }
             auto B = [&](const std::string& a) {
-                return benchGPU(q, 10, 40, ^(id<MTLCommandBuffer> cb){ runPipeline(cb, a, 64.0f, r.w, r.h, src, dst, mip, mipTmp, hist, 1, false); });
+                __block uint32_t nextFrame = 0;
+                return benchGPU(q, 10, 40, ^(id<MTLCommandBuffer> cb){ runPipeline(cb, a, 64.0f, r.w, r.h, src, dst, mip, mipTmp, hist, nextFrame++, false, false, true); });
             };
             double tCopy = B("copy"), tMps = B("mps"), tKaw = B("kawase"), tSmol = B("smol");
             double tExZC = B("exact_zc"), tB8ZC = B("bnrc8_zc"), tB4ZC = B("bnrc4_zc"), tT4ZC = B("tbnrc4_zc");
             std::cout << std::left << std::setw(12) << r.name << std::fixed << std::setprecision(4)
                       << std::setw(9) << tCopy << std::setw(9) << tMps << std::setw(9) << tKaw << std::setw(9) << tSmol
                       << std::setw(10) << tExZC << std::setw(10) << tB8ZC << std::setw(10) << tB4ZC << std::setw(11) << tT4ZC
-                      << std::setprecision(1) << (tMps / tT4ZC) << "x\n";
+                      << "\n";
         }
 
         // Allocate 4K RGBA8 and 4K RGBA16F workspaces for Scenarios 2-7
@@ -411,9 +417,9 @@ int main() {
         NSMutableArray<id<MTLTexture>>* mipTmp8 = [NSMutableArray array];
         NSMutableArray<id<MTLTexture>>* hist8 = [NSMutableArray array];
         for (int i = 0; i < 6; ++i) {
-            [mip8 addObject:(i==0)?src8:makeTex(dev, W>>i, H>>i, MTLPixelFormatRGBA8Unorm)];
-            [mipTmp8 addObject:makeTex(dev, W>>i, H>>i, MTLPixelFormatRGBA8Unorm)];
-            [hist8 addObject:makeTex(dev, W>>i, H>>i, MTLPixelFormatRGBA8Unorm)];
+            [mip8 addObject:(i==0)?src8:makeTex(dev, ((W + (1u<<i)-1)>>i), ((H + (1u<<i)-1)>>i), MTLPixelFormatRGBA8Unorm)];
+            [mipTmp8 addObject:makeTex(dev, ((W + (1u<<i)-1)>>i), ((H + (1u<<i)-1)>>i), MTLPixelFormatRGBA8Unorm)];
+            [hist8 addObject:makeTex(dev, ((W + (1u<<i)-1)>>i), ((H + (1u<<i)-1)>>i), MTLPixelFormatRGBA8Unorm)];
         }
         auto genScene8 = [&](uint32_t sceneType, id<MTLTexture> photo, float sx, float sy) {
             ConfParams p = {W, H, 1, 1, 0, 0, 1, 1, sx, sy, 0, 0, 0, 0.22f, 1.25f, sceneType};
@@ -430,13 +436,14 @@ int main() {
         genScene8(0, tokyoTex, 0, 0);
         std::cout << "\n--- SCENARIO 2: CONTINUOUS SIGMA SWEEP (4K Tokyo Neon, RGBA8) ---\n";
         std::cout << std::left << std::setw(8) << "Sigma" << std::setw(9) << "MPS(ms)" << std::setw(9) << "Kaw(ms)"
-                  << std::setw(10) << "Smol(ms)" << std::setw(10) << "ExactZC" << std::setw(10) << "BNRC4ZC"
-                  << std::setw(11) << "T-BNRC4ZC" << std::setw(10) << "Spd/MPS"
+                  << std::setw(10) << "Box(ms)" << std::setw(10) << "DenseFld" << std::setw(10) << "BNRC4ZC"
+                  << std::setw(11) << "T-BNRC4ZC"
                   << std::setw(10) << "Ex PSNR" << "B4 PSNR\n";
         for (float s : std::vector<float>{3.0f, 5.0f, 8.0f, 16.0f, 32.0f, 64.0f, 96.0f, 128.0f}) {
             int k = std::max(2, scaleLevelFor(s));
             auto B = [&](const std::string& a) {
-                return benchGPU(q, 10, 40, ^(id<MTLCommandBuffer> cb){ runPipeline(cb, a, s, W, H, src8, dst8, mip8, mipTmp8, hist8[k], 1, false); });
+                __block uint32_t nextFrame = 0;
+                return benchGPU(q, 10, 40, ^(id<MTLCommandBuffer> cb){ runPipeline(cb, a, s, W, H, src8, dst8, mip8, mipTmp8, hist8[k], nextFrame++, false, false, true); });
             };
             double tM = B("mps"), tK = B("kawase"), tS = B("smol");
             double tE = (s <= 5.5f) ? B("matrix") : B("exact_zc");
@@ -454,7 +461,7 @@ int main() {
             std::cout << std::left << std::setw(8) << std::fixed << std::setprecision(1) << s
                       << std::setprecision(4) << std::setw(9) << tM << std::setw(9) << tK << std::setw(10) << tS
                       << std::setw(10) << tE << std::setw(10) << t4 << std::setw(11) << tT
-                      << std::setprecision(1) << std::setw(10) << (tM / tT)
+
                       << std::setprecision(2) << std::setw(10) << mE.psnr << m4.psnr << "\n";
         }
 
@@ -472,7 +479,7 @@ int main() {
         }) {
             std::cout << "\n  [Motion Test: " << tc.name << "]\n";
             std::cout << "  " << std::left << std::setw(22) << "Method" << std::setw(12) << "PSNR(dB)"
-                      << std::setw(10) << "SSIM" << std::setw(18) << "FlickerRMSE(/255)" << "Lag/GhostRMSE(/255)\n";
+                      << std::setw(10) << "SSIM" << std::setw(18) << "FlickerRMSE(/255)" << "Spatial RMSE(/255)\n";
 
             for (const std::string& algo : std::vector<std::string>{"kawase", "exact_full", "bnrc4_full", "tbnrc4_full", "bnrc8_full", "tbnrc8_full"}) {
                 std::vector<float> prevOut, prevRef;
@@ -573,10 +580,10 @@ int main() {
             NSMutableArray<id<MTLTexture>>* mip16 = [NSMutableArray array];
             NSMutableArray<id<MTLTexture>>* mipTmp16 = [NSMutableArray array];
             for (int i = 0; i < 6; ++i) {
-                [mip16 addObject:(i==0)?src16:makeTex(dev, W>>i, H>>i, MTLPixelFormatRGBA16Float)];
-                [mipTmp16 addObject:makeTex(dev, W>>i, H>>i, MTLPixelFormatRGBA16Float)];
+                [mip16 addObject:(i==0)?src16:makeTex(dev, ((W + (1u<<i)-1)>>i), ((H + (1u<<i)-1)>>i), MTLPixelFormatRGBA16Float)];
+                [mipTmp16 addObject:makeTex(dev, ((W + (1u<<i)-1)>>i), ((H + (1u<<i)-1)>>i), MTLPixelFormatRGBA16Float)];
             }
-            id<MTLTexture> hist16 = makeTex(dev, W>>5, H>>5, MTLPixelFormatRGBA16Float);
+            id<MTLTexture> hist16 = makeTex(dev, ((W + (1u<<5)-1)>>5), ((H + (1u<<5)-1)>>5), MTLPixelFormatRGBA16Float);
             ConfParams p = {W, H, 1, 1, 64, 0, 1, 1, 0, 0, 0, 0, 0, 0.22f, 1.25f, 3};
             { id<MTLCommandBuffer> cb = [q commandBuffer]; id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
               [e setComputePipelineState:psoGen]; [e setBytes:&p length:sizeof(p) atIndex:0];
@@ -585,7 +592,7 @@ int main() {
               [e endEncoding]; [cb commit]; [cb waitUntilCompleted]; }
             { id<MTLCommandBuffer> cb = [q commandBuffer]; runPipeline(cb, "mps", 64.0f, W, H, src16, ref16, mip16, mipTmp16, hist16, 0, true); [cb commit]; [cb waitUntilCompleted]; }
             auto refV = readTexFloat3(q, dev, ref16);
-            auto B16 = [&](const std::string& a) { return benchGPU(q, 10, 40, ^(id<MTLCommandBuffer> cb){ runPipeline(cb, a, 64.0f, W, H, src16, dst16, mip16, mipTmp16, hist16, 1, false); }); };
+            auto B16 = [&](const std::string& a) { __block uint32_t nextFrame = 0; return benchGPU(q, 10, 40, ^(id<MTLCommandBuffer> cb){ runPipeline(cb, a, 64.0f, W, H, src16, dst16, mip16, mipTmp16, hist16, nextFrame++, false, false, true); }); };
             auto Q16 = [&](const std::string& a, int frames) {
                 for (int f = 0; f < frames; ++f) {
                     id<MTLCommandBuffer> cb = [q commandBuffer]; runPipeline(cb, a, 64.0f, W, H, src16, dst16, mip16, mipTmp16, hist16, f, true); [cb commit]; [cb waitUntilCompleted];
@@ -623,10 +630,11 @@ int main() {
             {"6. T-BN-RC4 Temporal (12f EMA)", "tbnrc4_zc", false, 12},
             {"7. BN-RC8 Static (Cubic B-Spl)", "bnrc8_zc", false, 1},
             {"8. T-BN-RC8 Temporal (12f EMA)", "tbnrc8_zc", false, 12},
-            {"9. Exact SIMD-Butterfly (ZC)", "exact_zc", false, 1},
+            {"9. Dense SIMD (full)", "exact_zc", false, 1},
         }) {
             genScene8(0, tokyoTex, 0, 0);
-            double ms = benchGPU(q, 10, 40, ^(id<MTLCommandBuffer> cb){ runPipeline(cb, ab.algo, 64.0f, W, H, src8, dst8, mip8, mipTmp8, hist8[5], 1, false, ab.bilin); });
+            __block uint32_t nextFrame = 0;
+            double ms = benchGPU(q, 10, 40, ^(id<MTLCommandBuffer> cb){ runPipeline(cb, ab.algo, 64.0f, W, H, src8, dst8, mip8, mipTmp8, hist8[5], nextFrame++, true, ab.bilin, true); });
             auto runQ = [&](uint32_t st) {
                 genScene8(st, tokyoTex, 0, 0);
                 { id<MTLCommandBuffer> cb = [q commandBuffer]; runPipeline(cb, "mps", 64.0f, W, H, src8, ref8, mip8, mipTmp8, hist8[5], 0, true); [cb commit]; [cb waitUntilCompleted]; }
@@ -646,27 +654,7 @@ int main() {
         }
 
         // ====================================================================
-        // SCENARIO 6: MULTI-SURFACE UI COMPOSITING SCALING (N = 1, 4, 12, 32 surfaces)
-        //   Simulates N frosted glass panels: Per-surface MPS/Kawase vs 1x Shared Zero-Copy HyperBlur!
-        // ====================================================================
-        std::cout << "\n--- SCENARIO 6: MULTI-SURFACE UI SCALING (4K, sigma = 48, N Glass Cards) ---\n";
-        genScene8(0, tokyoTex, 0, 0);
-        double tMps1 = benchGPU(q, 10, 40, ^(id<MTLCommandBuffer> cb){ runPipeline(cb, "mps", 48.0f, W, H, src8, dst8, mip8, mipTmp8, hist8[5], 1, false); });
-        double tKaw1 = benchGPU(q, 10, 40, ^(id<MTLCommandBuffer> cb){ runPipeline(cb, "kawase", 48.0f, W, H, src8, dst8, mip8, mipTmp8, hist8[5], 1, false); });
-        double tT4ZC = benchGPU(q, 10, 40, ^(id<MTLCommandBuffer> cb){ runPipeline(cb, "tbnrc4_zc", 48.0f, W, H, src8, dst8, mip8, mipTmp8, hist8[5], 1, false); });
-        double tExZC = benchGPU(q, 10, 40, ^(id<MTLCommandBuffer> cb){ runPipeline(cb, "exact_zc", 48.0f, W, H, src8, dst8, mip8, mipTmp8, hist8[5], 1, false); });
-        for (int N : std::vector<int>{1, 4, 12, 32}) {
-            // Note: Each card covers ~15% area on average if tiled, or full-screen layered SaveLayer; show both 25%-area per-card AND full-layer!
-            double mpsN = tMps1 * N * 0.25;
-            double kawN = tKaw1 * N * 0.25;
-            std::cout << "  N=" << std::setw(2) << N << " glass cards (25% avg area): "
-                      << "Per-Card MPS=" << std::setprecision(2) << mpsN << "ms | "
-                      << "Per-Card Kawase=" << kawN << "ms | "
-                      << "Shared Exact-ZC=" << std::setprecision(4) << tExZC << "ms | "
-                      << "Shared T-BNRC4-ZC=" << tT4ZC << "ms (" << std::setprecision(0) << (mpsN / tT4ZC) << "x vs MPS)\n";
-        }
-
-        std::cout << "\nALL 6 EVALUATION SCENARIOS COMPLETE.\n";
+        std::cout << "For multi-panel measurements use example/lib/benchmark.dart.\n";
     }
     return 0;
 }

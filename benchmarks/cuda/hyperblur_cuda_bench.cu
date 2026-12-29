@@ -160,7 +160,7 @@ __global__ void k_bilin_gauss_v(cudaTextureObject_t inTex, cudaSurfaceObject_t o
 }
 
 // ----------------------------------------------------------------------------
-// 4. Baseline: Dual Kawase (SIGGRAPH 2015) & Box 2x Downsample (Smol Gaussian)
+// 4. Baseline: Dual Kawase (SIGGRAPH 2015) & Local box downsample
 // ----------------------------------------------------------------------------
 __global__ void k_box_down_2x(cudaTextureObject_t inTex, cudaSurfaceObject_t outSurf, int oW, int oH) {
     int x = blockIdx.x * blockDim.x + threadIdx.x;
@@ -577,6 +577,7 @@ float benchMedianMs(Fn fn, int warmup = 15, int iters = 60) {
     return times[iters / 2];
 }
 
+#ifndef HYPERBLUR_LIBRARY
 void runSuite(int W, int H, float sigma, const std::string& label, bool recordVideo) {
     int S = 32;
     int cW = (W + S - 1) / S;
@@ -617,7 +618,7 @@ void runSuite(int W, int H, float sigma, const std::string& label, bool recordVi
 
     // 3. Dual Kawase (5 levels)
     float kawMs = benchMedianMs([&](int) {
-        float off = 2.15f;
+        float off = 2.15f * sigma / 64.f;
         for (int i = 0; i < 5; ++i) {
             cudaTextureObject_t inT = (i == 0) ? src.tex : mip[i].tex;
             int iW = (i == 0) ? W : mip[i].W, iH = (i == 0) ? H : mip[i].H;
@@ -642,7 +643,7 @@ void runSuite(int W, int H, float sigma, const std::string& label, bool recordVi
     int resPairs = (int)resTaps.size() - 1;
     CUDA_CHECK(cudaMemcpyToSymbol(c_taps, resTaps.data(), resTaps.size() * sizeof(float2)));
 
-    // 4. Smol Gaussian (Oct 2026 SOTA: 5x 2x-box + H/V + Cubic B-Spline)
+    // 4. Local box chain (5x 2x-box + H/V + Cubic B-Spline)
     float smolMs = benchMedianMs([&](int) {
         for (int i = 0; i < 5; ++i) {
             cudaTextureObject_t inT = (i == 0) ? src.tex : mip[i].tex;
@@ -715,17 +716,17 @@ void runSuite(int W, int H, float sigma, const std::string& label, bool recordVi
     printf("\n================================================================================\n");
     printf(" %s (%dx%d, sigma=%.0f, coarse=%dx%d)\n", label.c_str(), W, H, sigma, cW, cH);
     printf("================================================================================\n");
-    printf("%-34s | %9s | %9s | %9s | %8s\n", "Algorithm", "Time (ms)", "vs SepG", "vs Memcpy", "PSNR");
-    printf("--------------------------------------------------------------------------------\n");
-    printf("%-34s | %9.4f | %8.2fx | %8.2fx | %7s\n", "Raw Memcpy (Speed-of-Light)", copyMs, sepMs / copyMs, 1.0f, "--");
-    printf("%-34s | %9.4f | %8.2fx | %8.2fx | %6.2f dB\n", "Exact Separable Bilinear (Ref)", sepMs, 1.0f, copyMs / sepMs, 99.00);
-    printf("%-34s | %9.4f | %8.2fx | %8.2fx | %6.2f dB\n", "Dual Kawase (SIGGRAPH 2015)", kawMs, sepMs / kawMs, copyMs / kawMs, kawPsnr);
-    printf("%-34s | %9.4f | %8.2fx | %8.2fx | %6.2f dB\n", "Smol Gaussian (Oct 2026 SOTA)", smolMs, sepMs / smolMs, copyMs / smolMs, smolPsnr);
-    printf("%-34s | %9.4f | %8.2fx | %8.2fx | %6.2f dB\n", "HyperBlur BN-RC4 (Full Out)", bnrc4FullMs, sepMs / bnrc4FullMs, copyMs / bnrc4FullMs, bnrc4Psnr);
-    printf("%-34s | %9.4f | %8.2fx | %8.2fx | %6.2f dB\n", "HyperBlur-Exact (Warp ZC)", exactZcMs, sepMs / exactZcMs, copyMs / exactZcMs, exactPsnr);
-    printf("%-34s | %9.4f | %8.2fx | %8.2fx | %6.2f dB\n", "HyperBlur T-BN-RC8 (Temporal ZC)", tbnrc8ZcMs, sepMs / tbnrc8ZcMs, copyMs / tbnrc8ZcMs, tbnrc8Psnr);
-    printf("%-34s | %9.4f | %8.2fx | %8.2fx | %6.2f dB\n", "HyperBlur T-BN-RC4 (Temporal ZC)", tbnrc4ZcMs, sepMs / tbnrc4ZcMs, copyMs / tbnrc4ZcMs, tbnrc4Psnr);
-    printf("%-34s | %9.4f | %8.2fx | %8.2fx | %6.2f dB\n", "HyperBlur BN-RC4 (Static ZC)", bnrc4ZcMs, sepMs / bnrc4ZcMs, copyMs / bnrc4ZcMs, bnrc4Psnr);
+    printf("%-34s | %9s | %10s\n", "Full output", "Time (ms)", "PSNR (dB)");
+    printf("%-34s | %9.4f | %10s\n", "Compute copy (opaque)", copyMs, "--");
+    printf("%-34s | %9.4f | %10s\n", "Separable RGBA8 reference", sepMs, "--");
+    printf("%-34s | %9.4f | %10.2f\n", "Dual Kawase (uncalibrated)", kawMs, kawPsnr);
+    printf("%-34s | %9.4f | %10.2f\n", "Local box chain + residual", smolMs, smolPsnr);
+    printf("%-34s | %9.4f | %10.2f\n", "Static ring4", bnrc4FullMs, bnrc4Psnr);
+    printf("Field timings exclude cubic reconstruction. Scores use reconstructed images.\n");
+    printf("%-34s | %9.4f | %10.2f\n", "Dense field", exactZcMs, exactPsnr);
+    printf("%-34s | %9.4f | %10.2f\n", "Temporal ring8 field", tbnrc8ZcMs, tbnrc8Psnr);
+    printf("%-34s | %9.4f | %10.2f\n", "Temporal ring4 field", tbnrc4ZcMs, tbnrc4Psnr);
+    printf("%-34s | %9.4f | %10.2f\n", "Static ring4 field", bnrc4ZcMs, bnrc4Psnr);
     fflush(stdout);
 
     // Optional: Record 10-second 1920x1080 60fps raw RGB frames piped directly to ffmpeg!
@@ -772,7 +773,7 @@ int main() {
     cudaDeviceProp prop{};
     CUDA_CHECK(cudaGetDeviceProperties(&prop, 0));
     printf("================================================================================\n");
-    printf(" HYPERBLUR INDEPENDENT GOOGLE CLOUD GPU BENCHMARK (ISOLATED DATACENTER GPU)\n");
+    printf(" HyperBlur CUDA diagnostics, ZC excludes reconstruction\n");
     printf(" Device: %s | SMs: %d | Global Mem: %.1f GB | Clock: %.0f MHz | MemBus: %d-bit\n",
            prop.name, prop.multiProcessorCount, prop.totalGlobalMem / (1024.0 * 1024.0 * 1024.0),
            prop.clockRate / 1000.0, prop.memoryBusWidth);
@@ -783,3 +784,5 @@ int main() {
     runSuite(5120, 2880, 64.0f, "5K STUDIO BENCHMARK (sigma=64)", false);
     return 0;
 }
+
+#endif

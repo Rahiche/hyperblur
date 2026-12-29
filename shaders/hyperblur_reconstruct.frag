@@ -1,11 +1,6 @@
 #include <flutter/runtime_effect.glsl>
 
-// HyperBlur v0.2.0 — Exact C^2 Cubic B-Spline Reconstruction (Sampler-Filter-Independent)
-// Evaluates the analytical 4x4 Cubic B-Spline directly at integer texel centers
-// on the tiny L1-cache-resident coarse grid (4 KB - 31 KB).
-// Immune to nearest-neighbor sampler defaults in Flutter Impeller/Skia while
-// staying 100% L1-cache hit on GPU.
-//
+// Cubic reconstruction with sixteen samples at texel centers.
 // Uniform layout:
 //   u_size       : (cardWidth, cardHeight)
 //   u_coarseSize : (coarseW, coarseH)
@@ -17,6 +12,7 @@ uniform vec2 u_coarseSize;
 uniform vec4 u_uvRect;
 uniform vec4 u_tint;
 uniform vec4 u_glass;
+uniform vec2 u_cross; // rotated or skewed card axes
 uniform sampler2D u_coarseTex;
 
 out vec4 frag_color;
@@ -42,7 +38,7 @@ void main() {
   vec2 localUv = fragCoord / safeSize;
 
   // Map card-local UV into exact physical coarse texel coordinates (ceil(H/S) fix)
-  vec2 scopeUv = u_uvRect.xy + localUv * u_uvRect.zw;
+  vec2 scopeUv = u_uvRect.xy + localUv * u_uvRect.zw + localUv.yx * u_cross;
   vec2 coarseSz = max(u_coarseSize, vec2(1.0));
   vec2 invCoarse = vec2(1.0) / coarseSz;
   vec2 texPos = scopeUv * coarseSz - vec2(0.5);
@@ -73,7 +69,8 @@ void main() {
   vec3 rgb = alpha > 1e-4 ? clamp(col.rgb / alpha, 0.0, 1.0) : vec3(0.0);
 
   if (u_glass.z > 0.5) {
-    rgb = sqrt(max(rgb, vec3(0.0)));
+    rgb = mix(rgb * 12.92, 1.055 * pow(rgb, vec3(1.0 / 2.4)) - 0.055,
+              step(vec3(0.0031308), rgb));
   }
 
   float sat = u_glass.y;
@@ -96,7 +93,7 @@ void main() {
   if (u_glass.w > 0.5) {
     float n1 = ign(fragCoord);
     float n2 = ign(fragCoord + vec2(19.0, 37.0));
-    // Ultra-fine triangular debanding (+/-0.35 LSB) — invisible grain, zero 8-bit banding
+    // Ultra-fine triangular debanding (+/-0.35 LSB)
     rgb += vec3((n1 + n2 - 1.0) * (0.35 / 255.0));
   }
 

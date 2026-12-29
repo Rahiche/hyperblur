@@ -41,28 +41,28 @@ class AlgoOption {
 }
 
 const kAlgos = [
-  AlgoOption('tbnrc4_zc', 'HyperBlur T-BN-RC4 (Temporal ZC)', 'T-BN-RC4 Anti-Shimmer', 'STABLE 32×', Color(0xFF22D3EE),
-      'Golden-Ratio Temporal Rotation + Fused L2 3×3 Variance-Clamped Adaptive EMA (<2 µs overhead, cuts animation shimmer by 57%).'),
-  AlgoOption('tbnrc8_zc', 'HyperBlur T-BN-RC8 (Temporal ZC)', 'T-BN-RC8 Anti-Shimmer', 'ULTRA SMOOTH', Color(0xFF34D399),
-      '8-tap Temporal Rotated Cross + Fused Variance Clamping — cinema-smooth 44+ dB PSNR during animation & HDR.'),
-  AlgoOption('bnrc4_zc', 'HyperBlur BN-RC4 (Static ZeroCopy)', 'BN-RC4 Static', 'RAW 33×', Color(0xFF38BDF8),
-      'Unstabilized 4-tap Blue-Noise Rotated Centrosymmetric — fastest raw pass (shows slight shimmer on animating 1px edges).'),
-  AlgoOption('bnrc8_zc', 'HyperBlur BN-RC8 (Static ZeroCopy)', 'BN-RC8 Static', 'STATIC 8-TAP', Color(0xFF2DD4BF),
-      'Unstabilized 8-tap Blue-Noise Rotated Cross + L2 Residual + Zero-Copy B-Spline.'),
-  AlgoOption('hyper_exact_zc', 'HyperBlur-Exact (ZeroCopy)', 'Exact ZeroCopy', '0% SHIMMER', Color(0xFF60A5FA),
-      '100% Pixel Coverage SIMD-Butterfly Direct Downsample + L2 Residual + Zero-Copy B-Spline (Zero flicker ever, 2× faster than memcpy).'),
-  AlgoOption('bnrc4_full', 'HyperBlur BN-RC4 (Full 4K Out)', 'BN-RC4 Full 4K', 'SUB-MEMCPY', Color(0xFFA78BFA),
-      'Writes full 3840×2160 blurred texture faster than raw memcpy (1.69× vs memcpy, 2.55× vs MPS).'),
-  AlgoOption('hyper_exact_full', 'HyperBlur-Exact (Full 4K Out)', 'Exact Full 4K', '1.0× MEMCPY', Color(0xFF818CF8),
-      '100% exact coverage writing full-res 4K output at the raw memcpy hardware roofline.'),
-  AlgoOption('matrix', 'HyperBlur-Matrix (simd8×8 MMA)', 'Matrix simd8×8', 'SMALL σ≤5', Color(0xFFF472B6),
-      'Single-pass banded simdgroup_half8x8 Apple Silicon matrix multiply Y = G·X·Gᵀ (57.3 dB exact 17×17 Gaussian).'),
-  AlgoOption('smol', 'Smol Gaussian (Oct 2026 SOTA)', 'Smol Gaussian', 'BASELINE', Color(0xFFFBBF24),
-      'Aras Pranckevičius (Oct 2026): multi-pass 2× box chain + 2-pass blur + 4-tap Cubic B-Spline.'),
-  AlgoOption('kawase', 'Dual Kawase (SIGGRAPH 2015)', 'Dual Kawase', 'BASELINE', Color(0xFFFB923C),
-      'Industry standard game-engine multi-pass downsample/upsample pyramid blur.'),
-  AlgoOption('mps', 'Apple MPSImageGaussianBlur', 'Apple MPS', 'REFERENCE', Color(0xFFF87171),
-      'Apple Metal Performance Shaders hand-tuned Gaussian blur ground truth.'),
+  AlgoOption('tbnrc4_zc', 'Temporal ring 4', 'Temporal ring 4', 'FIELD', Color(0xFF22D3EE),
+      'Rotated samples with clamped history. Motion may leave trails.'),
+  AlgoOption('tbnrc8_zc', 'Temporal ring 8', 'Temporal ring 8', 'FIELD', Color(0xFF34D399),
+      'Eight rotated samples with clamped history.'),
+  AlgoOption('bnrc4_zc', 'Static ring 4', 'Static ring 4', 'FIELD', Color(0xFF38BDF8),
+      'Four bilinear taps can miss thin features.'),
+  AlgoOption('bnrc8_zc', 'Static ring 8', 'Static ring 8', 'FIELD', Color(0xFF2DD4BF),
+      'Two rotated crosses per tile.'),
+  AlgoOption('hyper_exact_zc', 'Dense reduction', 'Dense reduction', 'FIELD', Color(0xFF60A5FA),
+      'Averages all source pixels. Reconstruction is separate.'),
+  AlgoOption('bnrc4_full', 'Ring 4', 'Ring 4', 'FULL', Color(0xFFA78BFA),
+      'Includes full-size cubic reconstruction.'),
+  AlgoOption('hyper_exact_full', 'Dense reduction', 'Dense reduction', 'FULL', Color(0xFF818CF8),
+      'Dense average with full-size cubic reconstruction.'),
+  AlgoOption('matrix', 'Matrix filter', 'Matrix filter', 'SMALL σ', Color(0xFFF472B6),
+      'Experimental matrix filter for small radii.'),
+  AlgoOption('smol', 'Box chain', 'Box chain', 'FULL', Color(0xFFFBBF24),
+      'Local pyramid with a residual blur and cubic reconstruction.'),
+  AlgoOption('kawase', 'Dual Kawase', 'Dual Kawase', 'FULL', Color(0xFFFB923C),
+      'A pyramid with a different blur profile.'),
+  AlgoOption('mps', 'Apple MPS', 'Apple MPS', 'FULL', Color(0xFFF87171),
+      'System Gaussian filter for visual comparison.'),
 ];
 
 class ScenePreset {
@@ -103,7 +103,7 @@ class _HyperBlurLabScreenState extends State<HyperBlurLabScreen> with SingleTick
   int _displayMode = 0; // 0 = Liquid Glass Showcase, 1 = Full-Frame Split Comparator
   double _sigma = 64.0;
   double _splitX = 0.52;
-  int _compareMode = 0; // 0=MPS Ground Truth, 1=Original Sharp, 2=10x Diff Heatmap, 3=Anti-Shimmer (Static vs Temporal)
+  int _compareMode = 0; // 0=MPS comparison, 1=Original Sharp, 2=10x Diff Heatmap, 3=Anti-Shimmer (Static vs Temporal)
   bool _animate = true;
 
   // Draggable Liquid Glass Inspector Card normalized coordinates [0..1] via zero-rebuild ValueNotifier!
@@ -113,9 +113,8 @@ class _HyperBlurLabScreenState extends State<HyperBlurLabScreen> with SingleTick
   static const List<double> _dockRect = [0.14, 0.79, 0.86, 0.94];
   double _viewportAspect = 16.0 / 9.0;
 
-  double _algoMs = 0.04;
-  double _mpsMs = 1.68;
-  double _speedup = 30.0;
+  double _algoMs = 0;
+  double _mpsMs = 0;
   bool _rendering = false;
   bool _benchmarking = false;
   Map<String, double>? _benchResults;
@@ -224,13 +223,12 @@ class _HyperBlurLabScreenState extends State<HyperBlurLabScreen> with SingleTick
 
     _rendering = true;
     try {
-      // Zero-Copy IOSurface FlutterTexture render: 0 bytes over MethodChannel, non-blocking GPU!
+      // Shared IOSurface FlutterTexture render: 0 bytes over MethodChannel, non-blocking GPU!
       final stats = await _channel.invokeMapMethod<String, dynamic>('renderFrame', dt.clamp(0.001, 0.05));
       if (stats != null && mounted) {
         final nowMs = elapsed.inMilliseconds;
         _algoMs = _algoMs * 0.8 + (stats['algoMs'] as num).toDouble() * 0.2;
         _mpsMs = _mpsMs * 0.8 + (stats['mpsMs'] as num).toDouble() * 0.2;
-        _speedup = _mpsMs / (_algoMs > 0.0001 ? _algoMs : 0.0001);
         _coarseW = (stats['coarseW'] as num).toInt();
         _coarseH = (stats['coarseH'] as num).toInt();
         if (nowMs - _lastMetricsUpdateMs >= 120) {
@@ -340,7 +338,7 @@ class _HyperBlurLabScreenState extends State<HyperBlurLabScreen> with SingleTick
               onSelectionChanged: (s) {
                 setState(() => _activeTab = s.first);
                 if (s.first == 1) {
-                  // Ensure Metal renders full-frame blur for the Zero-Copy glass cards
+                  // Ensure Metal renders full-frame blur for the Shared glass cards
                   _channel.invokeMethod('configure', {'displayMode': 1, 'splitX': 1.0});
                 } else {
                   _syncConfig();
@@ -370,7 +368,6 @@ class _HyperBlurLabScreenState extends State<HyperBlurLabScreen> with SingleTick
 
   Widget _buildMetalLabTab() {
     final opt = _currentOption;
-    final fpsEquiv = (1000.0 / (_algoMs > 0.001 ? _algoMs : 0.001)).round();
     final coarseKB = (_coarseW * _coarseH * 4 / 1024.0).toStringAsFixed(1);
 
     return Row(
@@ -384,17 +381,17 @@ class _HyperBlurLabScreenState extends State<HyperBlurLabScreen> with SingleTick
               children: [
                 Row(
                   children: [
-                    _metricCard('ACTIVE GPU TIME', '${_algoMs.toStringAsFixed(3)} ms',
-                        '${(_algoMs * 1000).toStringAsFixed(0)} µs • $fpsEquiv FPS eq.', opt.color),
+                    _metricCard('METAL STAGE', '${_algoMs.toStringAsFixed(3)} ms',
+                        'Excludes presentation', opt.color),
                     const SizedBox(width: 10),
-                    _metricCard('APPLE MPS TRUTH', '${_mpsMs.toStringAsFixed(3)} ms',
+                    _metricCard('APPLE MPS', '${_mpsMs.toStringAsFixed(3)} ms',
                         'MPSImageGaussianBlur', const Color(0xFFF87171)),
                     const SizedBox(width: 10),
-                    _metricCard('SPEEDUP VS MPS', '${_speedup.toStringAsFixed(1)}×',
-                        _speedup >= 1.0 ? 'FASTER THAN APPLE MPS' : 'BASELINE', const Color(0xFF34D399)),
+                    _metricCard('NATIVE PREVIEW', '1280 × 720',
+                        'Metal display texture', const Color(0xFF34D399)),
                     const SizedBox(width: 10),
-                    _metricCard('L2 COARSE BUFFER', '$_coarseW×$_coarseH',
-                        '$coarseKB KB (Zero-Copy)', const Color(0xFFA78BFA)),
+                    _metricCard('FIELD SIZE', '$_coarseW×$_coarseH',
+                        '$coarseKB KiB / texture', const Color(0xFFA78BFA)),
                   ],
                 ),
                 const SizedBox(height: 12),
@@ -452,7 +449,7 @@ class _HyperBlurLabScreenState extends State<HyperBlurLabScreen> with SingleTick
     return Stack(
       fit: StackFit.expand,
       children: [
-        // Live Zero-Copy IOSurface Metal Frame (0 bytes CPU copy -> locked 120 Hz!)
+        // Live Shared IOSurface Metal Frame
         if (_textureId != null)
           Texture(textureId: _textureId!, filterQuality: FilterQuality.medium)
         else
@@ -497,7 +494,7 @@ class _HyperBlurLabScreenState extends State<HyperBlurLabScreen> with SingleTick
           ),
         ),
 
-        // Draggable Transparent Foreground UI aligned pixel-perfectly with Zero-Copy Metal Liquid Glass Card!
+        // Draggable Transparent Foreground UI aligned pixel-perfectly with Shared Metal Liquid Glass Card!
         ValueListenableBuilder<Offset>(
           valueListenable: _cardPos,
           builder: (context, pos, child) {
@@ -568,7 +565,7 @@ class _HyperBlurLabScreenState extends State<HyperBlurLabScreen> with SingleTick
                                       borderRadius: BorderRadius.circular(20),
                                       border: Border.all(color: opt.color.withValues(alpha: 0.65)),
                                     ),
-                                    child: Text('${_algoMs.toStringAsFixed(3)} ms • ${_speedup.toStringAsFixed(1)}×',
+                                    child: Text('${_algoMs.toStringAsFixed(3)} ms',
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: opt.color)),
                                   ),
@@ -774,7 +771,7 @@ class _HyperBlurLabScreenState extends State<HyperBlurLabScreen> with SingleTick
             right: 14,
             child: _pill(
               _compareMode == 0
-                  ? 'RIGHT: Apple MPS Ground Truth'
+                  ? 'RIGHT: Apple MPS comparison'
                   : (_compareMode == 1
                       ? 'RIGHT: Original Sharp 4K'
                       : (_compareMode == 2
@@ -1010,14 +1007,14 @@ class _HyperBlurLabScreenState extends State<HyperBlurLabScreen> with SingleTick
     final items = [
       ('Dual Kawase (SIGGRAPH 15)', r['kawase'] ?? 0, const Color(0xFFFB923C)),
       ('Apple MPSImageGaussianBlur', mps, const Color(0xFFF87171)),
-      ('Smol Gaussian (Oct 2026)', r['smol'] ?? 0, const Color(0xFFFBBF24)),
-      ('Raw memcpy Speed-of-Light', r['copy'] ?? 0, const Color(0xFF94A3B8)),
-      ('HyperBlur-Exact (Full Out)', r['hyper_exact_full'] ?? 0, const Color(0xFF818CF8)),
-      ('HyperBlur-Exact (ZeroCopy)', r['hyper_exact_zc'] ?? 0, const Color(0xFF60A5FA)),
-      ('HyperBlur BN-RC8 (Static ZC)', r['bnrc8_zc'] ?? 0, const Color(0xFF2DD4BF)),
-      ('HyperBlur T-BN-RC8 (Temporal ZC)', r['tbnrc8_zc'] ?? 0, const Color(0xFF34D399)),
-      ('HyperBlur BN-RC4 (Static ZC)', r['bnrc4_zc'] ?? 0, const Color(0xFF38BDF8)),
-      ('HyperBlur T-BN-RC4 (Temporal ZC)', r['tbnrc4_zc'] ?? 0, const Color(0xFF22D3EE)),
+      ('Box chain', r['smol'] ?? 0, const Color(0xFFFBBF24)),
+      ('Compute copy', r['copy'] ?? 0, const Color(0xFF94A3B8)),
+      ('Dense reduction (Full Out)', r['hyper_exact_full'] ?? 0, const Color(0xFF818CF8)),
+      ('Dense reduction (Field)', r['hyper_exact_zc'] ?? 0, const Color(0xFF60A5FA)),
+      ('HyperBlur BN-RC8 (Static field)', r['bnrc8_zc'] ?? 0, const Color(0xFF2DD4BF)),
+      ('HyperBlur T-BN-RC8 (Temporal field)', r['tbnrc8_zc'] ?? 0, const Color(0xFF34D399)),
+      ('HyperBlur BN-RC4 (Static field)', r['bnrc4_zc'] ?? 0, const Color(0xFF38BDF8)),
+      ('HyperBlur T-BN-RC4 (Temporal field)', r['tbnrc4_zc'] ?? 0, const Color(0xFF22D3EE)),
     ];
     final maxMs = items.map((e) => e.$2).reduce((a, b) => a > b ? a : b).clamp(0.01, 100.0);
 
@@ -1033,7 +1030,7 @@ class _HyperBlurLabScreenState extends State<HyperBlurLabScreen> with SingleTick
         children: [
           Row(
             children: [
-              Text('Live Hardware Median GPU Benchmark ($_procW×$_procH, σ=${_sigma.toStringAsFixed(0)} px)',
+              Text('Metal stage medians · fields exclude reconstruction ($_procW×$_procH, σ=${_sigma.toStringAsFixed(0)} px)',
                   style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF22D3EE))),
               const Spacer(),
               InkWell(
@@ -1045,7 +1042,6 @@ class _HyperBlurLabScreenState extends State<HyperBlurLabScreen> with SingleTick
           const SizedBox(height: 8),
           ...items.map((it) {
             final ratio = (it.$2 / maxMs).clamp(0.01, 1.0);
-            final spd = mps / (it.$2 > 0.0001 ? it.$2 : 0.0001);
             return Padding(
               padding: const EdgeInsets.symmetric(vertical: 2.5),
               child: Row(
@@ -1065,7 +1061,7 @@ class _HyperBlurLabScreenState extends State<HyperBlurLabScreen> with SingleTick
                   const SizedBox(width: 8),
                   SizedBox(
                     width: 125,
-                    child: Text('${it.$2.toStringAsFixed(3)} ms (${spd.toStringAsFixed(1)}×)',
+                    child: Text('${it.$2.toStringAsFixed(3)} ms',
                         textAlign: TextAlign.right,
                         style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: it.$3)),
                   ),
@@ -1083,17 +1079,17 @@ class _HyperBlurLabScreenState extends State<HyperBlurLabScreen> with SingleTick
     final bgAsset = kScenes[_sceneIndex].assetPath ?? 'assets/images/tokyo_neon.jpg';
     final cards = [
       (Icons.wb_sunny_rounded, 'Tokyo Weather', '19° • Light Rain', const Color(0xFF38BDF8)),
-      (Icons.memory_rounded, 'Apple M3 GPU', '${_algoMs.toStringAsFixed(3)} ms blur', const Color(0xFF22D3EE)),
+      (Icons.memory_rounded, 'Metal stage', '${_algoMs.toStringAsFixed(3)} ms blur', const Color(0xFF22D3EE)),
       (Icons.music_note_rounded, 'Spatial Audio', 'Shibuya Nights', const Color(0xFFF472B6)),
-      (Icons.bolt_rounded, 'Speedup vs MPS', '${_speedup.toStringAsFixed(1)}× Faster', const Color(0xFF34D399)),
-      (Icons.layers_rounded, 'Blur Passes', _useBackdropFilter ? '12 SaveLayers!' : '1 Shared Coarse', const Color(0xFFA78BFA)),
+      (Icons.bolt_rounded, 'Preview', '1280 × 720', const Color(0xFF34D399)),
+      (Icons.layers_rounded, 'Blur Passes', _useBackdropFilter ? '12 filters' : 'One texture', const Color(0xFFA78BFA)),
       (Icons.thermostat_rounded, 'Studio Climate', '21.5°C • Quiet', const Color(0xFFFBBF24)),
       (Icons.wifi_rounded, 'Neural Link', '6.4 Gbps Fiber', const Color(0xFF60A5FA)),
-      (Icons.battery_charging_full_rounded, 'Power Draw', _useBackdropFilter ? 'High GPU Load' : 'Ultra-Low Power', const Color(0xFF34D399)),
-      (Icons.calendar_today_rounded, 'Keynote Demo', 'Live at 120 Hz', const Color(0xFFFB923C)),
+      (Icons.battery_charging_full_rounded, 'Renderer', _useBackdropFilter ? 'Flutter' : 'Native Metal', const Color(0xFF34D399)),
+      (Icons.calendar_today_rounded, 'Keynote Demo', 'Native demo', const Color(0xFFFB923C)),
       (Icons.photo_camera_rounded, 'Source Feed', '$_procW×$_procH UHD', const Color(0xFF38BDF8)),
       (Icons.tune_rounded, 'Blur Radius', 'σ = ${_sigma.toStringAsFixed(0)} px', const Color(0xFFF472B6)),
-      (Icons.verified_rounded, 'L2 Cache Size', '$_coarseW×$_coarseH px', const Color(0xFF22D3EE)),
+      (Icons.verified_rounded, 'Field dimensions', '$_coarseW×$_coarseH px', const Color(0xFF22D3EE)),
     ];
 
     final scale = 1.06 + 0.03 * math.sin(_elapsedSec * 0.35);
@@ -1108,8 +1104,8 @@ class _HyperBlurLabScreenState extends State<HyperBlurLabScreen> with SingleTick
               _metricCard('FLUTTER RASTER THREAD', '${_flutterRasterMs.toStringAsFixed(2)} ms',
                   '120Hz budget = 8.33 ms', _flutterRasterMs < 6.0 ? const Color(0xFF34D399) : const Color(0xFFF87171)),
               const SizedBox(width: 12),
-              _metricCard('12 OVERLAPPING GLASS CARDS', _useBackdropFilter ? 'BackdropFilter (12× Blur)' : 'HyperBlur Zero-Copy (1× Blur)',
-                  _useBackdropFilter ? '12 separate SaveLayer passes per frame!' : '1 shared L2-resident coarse Metal texture!',
+              _metricCard('12 GLASS CARDS', _useBackdropFilter ? 'BackdropFilter (12× Blur)' : 'HyperBlur Shared (1× Blur)',
+                  _useBackdropFilter ? 'Individual filters' : 'Shared Metal texture',
                   _useBackdropFilter ? const Color(0xFFF87171) : const Color(0xFF22D3EE)),
               const SizedBox(width: 16),
               Container(
@@ -1129,7 +1125,7 @@ class _HyperBlurLabScreenState extends State<HyperBlurLabScreen> with SingleTick
                       },
                     ),
                     const SizedBox(width: 6),
-                    Text(_useBackdropFilter ? 'Flutter BackdropFilter' : 'HyperBlur Zero-Copy',
+                    Text(_useBackdropFilter ? 'Flutter BackdropFilter' : 'HyperBlur Shared',
                         style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
                   ],
                 ),
@@ -1150,7 +1146,7 @@ class _HyperBlurLabScreenState extends State<HyperBlurLabScreen> with SingleTick
                   ),
                   // Subtle vignette for card legibility
                   Container(color: Colors.black.withValues(alpha: 0.12)),
-                  // 12 Practical Frosted Glass Widget Cards (4x3 grid with exact spatially-aligned Zero-Copy blur!)
+                  // 12 Practical Frosted Glass Widget Cards (4x3 grid with exact spatially-aligned Shared blur!)
                   LayoutBuilder(
                     builder: (ctx, box) {
                       const pad = 20.0;
@@ -1218,7 +1214,7 @@ class _HyperBlurLabScreenState extends State<HyperBlurLabScreen> with SingleTick
                               ),
                             );
                           } else {
-                            // Zero-Copy HyperBlur: spatially-aligned window into the single shared Metal IOSurface texture!
+                            // Shared HyperBlur: spatially-aligned window into the single shared Metal IOSurface texture!
                             cardWidget = ClipRRect(
                               borderRadius: BorderRadius.circular(16),
                               child: Stack(
@@ -1255,7 +1251,7 @@ class _HyperBlurLabScreenState extends State<HyperBlurLabScreen> with SingleTick
           if (_glslProgram != null)
             const Padding(
               padding: EdgeInsets.only(top: 6),
-              child: Text('Impeller GLSL shader shaders/hyperblur_glass.frag verified • Zero-Copy Metal IOSurface active.',
+              child: Text('Native Metal experiment. Use example/lib/benchmark.dart to measure the package.',
                   style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
             ),
         ],

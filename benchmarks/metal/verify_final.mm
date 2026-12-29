@@ -1,7 +1,11 @@
 #import <Foundation/Foundation.h>
 #import <Metal/Metal.h>
 #import <MetalPerformanceShaders/MetalPerformanceShaders.h>
+#import <ImageIO/ImageIO.h>
 #include <vector>
+#include <random>
+#include <numeric>
+#include <fstream>
 #include <cmath>
 #include <algorithm>
 #include <iostream>
@@ -40,13 +44,34 @@ std::vector<float> makeDiscreteGaussian(float sigma, int& outRadius) {
     return w;
 }
 
-std::vector<Float2> makeBilinearGaussian(float sigma, int& outPairs) {
+std::vector<Float2> makeBilinearGaussian(float sigma, int& outPairs, bool match=false) {
     int R = 0;
     if (sigma < 0.15f) {
         outPairs = 0;
         return {{1.0f, 0.0f}};
     }
     auto w = makeDiscreteGaussian(sigma, R);
+    if (match) {
+        // Joint phase/variance constraints. See HyperBlurMath.residualWeights.
+        double mass[4]={}, mu[4]={}, second=0, spread=0;
+        std::vector<double> delta(R+1);
+        for (int i=-R;i<=R;++i) {
+            int r=(i%4+4)%4;
+            mass[r]+=w[abs(i)];
+            mu[r]+=w[abs(i)]*i*i;
+        }
+        for (int i=0;i<=R;++i) {
+            w[i]/=4*mass[i%4];
+            delta[i]=i*i-mu[i%4]/mass[i%4];
+            const double both=(i?2:1)*w[i];
+            second+=both*i*i;
+            spread+=both*delta[i]*delta[i];
+        }
+        for (int i=0;i<=R;++i) {
+            w[i]*=1+(sigma*sigma-second)/spread*delta[i];
+            if (!(w[i]>0)) abort();
+        }
+    }
     std::vector<Float2> taps;
     taps.push_back({w[0], 0.0f});
     for (int i = 1; i <= R; i += 2) {
@@ -60,28 +85,6 @@ std::vector<Float2> makeBilinearGaussian(float sigma, int& outPairs) {
     }
     outPairs = (int)taps.size() - 1;
     return taps;
-}
-
-std::vector<uint16_t> makeGaussianMatrix16x32(float sigma) {
-    int R = 8;
-    std::vector<double> w(2 * R + 1);
-    double sum = 0.0;
-    for (int i = -R; i <= R; ++i) {
-        w[i + R] = std::exp(-0.5 * double(i * i) / (double(sigma) * double(sigma)));
-        sum += w[i + R];
-    }
-    for (auto& v : w) v /= sum;
-    std::vector<uint16_t> mat(16 * 32, 0);
-    for (int r = 0; r < 16; ++r)
-        for (int k = -R; k <= R; ++k) {
-            int c = r + 8 + k;
-            if (c >= 0 && c < 32) {
-                __fp16 hv = (__fp16)w[k + R];
-                uint16_t bits; memcpy(&bits, &hv, 2);
-                mat[r * 32 + c] = bits;
-            }
-        }
-    return mat;
 }
 
 struct QualityMetrics { double psnr; double ssim; double maxErr; };
@@ -152,25 +155,6 @@ id<MTLTexture> makeTex(id<MTLDevice> dev, uint32_t w, uint32_t h, MTLPixelFormat
     return [dev newTextureWithDescriptor:d];
 }
 
-double benchmarkGPU(id<MTLCommandQueue> queue, int warmup, int iters, void (^encodeBlock)(id<MTLCommandBuffer>)) {
-    for (int i = 0; i < warmup; ++i) {
-        @autoreleasepool {
-            id<MTLCommandBuffer> cb = [queue commandBuffer];
-            encodeBlock(cb); [cb commit]; [cb waitUntilCompleted];
-        }
-    }
-    std::vector<double> times; times.reserve(iters);
-    for (int i = 0; i < iters; ++i) {
-        @autoreleasepool {
-            id<MTLCommandBuffer> cb = [queue commandBuffer];
-            encodeBlock(cb); [cb commit]; [cb waitUntilCompleted];
-            times.push_back((cb.GPUEndTime - cb.GPUStartTime) * 1000.0);
-        }
-    }
-    std::sort(times.begin(), times.end());
-    return times[times.size() / 2];
-}
-
 void copyPrivateToShared(id<MTLCommandQueue> queue, id<MTLTexture> privTex, id<MTLTexture> sharedTex) {
     id<MTLCommandBuffer> cb = [queue commandBuffer];
     id<MTLBlitCommandEncoder> blit = [cb blitCommandEncoder];
@@ -180,198 +164,207 @@ void copyPrivateToShared(id<MTLCommandQueue> queue, id<MTLTexture> privTex, id<M
     [blit endEncoding]; [cb commit]; [cb waitUntilCompleted];
 }
 
-int main() {
+int main(int argc, char **argv) {
     @autoreleasepool {
         id<MTLDevice> dev = MTLCreateSystemDefaultDevice();
         NSError* err = nil;
         id<MTLLibrary> lib = [dev newLibraryWithURL:[NSURL fileURLWithPath:@"shaders.metallib"] error:&err];
         auto makePipe = [&](const char* name) -> id<MTLComputePipelineState> {
-            return [dev newComputePipelineStateWithFunction:[lib newFunctionWithName:[NSString stringWithUTF8String:name]] error:nil];
+            NSError *error = nil;
+            auto pipe = [dev newComputePipelineStateWithFunction:[lib newFunctionWithName:[NSString stringWithUTF8String:name]] error:&error];
+            if (!pipe) { NSLog(@"Cannot load %s %@",name,error); exit(2); }
+            return pipe;
         };
 
         id<MTLComputePipelineState> psoGen = makePipe("generate_test_image");
         id<MTLComputePipelineState> psoCopy = makePipe("compute_copy");
         id<MTLComputePipelineState> psoRefH = makePipe("ref_gaussian_h");
         id<MTLComputePipelineState> psoRefV = makePipe("ref_gaussian_v");
-        id<MTLComputePipelineState> psoBilinH = makePipe("bilinear_gaussian_h");
-        id<MTLComputePipelineState> psoBilinV = makePipe("bilinear_gaussian_v");
-        id<MTLComputePipelineState> psoKawDown = makePipe("kawase_down");
-        id<MTLComputePipelineState> psoKawUp = makePipe("kawase_up");
         id<MTLComputePipelineState> psoBoxDown = makePipe("box_down_2x");
         id<MTLComputePipelineState> psoCubicUp = makePipe("cubic_bspline_upsample");
         id<MTLComputePipelineState> psoDir16Simd = makePipe("hyperblur_direct_down_16x_simd");
-        id<MTLComputePipelineState> psoDir16BNRC = makePipe("hyperblur_direct_down_16x_bnrc");
+        auto psoGuarded = makePipe("cubic_guarded32");
+        auto psoCoverage = makePipe("coverage32");
         id<MTLComputePipelineState> psoDir32Simd = makePipe("hyperblur_direct_down_32x_simd");
         id<MTLComputePipelineState> psoDir32BNRC = makePipe("hyperblur_direct_down_32x_bnrc");
         id<MTLComputePipelineState> psoCoarseFused = makePipe("coarse_fused_residual_gaussian");
 
         id<MTLCommandQueue> queue = [dev newCommandQueue];
-        const uint32_t W = 3840, H = 2160;
-
-        id<MTLTexture> srcTex = makeTex(dev, W, H, MTLPixelFormatRGBA8Unorm);
-        id<MTLTexture> dstTex = makeTex(dev, W, H, MTLPixelFormatRGBA8Unorm);
-        id<MTLTexture> sharedReadback = makeTex(dev, W, H, MTLPixelFormatRGBA8Unorm, true);
-        id<MTLTexture> srcF32 = makeTex(dev, W, H, MTLPixelFormatRGBA32Float);
-        id<MTLTexture> tmpF32 = makeTex(dev, W, H, MTLPixelFormatRGBA32Float);
-        id<MTLTexture> refF32 = makeTex(dev, W, H, MTLPixelFormatRGBA32Float);
-        id<MTLTexture> refReadback = makeTex(dev, W, H, MTLPixelFormatRGBA32Float, true);
-
-        NSMutableArray<id<MTLTexture>>* mip = [NSMutableArray arrayWithCapacity:6];
-        NSMutableArray<id<MTLTexture>>* mipTmp = [NSMutableArray arrayWithCapacity:6];
-        for (int i = 0; i < 6; ++i) {
-            [mip addObject:(i == 0) ? srcTex : makeTex(dev, W >> i, H >> i, MTLPixelFormatRGBA8Unorm)];
-            [mipTmp addObject:makeTex(dev, W >> i, H >> i, MTLPixelFormatRGBA8Unorm)];
+        const bool stripes = argc > 1 && std::string(argv[1]) == "--stripes";
+        const bool photos = argc > 1 && std::string(argv[1]) == "--photos";
+        const uint32_t W = stripes ? 1024 : 3840, H = stripes ? 1024 : 2160;
+        const auto group = MTLSizeMake(16,16,1);
+        const auto full = MTLSizeMake(W,H,1);
+        constexpr float sigma = 64;
+        auto finish = [](id<MTLCommandBuffer> cb) {
+            [cb commit]; [cb waitUntilCompleted];
+            if (cb.status != MTLCommandBufferStatusCompleted) { NSLog(@"%@",cb.error); exit(3); }
+        };
+        auto dstTex = makeTex(dev,W,H,MTLPixelFormatRGBA8Unorm);
+        auto readback = makeTex(dev,W,H,MTLPixelFormatRGBA8Unorm,true);
+        auto tmpF32 = makeTex(dev,W,H,MTLPixelFormatRGBA32Float);
+        auto refF32 = makeTex(dev,W,H,MTLPixelFormatRGBA32Float,true);
+        id<MTLTexture> mip[6], field[6], source[4];
+        for (int i=1; i<=5; ++i) {
+            const uint32_t w=(W+(1<<i)-1)>>i, h=(H+(1<<i)-1)>>i;
+            mip[i]=makeTex(dev,w,h,MTLPixelFormatRGBA8Unorm);
+            field[i]=makeTex(dev,w,h,MTLPixelFormatRGBA8Unorm);
         }
-
-        // Generate scene
-        {
-            BlurParams p = {W, H, W, H, 0, 0, 0, 1, 1.0f, 0, 0, 0, 0};
-            id<MTLCommandBuffer> cb = [queue commandBuffer]; id<MTLComputeCommandEncoder> enc = [cb computeCommandEncoder];
-            [enc setComputePipelineState:psoGen]; [enc setBytes:&p length:sizeof(p) atIndex:0];
-            [enc setTexture:srcTex atIndex:0]; [enc dispatchThreads:MTLSizeMake(W, H, 1) threadsPerThreadgroup:MTLSizeMake(16, 16, 1)];
-            [enc setTexture:srcF32 atIndex:0]; [enc dispatchThreads:MTLSizeMake(W, H, 1) threadsPerThreadgroup:MTLSizeMake(16, 16, 1)];
-            [enc endEncoding]; [cb commit]; [cb waitUntilCompleted];
+        auto borderIn=makeTex(dev,mip[5].width+4,mip[5].height+4,MTLPixelFormatRGBA8Unorm);
+        auto borderOut=makeTex(dev,mip[5].width+4,mip[5].height+4,MTLPixelFormatRGBA8Unorm);
+        for (auto &src:source) src=makeTex(dev,W,H,MTLPixelFormatRGBA8Unorm,photos);
+        auto generate = [&](int frame, uint32_t kind, uint32_t phase){
+            BlurParams p = {W,H,W,H,0,0,0,1,1,float(frame*9),float(frame*5),phase,kind};
+            auto cb=[queue commandBuffer]; auto e=[cb computeCommandEncoder];
+            [e setComputePipelineState:psoGen]; [e setBytes:&p length:sizeof(p) atIndex:0];
+            [e setTexture:source[frame] atIndex:0]; [e dispatchThreads:full threadsPerThreadgroup:group];
+            [e endEncoding]; finish(cb);
+        };
+        MPSImageGaussianBlur *mps = [[MPSImageGaussianBlur alloc] initWithDevice:dev sigma:sigma];
+        mps.edgeMode = MPSImageEdgeModeClamp;
+        int radius;
+        auto refWeights=makeDiscreteGaussian(sigma,radius);
+        std::vector<Float2> weights[6];
+        int pairs[6];
+        for(int k: {4,5}) {
+            const double s=1<<k;
+            weights[k]=makeBilinearGaussian(sqrt(sigma*sigma/(s*s)-5./12+1./(12*s*s)),pairs[k]);
         }
-
-        double copyMs = benchmarkGPU(queue, 30, 150, ^(id<MTLCommandBuffer> cb) {
-            id<MTLComputeCommandEncoder> enc = [cb computeCommandEncoder];
-            [enc setComputePipelineState:psoCopy];
-            [enc setTexture:srcTex atIndex:0]; [enc setTexture:dstTex atIndex:1];
-            [enc dispatchThreads:MTLSizeMake(W, H, 1) threadsPerThreadgroup:MTLSizeMake(16, 16, 1)];
-            [enc endEncoding];
-        });
-
-        std::cout << "==================================================================================================\n";
-        std::cout << "  FINAL VERIFIED 4K BENCHMARK (Optimal TMU 4-Tap Cubic B-Spline) | Copy = "
-                  << std::fixed << std::setprecision(4) << copyMs << " ms\n";
-        std::cout << "==================================================================================================\n";
-
-        for (float sigma : std::vector<float>{32.0f, 64.0f, 96.0f}) {
-            int kLevel = (sigma <= 40.0f) ? 4 : 5;
-            int S = 1 << kLevel;
-            uint32_t cw = W >> kLevel, ch = H >> kLevel;
-            double varRem = (double(sigma)*double(sigma) - (double(S*S-1)/12.0) - (double(S*S)/3.0)) / double(S*S);
-            float resSigma = (varRem > 0.01) ? (float)std::sqrt(varRem) : 0.0f;
-            int resPairs = 0;
-            auto resTaps = makeBilinearGaussian(resSigma, resPairs);
-            id<MTLBuffer> resBuf = [dev newBufferWithBytes:resTaps.data() length:resTaps.size()*sizeof(Float2) options:MTLResourceStorageModeShared];
-
-            // Ref
-            int refR = 0; auto refW = makeDiscreteGaussian(sigma, refR);
-            id<MTLBuffer> refWBuf = [dev newBufferWithBytes:refW.data() length:refW.size()*sizeof(float) options:MTLResourceStorageModeShared];
-            {
-                BlurParams p = {W, H, W, H, sigma, 0, refR, 1, 1.0f, 0, 0, 0, 0};
-                id<MTLCommandBuffer> cb = [queue commandBuffer]; id<MTLComputeCommandEncoder> enc = [cb computeCommandEncoder];
-                [enc setBytes:&p length:sizeof(p) atIndex:0]; [enc setBuffer:refWBuf offset:0 atIndex:1];
-                [enc setComputePipelineState:psoRefH]; [enc setTexture:srcF32 atIndex:0]; [enc setTexture:tmpF32 atIndex:1];
-                [enc dispatchThreads:MTLSizeMake(W, H, 1) threadsPerThreadgroup:MTLSizeMake(16, 16, 1)];
-                [enc setComputePipelineState:psoRefV]; [enc setTexture:tmpF32 atIndex:0]; [enc setTexture:refF32 atIndex:1];
-                [enc dispatchThreads:MTLSizeMake(W, H, 1) threadsPerThreadgroup:MTLSizeMake(16, 16, 1)];
-                [enc endEncoding]; [cb commit]; [cb waitUntilCompleted];
+        int mp;
+        auto matched = makeBilinearGaussian(sqrt(4.-5./12+1./(12*32*32)),mp,true);
+        if (mp!=pairs[5]) abort();
+        // The first four methods differ only in the placement of 16 samples.
+        enum Method { COVERAGE, IGN_PHASE, REVERSE, GRID, DENSE, BOX, RING4, RING8,
+                      DENSE16, BOX16, MATCHED, GUARDED, G_IGN, G_REV, G_GRID, G_DENSE, G_RING4, G_RING8, MPS, COPY, BLIT, COUNT };
+        const char* names[]={"coverage","ign_phase","bit_reverse","grid16","dense","box_chain",
+                             "ring4","ring8","dense_s16","box_s16","matched","guarded","guard_ign","guard_reverse",
+                             "guard_grid","guard_dense","guard_ring4","guard_ring8","mps","compute_copy","blit"};
+        auto run=[&](int method,int frame,bool reconstruct) {
+            auto src=source[frame]; auto cb=[queue commandBuffer];
+            if (method==MPS) {
+                [mps encodeToCommandBuffer:cb sourceTexture:src destinationTexture:dstTex];
+            } else if (method==BLIT) {
+                auto blit=[cb blitCommandEncoder];
+                [blit copyFromTexture:src toTexture:dstTex]; [blit endEncoding];
+            } else {
+                auto e=[cb computeCommandEncoder];
+                auto dispatch=[&](id<MTLComputePipelineState> pipe,id<MTLTexture> in,id<MTLTexture> out){
+                    [e setComputePipelineState:pipe]; [e setTexture:in atIndex:0]; [e setTexture:out atIndex:1];
+                    [e dispatchThreads:MTLSizeMake(out.width,out.height,1) threadsPerThreadgroup:group];
+                };
+                if(method==COPY) dispatch(psoCopy,src,dstTex);
+                else {
+                    int k=(method==DENSE16 || method==BOX16)?4:5;
+                    const bool guard=method>=GUARDED;
+                    const int variants[]={COVERAGE,IGN_PHASE,REVERSE,GRID,DENSE,RING4,RING8};
+                    int reducer=guard?variants[method-GUARDED]:method==MATCHED?COVERAGE:method;
+                    auto reduced=guard?borderIn:mip[k];
+                    auto filtered=guard?borderOut:field[k];
+                    uint32_t cw=reduced.width, ch=reduced.height;
+                    BlurParams p={W,H,cw,ch,sigma,0,pairs[k],1<<k,guard?-2.f:0.f,0,0,0,
+                         uint32_t(reducer==RING8?4:reducer==RING4?5:reducer)};
+                    [e setBytes:&p length:sizeof(p) atIndex:0];
+                    if (reducer==DENSE || reducer==DENSE16) {
+                        [e setComputePipelineState:k==4?psoDir16Simd:psoDir32Simd];
+                        [e setTexture:src atIndex:0]; [e setTexture:reduced atIndex:1];
+                        [e dispatchThreadgroups:MTLSizeMake(k==4?(cw+1)/2:cw,ch,1) threadsPerThreadgroup:MTLSizeMake(32,1,1)];
+                    } else if (method==BOX || method==BOX16) {
+                        for(int i=1;i<=k;i++) dispatch(psoBoxDown,i==1?src:mip[i-1],mip[i]);
+                    } else dispatch(reducer<=GRID?psoCoverage:psoDir32BNRC,src,reduced);
+                    [e setComputePipelineState:psoCoarseFused];
+                    const auto &coeffs=method>=MATCHED?matched:weights[k];
+                    [e setBytes:coeffs.data() length:coeffs.size()*sizeof(Float2) atIndex:1];
+                    [e setTexture:reduced atIndex:0]; [e setTexture:filtered atIndex:1];
+                    [e dispatchThreadgroups:MTLSizeMake((cw+15)/16,(ch+15)/16,1) threadsPerThreadgroup:group];
+                    if(reconstruct) dispatch(guard?psoGuarded:psoCubicUp,filtered,dstTex);
+                }
+                [e endEncoding];
             }
-            copyPrivateToShared(queue, refF32, refReadback);
-            auto refImg = readTextureRGBA32F(refReadback);
-            int margin = std::min(192, (int)std::ceil(sigma * 2.5f));
-
-            MPSImageGaussianBlur* mpsBlur = [[MPSImageGaussianBlur alloc] initWithDevice:dev sigma:sigma];
-            mpsBlur.edgeMode = MPSImageEdgeModeClamp;
-            double mpsMs = benchmarkGPU(queue, 20, 120, ^(id<MTLCommandBuffer> cb) {
-                [mpsBlur encodeToCommandBuffer:cb sourceTexture:srcTex destinationTexture:dstTex];
-            });
-
-            int kawK = (sigma <= 36.0f) ? 4 : 5;
-            float kawOff = (sigma <= 36.0f) ? 1.75f : (sigma <= 70.0f ? 2.1f : 3.2f);
-            double kawMs = benchmarkGPU(queue, 20, 120, ^(id<MTLCommandBuffer> cb) {
-                BlurParams p = {W, H, W, H, sigma, 0, 0, 1, kawOff, 0, 0, 0, 0};
-                id<MTLComputeCommandEncoder> enc = [cb computeCommandEncoder];
-                [enc setBytes:&p length:sizeof(p) atIndex:0];
-                [enc setComputePipelineState:psoKawDown];
-                for (int i = 0; i < kawK; ++i) { [enc setTexture:mip[i] atIndex:0]; [enc setTexture:mip[i+1] atIndex:1]; [enc dispatchThreads:MTLSizeMake(mip[i+1].width, mip[i+1].height, 1) threadsPerThreadgroup:MTLSizeMake(16,16,1)]; }
-                [enc setComputePipelineState:psoKawUp];
-                for (int i = kawK; i >= 1; --i) { id<MTLTexture> inT=(i==kawK)?mip[i]:mipTmp[i], outT=(i==1)?dstTex:mipTmp[i-1]; [enc setTexture:inT atIndex:0]; [enc setTexture:outT atIndex:1]; [enc dispatchThreads:MTLSizeMake(outT.width, outT.height, 1) threadsPerThreadgroup:MTLSizeMake(16,16,1)]; }
-                [enc endEncoding];
-            });
-
-            double smolMs = benchmarkGPU(queue, 25, 120, ^(id<MTLCommandBuffer> cb) {
-                id<MTLComputeCommandEncoder> enc = [cb computeCommandEncoder];
-                [enc setComputePipelineState:psoBoxDown];
-                for (int i = 0; i < kLevel; ++i) { [enc setTexture:mip[i] atIndex:0]; [enc setTexture:mip[i+1] atIndex:1]; [enc dispatchThreads:MTLSizeMake(mip[i+1].width, mip[i+1].height, 1) threadsPerThreadgroup:MTLSizeMake(16,16,1)]; }
-                BlurParams p = {W, H, cw, ch, sigma, resSigma, resPairs, S, 1.0f, 0, 0, 0, 0};
-                [enc setBytes:&p length:sizeof(p) atIndex:0]; [enc setBuffer:resBuf offset:0 atIndex:1];
-                [enc setComputePipelineState:psoBilinH]; [enc setTexture:mip[kLevel] atIndex:0]; [enc setTexture:mipTmp[kLevel] atIndex:1]; [enc dispatchThreads:MTLSizeMake(cw, ch, 1) threadsPerThreadgroup:MTLSizeMake(16,16,1)];
-                [enc setComputePipelineState:psoBilinV]; [enc setTexture:mipTmp[kLevel] atIndex:0]; [enc setTexture:mip[kLevel] atIndex:1]; [enc dispatchThreads:MTLSizeMake(cw, ch, 1) threadsPerThreadgroup:MTLSizeMake(16,16,1)];
-                [enc setComputePipelineState:psoCubicUp]; [enc setTexture:mip[kLevel] atIndex:0]; [enc setTexture:dstTex atIndex:1]; [enc dispatchThreads:MTLSizeMake(W, H, 1) threadsPerThreadgroup:MTLSizeMake(16,16,1)];
-                [enc endEncoding];
-            });
-
-            std::cout << "\n--- sigma = " << std::setprecision(0) << sigma << " px (4K 3840x2160, Scale 1/" << S << ") ---\n";
-            std::cout << std::left << std::setw(38) << "Algorithm"
-                      << std::right << std::setw(9) << "GPU(ms)" << std::setw(8) << "vsMPS"
-                      << std::setw(8) << "vsKaw" << std::setw(8) << "vsSmol" << std::setw(8) << "vsCopy"
-                      << std::setw(9) << "PSNR" << std::setw(8) << "SSIM\n";
-
-            auto show = [&](const std::string& name, double ms, id<MTLTexture> evalTex) {
-                std::cout << std::left << std::setw(38) << name
-                          << std::right << std::setw(9) << std::setprecision(4) << ms
-                          << std::setw(7) << std::setprecision(2) << (mpsMs/ms) << "x"
-                          << std::setw(7) << std::setprecision(2) << (kawMs/ms) << "x"
-                          << std::setw(7) << std::setprecision(2) << (smolMs/ms) << "x"
-                          << std::setw(7) << std::setprecision(2) << (copyMs/ms) << "x";
-                if (evalTex) {
-                    copyPrivateToShared(queue, evalTex, sharedReadback);
-                    auto m = computeMetrics(refImg, readTextureRGBA8(sharedReadback), W, H, margin);
-                    std::cout << std::setw(9) << std::setprecision(2) << m.psnr << std::setw(8) << std::setprecision(4) << m.ssim << "\n";
-                } else {
-                    std::cout << std::setw(9) << "(same)" << std::setw(8) << "(same)\n";
+            finish(cb);
+            return (cb.GPUEndTime-cb.GPUStartTime)*1000;
+        };
+        auto pixels=[&](int method,int frame) {
+            run(method,frame,true);
+            copyPrivateToShared(queue,dstTex,readback);
+            return readTextureRGBA8(readback);
+        };
+        if (stripes) {
+            std::cout << "direction,phase,method,mean_red,min_red,max_red\n";
+            for(unsigned kind=1;kind<=5;++kind) for(unsigned offset=0;offset<(kind==5?1:32);offset++) @autoreleasepool {
+                generate(0,kind,offset);
+                for(int method=0;method<=MPS;method++) {
+                    const auto rgb=pixels(method,0);
+                    double sum=0,lo=255,hi=0; int n=0;
+                    for(unsigned y=256;y<H-256;y++) for(unsigned x=256;x<W-256;x++) {
+                        double red=255.0*rgb[(y*W+x)*3];
+                        sum+=red; ++n; lo=std::min(lo,red); hi=std::max(hi,red);
+                    }
+                    std::cout << kind << "," << offset << "," << names[method] << "," << sum/n << "," << lo << "," << hi << "\n";
                 }
-            };
-
-            { id<MTLCommandBuffer> cb = [queue commandBuffer]; [mpsBlur encodeToCommandBuffer:cb sourceTexture:srcTex destinationTexture:dstTex]; [cb commit]; [cb waitUntilCompleted]; }
-            show("Apple MPSImageGaussianBlur", mpsMs, dstTex);
-            show("Dual Kawase (SIGGRAPH 2015)", kawMs, nil);
-            show("Smol Gaussian (Aras, Oct 2026)", smolMs, nil);
-
-            auto encodeCore = ^(id<MTLComputeCommandEncoder> enc, uint32_t m) {
-                BlurParams p = {W, H, cw, ch, sigma, resSigma, resPairs, S, 1.0f, 0, 0, 0, m};
-                [enc setBytes:&p length:sizeof(p) atIndex:0];
-                [enc setTexture:srcTex atIndex:0]; [enc setTexture:mip[kLevel] atIndex:1];
-                if (S == 16) {
-                    if (m == 0) { [enc setComputePipelineState:psoDir16Simd]; [enc dispatchThreadgroups:MTLSizeMake((cw+1)/2, ch, 1) threadsPerThreadgroup:MTLSizeMake(32,1,1)]; }
-                    else { [enc setComputePipelineState:psoDir16BNRC]; [enc dispatchThreads:MTLSizeMake(cw, ch, 1) threadsPerThreadgroup:MTLSizeMake(16,16,1)]; }
-                } else {
-                    if (m == 0) { [enc setComputePipelineState:psoDir32Simd]; [enc dispatchThreadgroups:MTLSizeMake(cw, ch, 1) threadsPerThreadgroup:MTLSizeMake(32,1,1)]; }
-                    else { [enc setComputePipelineState:psoDir32BNRC]; [enc dispatchThreads:MTLSizeMake(cw, ch, 1) threadsPerThreadgroup:MTLSizeMake(16,16,1)]; }
-                }
-                [enc setComputePipelineState:psoCoarseFused];
-                [enc setBytes:&p length:sizeof(p) atIndex:0]; [enc setBuffer:resBuf offset:0 atIndex:1];
-                [enc setTexture:mip[kLevel] atIndex:0]; [enc setTexture:mipTmp[kLevel] atIndex:1];
-                [enc dispatchThreadgroups:MTLSizeMake((cw+15)/16, (ch+15)/16, 1) threadsPerThreadgroup:MTLSizeMake(16,16,1)];
-            };
-
-            std::vector<std::pair<uint32_t, std::string>> modes = (S == 16)
-                ? std::vector<std::pair<uint32_t, std::string>>{{0, "HyperBlur-Exact (100%)"}, {3, "HyperBlur BN-RC8 (12.5%)"}, {4, "HyperBlur BN-RC4 (6.25%)"}}
-                : std::vector<std::pair<uint32_t, std::string>>{{0, "HyperBlur-Exact (100%)"}, {4, "HyperBlur BN-RC8 (3.12%)"}, {5, "HyperBlur BN-RC4 (1.56%)"}};
-
-            for (auto& md : modes) {
-                uint32_t m = md.first;
-                double fullMs = benchmarkGPU(queue, 30, 150, ^(id<MTLCommandBuffer> cb) {
-                    id<MTLComputeCommandEncoder> enc = [cb computeCommandEncoder];
-                    encodeCore(enc, m);
-                    [enc setComputePipelineState:psoCubicUp];
-                    [enc setTexture:mipTmp[kLevel] atIndex:0]; [enc setTexture:dstTex atIndex:1];
-                    [enc dispatchThreads:MTLSizeMake(W, H, 1) threadsPerThreadgroup:MTLSizeMake(16,16,1)];
-                    [enc endEncoding];
-                });
-                show("[OURS] " + md.second + " Full", fullMs, dstTex);
-
-                double zcMs = benchmarkGPU(queue, 30, 150, ^(id<MTLCommandBuffer> cb) {
-                    id<MTLComputeCommandEncoder> enc = [cb computeCommandEncoder];
-                    encodeCore(enc, m);
-                    [enc endEncoding];
-                });
-                show("[OURS] " + md.second + " ZeroCopy", zcMs, nil);
+            }
+            return 0;
+        }
+        std::cout << "device " << dev.name.UTF8String << " 4K RGBA8 sigma 64\n";
+        if (photos) {
+            NSString *files[] = {@"tokyo_neon.jpg", @"alpine_golden.jpg"};
+            for (int f=0; f<2; ++f) {
+                NSString *path=[@"../../apps/flutter_demo/assets/images/" stringByAppendingString:files[f]];
+                auto url=[NSURL fileURLWithPath:path];
+                auto imgSrc=CGImageSourceCreateWithURL((__bridge CFURLRef)url,nullptr);
+                if (!imgSrc) { NSLog(@"Missing %@",path); return 1; }
+                auto img=CGImageSourceCreateImageAtIndex(imgSrc,0,nullptr);
+                auto cs=CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+                std::vector<uint8_t> bytes(W*H*4);
+                auto ctx=CGBitmapContextCreate(bytes.data(),W,H,8,W*4,cs,kCGBitmapByteOrder32Big|kCGImageAlphaPremultipliedLast);
+                CGContextSetInterpolationQuality(ctx,kCGInterpolationHigh);
+                CGContextDrawImage(ctx,CGRectMake(0,0,W,H),img);
+                [source[f] replaceRegion:MTLRegionMake2D(0,0,W,H) mipmapLevel:0 withBytes:bytes.data() bytesPerRow:W*4];
+                std::cout << "photo " << f << " " << files[f].UTF8String << " " << CGImageGetWidth(img) << " " << CGImageGetHeight(img) << "\n";
+                CGContextRelease(ctx); CGImageRelease(img); CGColorSpaceRelease(cs); CFRelease(imgSrc);
+            }
+        } else {
+        for(int f=0;f<4;f++) generate(f,0,0);
+        std::vector<int> order;
+        std::vector<double> samples[2*COUNT];
+        for(int m=0;m<COUNT;m++){
+            order.push_back(m);
+            if(m<MPS) order.push_back(m+COUNT);
+        }
+        std::mt19937 rng(1009);
+        for(int iter=-12;iter<60;iter++) @autoreleasepool {
+            std::shuffle(order.begin(),order.end(),rng);
+            for(int i:order) {
+                const double ms=run(i%COUNT,(iter+12)%4,i<COUNT);
+                if(iter>=0) samples[i].push_back(ms);
             }
         }
+        std::cout << std::fixed << std::setprecision(6);
+        std::sort(order.begin(),order.end());
+        for(int i:order) {
+            const char *kind=i<COUNT?"full":"prepass";
+            auto &v=samples[i];
+            std::cout<<"samples_ms "<<names[i%COUNT]<<" "<<kind;
+            for(double t:v) std::cout<<" "<<t;
+            std::sort(v.begin(),v.end());
+            std::cout<<"\ntiming_ms "<<names[i%COUNT]<<" "<<kind<<" median "<<(v[29]+v[30])/2<<" p95 "<<v[56]<<"\n";
+        }
+        }
+        for(int frame=0;frame<(photos?2:4);frame++) @autoreleasepool {
+            auto cb=[queue commandBuffer]; auto e=[cb computeCommandEncoder];
+            BlurParams p={W,H,W,H,sigma,0,radius,1,0,0,0,0,0};
+            [e setBytes:&p length:sizeof(p) atIndex:0];
+            [e setBytes:refWeights.data() length:refWeights.size()*sizeof(float) atIndex:1];
+            [e setComputePipelineState:psoRefH]; [e setTexture:source[frame] atIndex:0]; [e setTexture:tmpF32 atIndex:1];
+            [e dispatchThreads:full threadsPerThreadgroup:group];
+            [e setComputePipelineState:psoRefV]; [e setTexture:tmpF32 atIndex:0]; [e setTexture:refF32 atIndex:1];
+            [e dispatchThreads:full threadsPerThreadgroup:group]; [e endEncoding]; finish(cb);
+            auto reference=readTextureRGBA32F(refF32);
+            for(int m=0;m<=MPS;m++) {
+                auto q=computeMetrics(reference,pixels(m,frame),W,H,0);
+                std::cout << "psnr " << names[m] << " " << frame << " " << q.psnr << " max_error " << q.maxErr << "\n";
+            }
+        }
+        std::cout << "BENCH_COMPLETE\n";
     }
     return 0;
 }

@@ -219,7 +219,7 @@ void main() {
     if (gid.x >= uOutSize.x || gid.y >= uOutSize.y) return;
     vec2 uv = (vec2(gid) + 0.5) / vec2(uOutSize);
     vec2 invTexSize = 1.0 / uInSize;
-    vec2 texPos = uv * uInSize - 0.5;
+    vec2 texPos = (vec2(gid) + 0.5) / round(float(uOutSize.x) / uInSize.x) - 0.5;
     vec2 i = floor(texPos);
     vec2 f = texPos - i;
     vec2 f2 = f * f;
@@ -542,7 +542,7 @@ float mapGlass(vec2 p, vec2 cardCenter, vec2 cardHalf, float cardR, vec2 orbCent
 
 vec4 sampleCubicBSpline4Tap(vec2 uv) {
     vec2 invTexSize = 1.0 / uCoarseSize;
-    vec2 texPos = uv * uCoarseSize - 0.5;
+    vec2 texPos = uv * (vec2(textureSize(uBgTex, 0)) / 16.0) - 0.5;
     vec2 i = floor(texPos);
     vec2 f = texPos - i;
     vec2 f2 = f * f;

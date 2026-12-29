@@ -1,69 +1,89 @@
-# Usage & API Guide
+# Using HyperBlur
 
-## Pre-Warming Shaders
+## Widget selection
 
-Call `HyperBlurShaders.warmUp()` once during startup so the very first frame renders without shader compilation hitching:
+`HyperBlur` clips and filters the backdrop behind its child. `HyperBlurGlass` adds panel styling. Without a scope, the engine blur is the default above six **physical** pixels. Supported backends can use a small deterministic shader below that threshold, a two-pass approximation with `separable: true`, or a sparse wide-radius shader with `allowStochasticSinglePass: true`. Temporal history needs a scope or pipeline. Standalone tiers have different sample budgets. A standalone `exact` setting does not force dense convolution.
+
+In a `HyperBlurScope`, cards sample one named background. A positive enabled `HyperBlur` inside it takes the scope's sigma, tier and color treatment. This also applies to `HyperBlurGlass`. No panel sees the contents of another panel through the shared field. Use ordinary backdrop filters if the foreground must be part of a later blur. For compatible non-overlapping filters, compare Flutter's [BackdropGroup](https://api.flutter.dev/flutter/widgets/BackdropFilter-class.html).
+
+## Batch several panels
 
 ```dart
-void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await HyperBlurShaders.warmUp();
-  runApp(const MyApp());
+Widget panels(Widget scene) {
+  return HyperBlurScope(
+    background: scene,
+    sigma: 32,
+    updateEveryFrame: true,
+    sampleFullImage: true,
+    overlay: Stack(
+      fit: StackFit.expand,
+      children: [
+        HyperBlurPanelGroup(
+          regions: [
+            RRect.fromRectAndRadius(
+              const Rect.fromLTWH(16, 24, 156, 92), const Radius.circular(20)),
+            RRect.fromRectAndRadius(
+              const Rect.fromLTWH(184, 24, 156, 92), const Radius.circular(20)),
+          ],
+          tintColor: Colors.white,
+          tintStrength: 0.12,
+        ),
+        const Positioned(left: 32, top: 48, child: Text('Morning')),
+        const Positioned(left: 200, top: 48, child: Text('Evening')),
+      ],
+    ),
+  );
 }
 ```
 
-## Choosing a Quality Tier
+Coordinates are logical pixels relative to the group. The group ignores pointer input. Overlap is filled once. Both the background and the group should fill the same bounded viewport. A union clip saves per-panel drawing overhead but can still shade a large bounding box. Use individual cards for different padding, borders or styling. Position changes must repaint the corresponding panel. The mapping handles affine transforms when painted. Perspective and independently cached compositor transforms are outside that model.
 
-| Tier | Best For | Behavior |
-|---|---|---|
-| `HyperBlurTier.fast` | Large UI backdrops, fast animations | Single-ring 4-tap `BN-RC4` centrosymmetric pass |
-| `HyperBlurTier.temporal` | Smooth panning, scrolling photos & video | Golden-ratio / plastic-constant phase-shifted `T-BN-RC4` |
-| `HyperBlurTier.balanced` | Frosted cards, overlays, general UI *(default)* | Dual-ring 8-tap `BN-RC8` with antipodal symmetry |
-| `HyperBlurTier.exact` | Crisp 1px text, wireframes, high-contrast HDR edges | Three-ring 12-tap Gaussian pass |
+## Capture and quality
 
-You can also pick a tier dynamically using `HyperBlurMath.recommendTier(...)`:
+Let S be the coarse stride returned by `HyperBlurMath.scaleForSigma`. Scope sigma is multiplied by the device pixel ratio, then clamped to 1–512 physical pixels. The grid dimensions round up. At DPR 2 and sigma 32 logical pixels the physical sigma is 64 and S=32.
 
-```dart
-final tier = HyperBlurMath.recommendTier(
-  sigma: 48,
-  velocityPxPerFrame: 2.0,
-  hasCrispTextOrWireframes: false,
-);
-```
+| Tier | Default scope raster scale at S=32 | Full image at S=32 |
+|---|---:|---|
+| fast | DPR / 32 | One source pixel per row and column |
+| balanced | DPR / 8, then 4×4 reduction | Sixteen complementary 2×2 blocks |
+| temporal | Same as balanced, then history | Balanced plus history |
+| exact | DPR, then dense reduction | All source pixels by staged reduction |
 
-## Zero-Copy Coarse Backdrop Reconstruction (`HyperBlurImage`)
+A reduced raster may lose hairlines before the filter runs. The mathematical sampling guarantees require the full-image route. `sampleFullImage: true` captures at DPR and enables two extra coarse cells per side at S=32. Only balanced and temporal use the phase-matched sampler. At other scales the pipeline uses small dense stages or stratified permutations. At low sigma the grid can approach full resolution. Every stage creates an image. `grid.memoryBytes` estimates one unpadded RGBA8 field and excludes capture, guard, intermediate images, history, rendering surfaces and driver overhead.
 
-When rendering many translucent cards over a shared backdrop (e.g., a dashboard or dock), reconstruct the full-resolution blurred surface directly from a single tiny coarse `ui.Image` using 4-tap hardware Cubic B-Spline interpolation and exact `ceil(H/S)` UV registration:
+For fine text, point highlights or repeated textures try dense reduction first. This still uses a box model, finite residual and cubic reconstruction. The scope operates on premultiplied display-space samples. It does not promise HDR preservation. The explicit image route can perform sRGB decoding and re-encoding. The two color treatments can differ visibly.
 
-```dart
-final grid = HyperBlurMath.coarseGrid(const Size(3840, 2160), 64.0);
-// grid.width == 120, grid.height == 68, grid.uvScaleY == 2160 / (68 * 32)
+## Refresh and motion
 
-HyperBlurImage(
-  coarseImage: myCoarseBlurredImage,
-  uvScale: Offset(grid.uvScaleX, grid.uvScaleY),
-  tintColor: const Color(0xFFEAF4FF),
-  tintStrength: 0.14,
-  specularStrength: 0.75,
-  child: cardContent,
-);
-```
+Static scopes refresh when the background widget is replaced, size, DPR or filtering properties change, or a scroll notification arrives. A child repaint without a widget replacement may need `controller.markNeedsCapture()`. A capture reads a repaint boundary after paint and appears on a subsequent frame. An initial tint can be visible while assets load. Platform views and external textures may be absent from a Flutter capture.
 
-## Analytical Variance & Scale Helpers
+* Use `updateEveryFrame: true` for animated scenes. `captureStride: 2` samples alternate ticker frames. Explicit invalidations can trigger additional captures.
+* Keep one `HyperBlurScopeController` in state and dispose it when finished. Pass a logical offset to `markNeedsCapture` to indicate where to look in the previous frame. If content moves up by 6 pixels, pass `const Offset(0, 6)`. With a controller attached you supply the offset. Without one the first scrollable's update notifications supply it.
+* Temporal filtering reprojects with a single shift, clamps history against a 3×3 neighborhood, then mixes in the current frame with default weight 0.22. This can trail independently moving objects. The simple lag helper uses the magnitude of the per-capture displacement and a heuristic threshold of 0.15. It does not predict clamping or occlusion.
+* Recreate the scope with a new key at a scene cut if content changes without replacing the background widget. Prefer a non-temporal tier when tracking is unreliable.
 
-`HyperBlurMath` exposes the exact variance-conserving math used by our native Metal, CUDA, and OpenGL ES engines:
+## Existing images
+
+Call after the Flutter binding is initialized. Retain one pipeline per input sequence.
 
 ```dart
-final scale = HyperBlurMath.scaleForSigma(64.0);         // 32
-final sigmaRes = HyperBlurMath.residualSigma(64.0, 32);  // 1.893 coarse texels
-final pe = HyperBlurMath.temporalPeclet(
-  velocityPxPerFrame: 1.5,
-  sigma: 64.0,
-); // 0.083 (variance-dominated)
+final pipeline = HyperBlurPipeline();
+
+Future<HyperBlurCoarseField> filter(ui.Image source) async {
+  await HyperBlurShaders.warmUp(strict: true);
+  return pipeline.processImage(
+    source,
+    sigma: 64, // physical pixels
+    linearLight: true,
+    preserveEdges: true,
+  )!;
+}
+
+// In a bounded layout
+Widget showField(HyperBlurCoarseField field) =>
+    SizedBox.expand(child: HyperBlurImage.fromField(field));
 ```
 
-## Platform Notes
+Import `dart:ui` as `ui` along with Material and the package. The caller owns the input and the returned field. Dispose the old field after its final paint, reset history on scene cuts and dispose the pipeline when it is no longer needed. The optional edge guard changes the returned texture dimensions. `fromField` accounts for the guard, fractional end tile and color encoding. `shiftPixels` for this API is in physical pixels.
 
-* Uses Flutter's `ImageFilter.shader` on Impeller and Skia for single-pass GPU execution.
-* Automatically falls back to Flutter's built-in `ImageFilter.blur` if shaders are still loading or on renderers where `ImageFilter.isShaderFilterSupported` is `false`.
-* Native Metal 4, CUDA, Android OpenGL ES 3.1/3.2, and iOS Metal reference implementations are included in `benchmarks/`.
+`warmUp(strict: true)` reports missing shader assets. Ordinary loading permits fallback and retries failed loads. The pipeline returns null if required shader programs are unavailable or the pipeline was disposed. The scope can fall back to engine backdrop blur if loading fails. A fallback can have different tint, clipping and performance. Validate on each target backend.

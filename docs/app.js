@@ -1,7 +1,7 @@
 /* ==========================================================================
    HyperBlur — WebGL2 GPU-Accelerated Keynote Scrollytelling & Live Playground
-   Real GPU HyperBlur (BN-RC4 / T-BN-RC4 / Exact + 4-Tap Cubic B-Spline)
-   Zero CPU pixel loops · Zero shadowBlur · Zero DOM thrash · Locked 120 FPS
+   Real GPU HyperBlur (BN-RC4 / T-BN-RC4 / Coverage + 4-Tap Cubic B-Spline)
+   Zero CPU pixel loops · Zero shadowBlur · Zero DOM thrash · Animation via requestAnimationFrame
    ========================================================================== */
 
 (() => {
@@ -115,7 +115,7 @@
     }
   `;
 
-  // Pass 1: Direct Coarse Lattice Downsample (BN-RC4 / T-BN-RC4 / Exact)
+  // Pass 1: Direct Coarse Lattice Downsample (BN-RC4 / T-BN-RC4 / Coverage)
   const FS_DOWNSAMPLE = `#version 300 es
     precision highp float;
     in vec2 vUv;
@@ -124,7 +124,7 @@
     uniform sampler2D uSrc;
     uniform vec2 uCoarseSize;
     uniform vec4 uUvBounds; // (u0, v0, u1, v1)
-    uniform int uMode;      // 0 = Static BN-RC4, 1 = Temporal T-BN-RC4, 2 = Exact 4x4
+    uniform int uMode;      // 0 = Static BN-RC4, 1 = Temporal T-BN-RC4, 2 = 16 complementary positions
     uniform float uPhase;
 
     float ign(vec2 p) {
@@ -139,11 +139,15 @@
 
       if (uMode == 2) {
         vec4 acc = vec4(0.0);
-        for (int y = 0; y < 4; ++y) {
-          for (int x = 0; x < 4; ++x) {
-            vec2 off = (vec2(float(x) - 1.5, float(y) - 1.5) * 0.24) * cellUv;
-            acc += texture(uSrc, clamp(center + off, 0.001, 0.999));
-          }
+        // Normalized positions only. This preview can have a nonintegral
+        // source stride and does not use the matched residual kernel.
+        int phase = (int(gid.x) & 3) * 4 + (int(gid.y) & 3);
+        for (int i = 0; i < 16; ++i) {
+          int reverse = ((i & 1) << 3) | ((i & 2) << 1) | ((i & 4) >> 1) | (i >> 3);
+          int parity = (i ^ (i >> 1) ^ (i >> 2) ^ (i >> 3)) & 1;
+          int j = reverse ^ (15 * parity) ^ phase;
+          vec2 off = (vec2(float(j), float(i)) - 7.5) * (cellUv / 16.0);
+          acc += texture(uSrc, center + off);
         }
         fragColor = acc * (1.0 / 16.0);
       } else {
@@ -162,7 +166,7 @@
     }
   `;
 
-  // Pass 2: L2-Resident 5x5 Residual Gaussian + Optional 3x3 Variance-Clamped Temporal EMA
+  // Pass 2: 5x5 Residual Gaussian + Optional 3x3 Variance-Clamped Temporal EMA
   const FS_RESIDUAL_EMA = `#version 300 es
     precision highp float;
     in vec2 vUv;
@@ -217,7 +221,7 @@
     }
   `;
 
-  // Hero Display Shader: Full-Bleed Sharp Scene + Real Zero-Copy Refractive Chromatic Liquid Glass Lens
+  // Hero Display Shader: Full-Bleed Sharp Scene + Real Shared Refractive Chromatic Liquid Glass Lens
   const FS_HERO_GLASS = `#version 300 es
     precision highp float;
     in vec2 vUv;
@@ -594,7 +598,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // HERO STAGE — WebGL2 GPU Real Zero-Copy HyperBlur Liquid Glass (120 FPS!)
+  // HERO STAGE — WebGL2 GPU Real Shared HyperBlur Liquid Glass
   // --------------------------------------------------------------------------
   class HeroStage {
     constructor(canvas) {
@@ -660,7 +664,7 @@
       this.imgW = Assets.tokyo.naturalWidth;
       this.imgH = Assets.tokyo.naturalHeight;
 
-      // Pre-compute the 31 KB-equivalent coarse HyperBlur field ONCE on GPU!
+      // Pre-compute the 31.9 KiB-equivalent coarse HyperBlur field ONCE on GPU!
       gl.bindVertexArray(this.vao);
       gl.viewport(0, 0, this.coarseW, this.coarseH);
 
@@ -671,7 +675,7 @@
       gl.uniform1i(gl.getUniformLocation(this.progDown, 'uSrc'), 0);
       gl.uniform2f(gl.getUniformLocation(this.progDown, 'uCoarseSize'), this.coarseW, this.coarseH);
       gl.uniform4f(gl.getUniformLocation(this.progDown, 'uUvBounds'), 0, 0, 1, 1);
-      gl.uniform1i(gl.getUniformLocation(this.progDown, 'uMode'), 2); // Exact clean coarse base
+      gl.uniform1i(gl.getUniformLocation(this.progDown, 'uMode'), 2); // Complementary positions
       gl.uniform1f(gl.getUniformLocation(this.progDown, 'uPhase'), 0.0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
 
@@ -797,7 +801,7 @@
       }
       drawLiquidGlassPanel2D(
         ctx, cx - lensW * 0.5, cy - lensH * 0.5, lensW, lensH, 32,
-        Assets.tokyoFrost, imgRect, 'LIQUID GLASS · 31 KB FIELD', '0.038 ms', 1
+        Assets.tokyoFrost, imgRect, 'LIQUID GLASS', 'Preview', 1
       );
       ctx.restore();
     }
@@ -1394,7 +1398,7 @@
           targetY: cy - radPx * 0.68,
           boxX: Math.min(W * 0.76, cx + radPx + 180),
           boxY: Math.max(124, cy - radPx - 46),
-          text: 'Normal blur reads 193 neighbors.',
+          text: 'A wide kernel spans many pixels.',
           accent: 'coral',
           env: env1,
           curve: -1,
@@ -1410,7 +1414,7 @@
           targetY: prevY - radiusCells * s * 0.56,
           boxX: Math.max(W * 0.24, prevX - radiusCells * s - 160),
           boxY: Math.max(124, prevY - radiusCells * s - 46),
-          text: 'Move one pixel — 96% is re-read.',
+          text: 'Neighboring windows overlap.',
           accent: 'gold',
           env: env2,
           curve: 1,
@@ -1426,8 +1430,8 @@
           targetY: cy - s * 0.65,
           boxX: W * 0.5,
           boxY: Math.max(118, H * 0.18),
-          text: '1.6 billion reads per frame.',
-          sub: 'Memory bandwidth hits a wall.',
+          text: 'Shared work matters at 4K.',
+          sub: 'Caches and sampling strategies matter too.',
           accent: 'coral',
           env: env3,
           curve: 1,
@@ -1436,7 +1440,7 @@
       }
     }
 
-    // CHAPTER 3: Direct 32x32 Coarse Collapse -> 31 KB
+    // CHAPTER 3: Direct 32x32 Coarse Collapse -> 31.9 KiB
     renderChapter3(ctx, t, timeSec) {
       const W = this.w;
       const H = this.h;
@@ -1607,8 +1611,8 @@
           targetY: frameY + 14,
           boxX: Math.max(W * 0.28, frameX - 90),
           boxY: Math.max(122, frameY - 120),
-          text: '33 MB shrinks to 31 KB.',
-          sub: 'Fits right inside GPU L1 cache.',
+          text: 'A 120 × 68 field uses 31.9 KiB.',
+          sub: 'One RGBA8 texture at a stride of 32.',
           accent: 'emerald',
           env: env2,
           curve: 1,
@@ -1617,7 +1621,7 @@
       }
     }
 
-    // CHAPTER 4: Blue-Noise Rotated Centrosymmetric (BN-RC4)
+    // CHAPTER 4: Legacy rotated crosses (BN-RC4)
     renderChapter4(ctx, t, timeSec) {
       const W = this.w;
       const H = this.h;
@@ -1764,8 +1768,8 @@
           targetY: heroTapY,
           boxX: W * 0.71,
           boxY: Math.max(114, startY - 52),
-          text: 'Rotate 4 taps per cell. Moiré gone.',
-          sub: '98% fewer memory reads.',
+          text: 'Rotated taps break up some patterns.',
+          sub: 'Four samples can still miss thin lines.',
           accent: 'emerald',
           env: env2,
           curve: -1,
@@ -1942,7 +1946,7 @@
           boxX: compact ? W * 0.5 : cx + 30,
           boxY: Math.max(114, cy - cellR - 86),
           text: 'Rotate by φ every frame.',
-          sub: '20 samples over time, 4 per frame.',
+          sub: 'The older demo blends four taps per frame.',
           accent: 'gold',
           env: env1,
           curve: -1,
@@ -1958,7 +1962,7 @@
           targetY: midY - 4,
           boxX: panelX + panelW * 0.5,
           boxY: Math.max(114, panelY - 72),
-          text: 'Motion shimmer flattens out.',
+          text: 'Smoothing can add motion trails.',
           accent: 'emerald',
           env: env2,
           curve: 1,
@@ -1967,7 +1971,7 @@
       }
     }
 
-    // CHAPTER 6: Zero-Copy Cubic B-Spline Liquid Glass -> Faster than memcpy
+    // CHAPTER 6: Shared Cubic B-Spline Liquid Glass -> Shared field
     renderChapter6(ctx, t, timeSec) {
       const W = this.w;
       const H = this.h;
@@ -2072,7 +2076,7 @@
           targetY: splineNodeY,
           boxX: W * 0.34,
           boxY: Math.max(116, H * 0.17),
-          text: 'Cubic B-spline smooths the 31 KB grid.',
+          text: 'A cubic spline smooths the field.',
           accent: 'cyan',
           env: env1,
           curve: 1,
@@ -2100,8 +2104,8 @@
             targetY: py + 16,
             boxX: Math.min(W * 0.74, px + panelW * 0.78),
             boxY: Math.max(108, py - 108),
-            text: '0.038 ms at 4K.',
-            sub: '22× faster than copying pixels.',
+            text: 'Share the field across panels.',
+            sub: 'Measure capture and reconstruction together.',
             accent: 'emerald',
             env: env2,
             curve: -1,
@@ -2143,7 +2147,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // INTERACTIVE LIVE PLAYGROUND — REAL WEBGL2 GPU HYPERBLUR (120 FPS!)
+  // INTERACTIVE LIVE PLAYGROUND — REAL WEBGL2 GPU HYPERBLUR
   // --------------------------------------------------------------------------
   class PlaygroundStage {
     constructor() {
@@ -2158,7 +2162,7 @@
       this.statMs = document.getElementById('pg-stat-ms');
 
       this.scene = 'tokyo';
-      this.mode = 'temporal'; // 'static' | 'temporal' | 'exact'
+      this.mode = 'temporal'; // 'static' | 'temporal' | 'coverage'
       this.sigma = 48;
       this.motion = 'drift';  // 'still' | 'drift'
       this.split = 0.48;
@@ -2263,6 +2267,7 @@
       this.fboDown = createFBO(gl, cw, ch);
       this.fboPing = createFBO(gl, cw, ch);
       this.fboPong = createFBO(gl, cw, ch);
+      this.updateReadouts();
       this.histValid = false;
     }
 
@@ -2348,26 +2353,15 @@
       const modeNames = {
         static: 'Static BN-RC4',
         temporal: 'Temporal T-BN-RC4',
-        exact: 'HyperBlur-Exact ZC',
+        coverage: 'Complementary 16',
       };
-      this.sigmaReadout.textContent = `${this.sigma} px`;
-      this.modeTagEl.textContent = `${modeNames[this.mode]} · σ = ${this.sigma} px`;
+      this.sigmaReadout.textContent = `${this.sigma}`;
+      this.modeTagEl.textContent = `${modeNames[this.mode]} · size ${this.sigma}`;
 
-      const stride4K = Math.max(8, Math.round(this.sigma * 0.67));
-      const cells4K = Math.ceil(3840 / stride4K) * Math.ceil(2160 / stride4K);
-      const kb = Math.max(8, Math.round((cells4K * 4) / 1024));
-      this.statKb.textContent = `${kb} KB`;
-
-      if (this.mode === 'static') {
-        this.statTaps.textContent = '4 / cell (No EMA)';
-        this.statMs.textContent = '0.038 ms';
-      } else if (this.mode === 'temporal') {
-        this.statTaps.textContent = '16–20 (φ-EMA)';
-        this.statMs.textContent = '0.038 ms';
-      } else {
-        this.statTaps.textContent = 'Full Block Exact';
-        this.statMs.textContent = '0.40 ms';
-      }
+      const w = this.coarseW, h = this.coarseH;
+      this.statKb.textContent = this.fboDown ? (w * h * 4 / 1024).toFixed(2) + ' KiB' : '—';
+      this.statTaps.textContent = this.mode === 'coverage' ? '16' : '4';
+      this.statMs.textContent = this.fboDown ? w + ' × ' + h : '—';
     }
 
     render(timeSec) {
@@ -2447,7 +2441,7 @@
       this.prevU0 = u0;
       this.prevV0 = v0;
 
-      // Pass 3: Zero-Copy 4-Tap Cubic B-Spline Split-Screen Display
+      // Pass 3: Shared 4-Tap Cubic B-Spline Split-Screen Display
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, this.canvas.width, this.canvas.height);
       gl.useProgram(this.progDisp);
@@ -2510,7 +2504,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // BOOTSTRAP & MAIN 120 FPS RENDER LOOP
+  // BOOTSTRAP & MAIN RENDER LOOP
   // --------------------------------------------------------------------------
   async function main() {
     const heroCanvas = document.getElementById('hero-canvas');

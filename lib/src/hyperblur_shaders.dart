@@ -1,10 +1,13 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
+
 /// Manages loading and caching of HyperBlur's bundled Impeller/Skia shaders.
 class HyperBlurShaders {
   HyperBlurShaders._();
 
-  static const String _bnrcAsset = 'packages/hyperblur/shaders/hyperblur_bnrc.frag';
+  static const String _bnrcAsset =
+      'packages/hyperblur/shaders/hyperblur_bnrc.frag';
   static const String _downsampleAsset =
       'packages/hyperblur/shaders/hyperblur_downsample.frag';
   static const String _reconstructAsset =
@@ -29,13 +32,13 @@ class HyperBlurShaders {
   /// Cached standalone backdrop blur shader.
   static ui.FragmentProgram? get bnrcProgram => _bnrcProgram;
 
-  /// Cached direct coarse-lattice BN-RC downsample shader.
+  /// Cached coarse field downsample shader.
   static ui.FragmentProgram? get downsampleProgram => _downsampleProgram;
 
-  /// Cached 4-tap Cubic B-Spline zero-copy reconstruction shader.
+  /// Cached 16-sample cubic B-spline reconstruction shader.
   static ui.FragmentProgram? get reconstructProgram => _reconstructProgram;
 
-  /// Cached separable variance-conserving coarse residual Gaussian shader.
+  /// Cached separable normalized coarse residual Gaussian shader.
   static ui.FragmentProgram? get residualProgram => _residualProgram;
 
   /// Cached 3×3 variance-clamped temporal EMA shader.
@@ -45,37 +48,47 @@ class HyperBlurShaders {
   static bool get isShaderFilterSupported =>
       ui.ImageFilter.isShaderFilterSupported;
 
-  /// Pre-warms all HyperBlur fragment shaders so the very first frame renders
-  /// without shader compilation hitching.
-  static Future<void> warmUp() async {
-    await Future.wait<void>([
+  /// Load the assets. Set [strict] to report missing assets to the caller.
+  /// A failed load is retried on the next request.
+  static Future<void> warmUp({bool strict = false}) async {
+    final programs = await Future.wait([
       loadBnrc(),
       loadDownsample(),
       loadReconstruct(),
       loadResidual(),
       loadTemporal(),
     ]);
+    if (strict && programs.contains(null)) {
+      throw StateError(
+        'One or more HyperBlur shader assets could not be loaded',
+      );
+    }
   }
 
   /// Loads and caches the standalone backdrop blur shader.
   static Future<ui.FragmentProgram?> loadBnrc() {
     return _bnrcFuture ??= _loadProgram(_bnrcAsset).then((program) {
+      if (program == null) _bnrcFuture = null;
       _bnrcProgram = program;
       return program;
     });
   }
 
-  /// Loads and caches the direct coarse-lattice BN-RC downsample shader.
+  /// Loads and caches the coarse field downsample shader.
   static Future<ui.FragmentProgram?> loadDownsample() {
     return _downsampleFuture ??= _loadProgram(_downsampleAsset).then((program) {
+      if (program == null) _downsampleFuture = null;
       _downsampleProgram = program;
       return program;
     });
   }
 
-  /// Loads and caches the 4-tap Cubic B-Spline zero-copy reconstruction shader.
+  /// Loads and caches the 16-sample cubic B-spline reconstruction shader.
   static Future<ui.FragmentProgram?> loadReconstruct() {
-    return _reconstructFuture ??= _loadProgram(_reconstructAsset).then((program) {
+    return _reconstructFuture ??= _loadProgram(_reconstructAsset).then((
+      program,
+    ) {
+      if (program == null) _reconstructFuture = null;
       _reconstructProgram = program;
       return program;
     });
@@ -84,6 +97,7 @@ class HyperBlurShaders {
   /// Loads and caches the separable coarse residual Gaussian shader.
   static Future<ui.FragmentProgram?> loadResidual() {
     return _residualFuture ??= _loadProgram(_residualAsset).then((program) {
+      if (program == null) _residualFuture = null;
       _residualProgram = program;
       return program;
     });
@@ -92,6 +106,7 @@ class HyperBlurShaders {
   /// Loads and caches the variance-clamped temporal EMA shader.
   static Future<ui.FragmentProgram?> loadTemporal() {
     return _temporalFuture ??= _loadProgram(_temporalAsset).then((program) {
+      if (program == null) _temporalFuture = null;
       _temporalProgram = program;
       return program;
     });
@@ -105,7 +120,8 @@ class HyperBlurShaders {
       final localKey = assetKey.replaceFirst('packages/hyperblur/', '');
       try {
         return await ui.FragmentProgram.fromAsset(localKey);
-      } catch (_) {
+      } catch (error) {
+        debugPrint('Unable to load $assetKey or $localKey ($error)');
         return null;
       }
     }

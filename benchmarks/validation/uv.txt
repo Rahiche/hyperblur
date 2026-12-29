@@ -1,0 +1,29 @@
+=== EXACT-UV & ADAPTIVE TEMPORAL ABLATION (Apple M3, 4K sigma=64, ceil 120x68) ===
+
+--- FIX 1 & 2: ceil(H/S) EXACT UV REGISTRATION + EXACT BN-RC VARIANCE ---
+Tokyo Neon: Exact=52.32dB | BNRC4(box)=43.24dB -> BNRC4(exactVar)=43.17dB | BNRC8(box)=41.58dB -> BNRC8(exactVar)=41.62dB | T-BNRC4(exactVar)=44.73dB | T-BNRC8(exactVar)=41.76dB
+Dolomites Sunrise: Exact=54.01dB | BNRC4(box)=47.15dB -> BNRC4(exactVar)=47.05dB | BNRC8(box)=47.72dB -> BNRC8(exactVar)=47.64dB | T-BNRC4(exactVar)=49.11dB | T-BNRC8(exactVar)=47.94dB
+HDR Fireflies (RGBA16F, ceil 120x68): Exact=69.46 dB (was 69.97 dB under 120x67 truncation!)
+
+--- FIX 3: ADAPTIVE DISOCCLUSION ALPHA (EQ. 19 + 2D ISOTROPIC 3x3 CLAMP, ceil 120x68) ---
+Motion: Tokyo Slow Pan (1.2, 0.4 px/f)
+  T-BN-RC4 (Fixed alpha)    PSNR=43.31 dB | Flicker=0.694/255 | LagRMSE=1.743/255
+  T-BN-RC4 (Adaptive Eq.19) PSNR=43.36 dB | Flicker=0.681/255 | LagRMSE=1.734/255
+Motion: 1px Crisp UI Scroll (0, 1.5 px/f)
+  T-BN-RC4 (Fixed alpha)    PSNR=35.72 dB | Flicker=2.289/255 | LagRMSE=4.312/255
+  T-BN-RC4 (Adaptive Eq.19) PSNR=33.93 dB | Flicker=4.280/255 | LagRMSE=5.581/255
+Motion: Tokyo Fast Pan (16.0, 0 px/f)
+  T-BN-RC4 (Fixed alpha)    PSNR=29.36 dB | Flicker=2.283/255 | LagRMSE=8.678/255
+  T-BN-RC4 (Adaptive Eq.19) PSNR=31.57 dB | Flicker=2.290/255 | LagRMSE=6.729/255
+
+--- FIX 4: ISOLATED GPU-ONLY TIMINGS (4K sigma=64, 30 warm + 120 timed, ZERO CPU STALLS) ---
+  Periodic 2x2 (ZC):             0.1075 ms
+  White-Noise Rotated (ZC):      0.0442 ms
+  BN-RC4 Static (ZC):            0.0536 ms
+  T-BN-RC4 Fixed-alpha (ZC):     0.0508 ms
+  T-BN-RC4 Adaptive Eq.19 (ZC):  0.0512 ms
+  BN-RC8 Static (ZC):            0.0908 ms
+  T-BN-RC8 Adaptive Eq.19 (ZC):  0.1067 ms
+  Exact SIMD-Butterfly (ZC):     0.4161 ms
+  BN-RC4 Full-4K (Bilinear Up):  0.4465 ms
+  BN-RC4 Full-4K (Cubic B-Spl):  0.8911 ms

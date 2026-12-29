@@ -1,0 +1,122 @@
+import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hyperblur/hyperblur.dart';
+
+void main() {
+  testWidgets('Read pixels from exact tier at two phases of a stripe pattern', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await HyperBlurShaders.warmUp();
+      final pipe = HyperBlurPipeline();
+      expect(HyperBlurShaders.downsampleProgram, isNotNull);
+      for (final phase in [4, 8]) {
+        final recorder = ui.PictureRecorder();
+        final canvas = Canvas(recorder);
+        canvas.drawColor(Colors.black, BlendMode.src);
+        final white = Paint()..color = Colors.white;
+        for (var i = phase; i < 512; i += 32) {
+          canvas.drawRect(Rect.fromLTWH(i.toDouble(), 0, 1, 512), white);
+        }
+        final picture = recorder.endRecording();
+        final input = await picture.toImage(512, 512);
+        final field = pipe.processImage(
+          input,
+          sigma: 64,
+          tier: HyperBlurTier.exact,
+          linearLight: false,
+        )!;
+        final data = (await field.image.toByteData())!;
+        final red = [
+          for (int i = 0; i < data.lengthInBytes; i += 4) data.getUint8(i),
+        ];
+        debugPrint(
+          'Stripe phase $phase, output red levels ${red.toSet()}, input mean ${255 / 32}',
+        );
+        field.dispose();
+        input.dispose();
+        picture.dispose();
+      }
+      pipe.dispose();
+    });
+  });
+  testWidgets('Controller capture and static background replacement', (
+    tester,
+  ) async {
+    await tester.runAsync(HyperBlurShaders.warmUp);
+    expect(HyperBlurShaders.reconstructProgram, isNotNull);
+    final ctrl = HyperBlurScopeController();
+    addTearDown(ctrl.dispose);
+    final key = GlobalKey();
+    Widget scene(Color color) => MaterialApp(
+      home: HyperBlurScope(
+        sigma: 32,
+        controller: ctrl,
+        background: ColoredBox(color: color, child: const SizedBox.expand()),
+        overlay: RepaintBoundary(
+          key: key,
+          child: const HyperBlurCard(
+            padding: EdgeInsets.zero,
+            borderWidth: 0,
+            specularStrength: 0,
+            saturationBoost: 0,
+            tintStrength: 0,
+            child: SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+    Future<void> read(String why) async {
+      await tester.runAsync(() async {
+        final boundary =
+            key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+        final image = await boundary.toImage();
+        final data = (await image.toByteData())!;
+        final index =
+            (image.width * (image.height ~/ 2) + (image.width ~/ 2)) * 4;
+        debugPrint(
+          '$why RGBA ${[for (int i = 0; i < 4; i++) data.getUint8(index + i)]}',
+        );
+        image.dispose();
+      });
+    }
+
+    await tester.pumpWidget(scene(const Color(0xffff0000)));
+    await tester.pumpAndSettle();
+    await read('Red background');
+    await tester.pumpWidget(scene(const Color(0xff0000ff)));
+    await tester.pumpAndSettle();
+    await read('After changing to blue');
+    await tester.pumpWidget(scene(const Color(0xff00ff00)));
+    await tester.pumpAndSettle();
+    await read('After changing to green');
+    await tester.pumpWidget(scene(const Color(0xffff00ff)));
+    await tester.pumpAndSettle();
+    await read('After changing to magenta');
+    ctrl.markNeedsCapture();
+    debugPrint(
+      'Frame scheduled immediately after markNeedsCapture = ${tester.binding.hasScheduledFrame}',
+    );
+    await tester.pumpAndSettle();
+    await read('After manually pumping');
+  });
+  testWidgets('Toggle updateEveryFrame on, off, on', (tester) async {
+    for (final live in [true, false, true]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HyperBlurScope(
+            updateEveryFrame: live,
+            background: const SizedBox.expand(),
+            overlay: const SizedBox.expand(),
+          ),
+        ),
+      );
+      final error = tester.takeException();
+      debugPrint(
+        'updateEveryFrame = $live, exception = ${error.toString().split("\n").first}',
+      );
+    }
+  });
+}

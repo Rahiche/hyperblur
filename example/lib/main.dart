@@ -15,6 +15,7 @@ class HyperBlurExampleApp extends StatefulWidget {
 class _HyperBlurExampleAppState extends State<HyperBlurExampleApp> {
   double _sigma = 28.0;
   HyperBlurTier _tier = HyperBlurTier.balanced;
+  bool _full = false;
   Offset _cardOffset = Offset.zero;
 
   @override
@@ -25,78 +26,87 @@ class _HyperBlurExampleAppState extends State<HyperBlurExampleApp> {
 
   @override
   Widget build(BuildContext context) {
-    final grid = HyperBlurMath.coarseGrid(const Size(3840, 2160), _sigma);
-
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark(useMaterial3: true),
       home: Scaffold(
-        body: Stack(
-          fit: StackFit.expand,
-          children: [
-            // Vibrant procedural scene so the example works with zero extra assets.
-            const _NeonBackdrop(),
-
-            // Draggable Liquid Glass card
-            Center(
-              child: Transform.translate(
-                offset: _cardOffset,
-                child: GestureDetector(
-                  onPanUpdate: (details) {
-                    setState(() => _cardOffset += details.delta);
-                  },
-                  child: SizedBox(
-                    width: 340,
-                    child: HyperBlurGlass(
-                      sigma: _sigma,
-                      tier: _tier,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'HyperBlur',
-                            style: TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.5,
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            final dpr = MediaQuery.devicePixelRatioOf(context);
+            final grid = HyperBlurMath.coarseGrid(
+              constraints.biggest * dpr,
+              (_sigma * dpr).clamp(1.0, 512.0),
+            );
+            return HyperBlurScope(
+              background: const SizedBox.expand(child: _NeonBackdrop()),
+              sigma: _sigma,
+              tier: _tier,
+              sampleFullImage: _full,
+              overlay: Center(
+                child: Transform.translate(
+                  offset: _cardOffset,
+                  child: GestureDetector(
+                    onPanUpdate: (details) {
+                      setState(() => _cardOffset += details.delta);
+                    },
+                    child: SizedBox(
+                      width: 340,
+                      child: HyperBlurCard(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'HyperBlur',
+                              style: TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.5,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Drag this Liquid Glass card • σ = ${_sigma.toStringAsFixed(0)} px • 4K coarse ${grid.width}×${grid.height}',
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: Colors.white.withValues(alpha: 0.8),
+                            const SizedBox(height: 6),
+                            Text(
+                              'Drag this Liquid Glass card • σ = ${_sigma.toStringAsFixed(0)} logical px • interior grid ${grid.width}×${grid.height}',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Colors.white.withValues(alpha: 0.8),
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 16),
-                          Slider(
-                            value: _sigma,
-                            min: 4,
-                            max: 72,
-                            onChanged: (v) => setState(() => _sigma = v),
-                          ),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              for (final t in HyperBlurTier.values)
-                                ChoiceChip(
-                                  label: Text(t.name),
-                                  selected: _tier == t,
-                                  onSelected: (_) => setState(() => _tier = t),
-                                ),
-                            ],
-                          ),
-                        ],
+                            const SizedBox(height: 16),
+                            Slider(
+                              value: _sigma,
+                              min: 4,
+                              max: 72,
+                              onChanged: (v) => setState(() => _sigma = v),
+                            ),
+                            SwitchListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: const Text('Sample full image'),
+                              value: _full,
+                              onChanged: (v) => setState(() => _full = v),
+                            ),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                for (final t in HyperBlurTier.values)
+                                  ChoiceChip(
+                                    label: Text(t.name),
+                                    selected: _tier == t,
+                                    onSelected: (_) =>
+                                        setState(() => _tier = t),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            );
+          },
         ),
       ),
     );
@@ -113,11 +123,7 @@ class _NeonBackdrop extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF0A0F24),
-            Color(0xFF1A103D),
-            Color(0xFF0D2B45),
-          ],
+          colors: [Color(0xFF0A0F24), Color(0xFF1A103D), Color(0xFF0D2B45)],
         ),
       ),
       child: Stack(
@@ -156,9 +162,7 @@ class _GlowOrb extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: RadialGradient(
-          colors: [color, color.withValues(alpha: 0.0)],
-        ),
+        gradient: RadialGradient(colors: [color, color.withValues(alpha: 0.0)]),
       ),
     );
   }

@@ -202,7 +202,7 @@ kernel void bilinear_upsample(
 {
     uint ow = outTex.get_width(), oh = outTex.get_height();
     if (gid.x >= ow || gid.y >= oh) return;
-    float2 uv = (float2(gid) + 0.5f) / float2(ow, oh);
+    float2 uv = (float2(gid) + 0.5f) / (round(float(ow) / inTex.get_width()) * float2(inTex.get_width(), inTex.get_height()));
     outTex.write(inTex.sample(linSampler, uv), gid);
 }
 
@@ -233,7 +233,7 @@ kernel void cubic_bspline_upsample(
 {
     uint ow = outTex.get_width(), oh = outTex.get_height();
     if (gid.x >= ow || gid.y >= oh) return;
-    float2 uv = (float2(gid) + 0.5f) / float2(ow, oh);
+    float2 uv = (float2(gid) + 0.5f) / (round(float(ow) / inTex.get_width()) * float2(inTex.get_width(), inTex.get_height()));
     outTex.write(sample_cubic_bspline_4tap(inTex, uv, float2(inTex.get_width(), inTex.get_height())), gid);
 }
 

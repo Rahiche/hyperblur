@@ -1,0 +1,42 @@
+device Apple M3 4K RGBA8 sigma 64
+photo 0 tokyo_neon.jpg 1376 768
+photo 1 alpine_golden.jpg 1376 768
+psnr coverage 0 43.6615 max_error 0.246428
+psnr ign_phase 0 43.2728 max_error 0.254271
+psnr bit_reverse 0 43.9658 max_error 0.246479
+psnr grid16 0 42.5794 max_error 0.254271
+psnr dense 0 44.088 max_error 0.251079
+psnr box_chain 0 43.708 max_error 0.250401
+psnr ring4 0 40.1153 max_error 0.255601
+psnr ring8 0 39.3686 max_error 0.27707
+psnr dense_s16 0 47.7322 max_error 0.156281
+psnr box_s16 0 47.7148 max_error 0.153524
+psnr matched 0 43.6096 max_error 0.246428
+psnr guarded 0 50.1431 max_error 0.0156375
+psnr guard_ign 0 49.7997 max_error 0.0178819
+psnr guard_reverse 0 52.0757 max_error 0.0148125
+psnr guard_grid 0 47.4907 max_error 0.0278381
+psnr guard_dense 0 53.771 max_error 0.0126612
+psnr guard_ring4 0 42.4372 max_error 0.0377649
+psnr guard_ring8 0 41.3752 max_error 0.0601661
+psnr mps 0 56.2833 max_error 0.00598055
+psnr coverage 1 48.0201 max_error 0.0756959
+psnr ign_phase 1 48.056 max_error 0.0717743
+psnr bit_reverse 1 48.7276 max_error 0.0769327
+psnr grid16 1 48.1737 max_error 0.0884845
+psnr dense 1 49.5735 max_error 0.0730348
+psnr box_chain 1 47.1523 max_error 0.0913822
+psnr ring4 1 44.4842 max_error 0.0573485
+psnr ring8 1 45.1026 max_error 0.0785006
+psnr dense_s16 1 48.5496 max_error 0.0796175
+psnr box_s16 1 48.4566 max_error 0.0796175
+psnr matched 1 47.9623 max_error 0.0756959
+psnr guarded 1 52.3134 max_error 0.0138492
+psnr guard_ign 1 51.7437 max_error 0.0126491
+psnr guard_reverse 1 53.697 max_error 0.0123276
+psnr guard_grid 1 54.1222 max_error 0.011592
+psnr guard_dense 1 56.2135 max_error 0.00678062
+psnr guard_ring4 1 45.6996 max_error 0.026862
+psnr guard_ring8 1 47.0784 max_error 0.0293779
+psnr mps 1 55.6573 max_error 0.00575095
+BENCH_COMPLETE

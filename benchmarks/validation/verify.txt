@@ -1,0 +1,39 @@
+==================================================================================================
+  FINAL VERIFIED 4K BENCHMARK (Optimal TMU 4-Tap Cubic B-Spline) | Copy = 0.8046 ms
+==================================================================================================
+
+--- sigma = 32 px (4K 3840x2160, Scale 1/16) ---
+Algorithm                               GPU(ms)   vsMPS   vsKaw  vsSmol  vsCopy     PSNR   SSIM
+Apple MPSImageGaussianBlur               1.2378   1.00x   1.32x   0.90x   0.65x    56.39  0.9995
+Dual Kawase (SIGGRAPH 2015)              1.6390   0.76x   1.00x   0.68x   0.49x   (same) (same)
+Smol Gaussian (Aras, Oct 2026)           1.1080   1.12x   1.48x   1.00x   0.73x   (same) (same)
+[OURS] HyperBlur-Exact (100%) Full       0.8599   1.44x   1.91x   1.29x   0.94x    54.74  0.9995
+[OURS] HyperBlur-Exact (100%) ZeroCopy   0.3942   3.14x   4.16x   2.81x   2.04x   (same) (same)
+[OURS] HyperBlur BN-RC8 (12.5%) Full     0.6652   1.86x   2.46x   1.67x   1.21x    40.22  0.9987
+[OURS] HyperBlur BN-RC8 (12.5%) ZeroCopy   0.2370   5.22x   6.92x   4.68x   3.40x   (same) (same)
+[OURS] HyperBlur BN-RC4 (6.25%) Full     0.6151   2.01x   2.66x   1.80x   1.31x    40.74  0.9987
+[OURS] HyperBlur BN-RC4 (6.25%) ZeroCopy   0.1861   6.65x   8.81x   5.95x   4.32x   (same) (same)
+
+--- sigma = 64 px (4K 3840x2160, Scale 1/32) ---
+Algorithm                               GPU(ms)   vsMPS   vsKaw  vsSmol  vsCopy     PSNR   SSIM
+Apple MPSImageGaussianBlur               1.0480   1.00x   1.54x   0.99x   0.77x    56.43  0.9995
+Dual Kawase (SIGGRAPH 2015)              1.6186   0.65x   1.00x   0.64x   0.50x   (same) (same)
+Smol Gaussian (Aras, Oct 2026)           1.0420   1.01x   1.55x   1.00x   0.77x   (same) (same)
+[OURS] HyperBlur-Exact (100%) Full       0.7928   1.32x   2.04x   1.31x   1.01x    45.89  0.9994
+[OURS] HyperBlur-Exact (100%) ZeroCopy   0.3572   2.93x   4.53x   2.92x   2.25x   (same) (same)
+[OURS] HyperBlur BN-RC8 (3.12%) Full     0.5068   2.07x   3.19x   2.06x   1.59x    42.37  0.9992
+[OURS] HyperBlur BN-RC8 (3.12%) ZeroCopy   0.0760  13.80x  21.31x  13.72x  10.59x   (same) (same)
+[OURS] HyperBlur BN-RC4 (1.56%) Full     0.4726   2.22x   3.42x   2.20x   1.70x    40.00  0.9988
+[OURS] HyperBlur BN-RC4 (1.56%) ZeroCopy   0.0400  26.20x  40.47x  26.05x  20.11x   (same) (same)
+
+--- sigma = 96 px (4K 3840x2160, Scale 1/32) ---
+Algorithm                               GPU(ms)   vsMPS   vsKaw  vsSmol  vsCopy     PSNR   SSIM
+Apple MPSImageGaussianBlur               1.0247   1.00x   1.58x   1.02x   0.79x    56.29  0.9995
+Dual Kawase (SIGGRAPH 2015)              1.6142   0.63x   1.00x   0.65x   0.50x   (same) (same)
+Smol Gaussian (Aras, Oct 2026)           1.0423   0.98x   1.55x   1.00x   0.77x   (same) (same)
+[OURS] HyperBlur-Exact (100%) Full       0.7915   1.29x   2.04x   1.32x   1.02x    47.96  0.9994
+[OURS] HyperBlur-Exact (100%) ZeroCopy   0.3595   2.85x   4.49x   2.90x   2.24x   (same) (same)
+[OURS] HyperBlur BN-RC8 (3.12%) Full     0.5093   2.01x   3.17x   2.05x   1.58x    44.00  0.9993
+[OURS] HyperBlur BN-RC8 (3.12%) ZeroCopy   0.0778  13.16x  20.74x  13.39x  10.34x   (same) (same)
+[OURS] HyperBlur BN-RC4 (1.56%) Full     0.4748   2.16x   3.40x   2.20x   1.69x    41.24  0.9990
+[OURS] HyperBlur BN-RC4 (1.56%) ZeroCopy   0.0435  23.53x  37.07x  23.94x  18.48x   (same) (same)

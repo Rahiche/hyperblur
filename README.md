@@ -1,86 +1,68 @@
-![hyperblur — Optical 4K Blur at 120Hz](https://raw.githubusercontent.com/Rahiche/hyperblur/main/doc/assets/hero_showcase.png)
+# HyperBlur
 
-# hyperblur
+Approximate wide-radius blur and frosted glass for Flutter. Capture one background, filter it at a reduced resolution and draw the result behind several panels. For many shapes with the same style, `HyperBlurPanelGroup` clips a single draw to their union.
 
-**Sub-millisecond 4K Gaussian blur and 120Hz Liquid Glass for Flutter.**
+[Usage](doc/USAGE.md) · [Performance results](https://github.com/Rahiche/hyperblur/blob/main/RESULTS.md) · [Measurements](doc/BENCHMARKS.md) · [WebGL preview](https://rahiche.github.io/hyperblur/) · [Changelog](CHANGELOG.md)
 
-**[Try the Live Demo →](https://rahiche.github.io/hyperblur/)**
+## Try HyperBlur
 
-* **Fast:** Breaks the full-frame memory-copy barrier — up to **45× faster** than Apple MPS on iPhone 16 Pro, **150× faster** than separable Gaussian on Pixel 9 Pro, and **0.011 ms** on NVIDIA L4.
-* **Smooth:** Blue-Noise Rotated Centrosymmetric (`BN-RC`) sampling and Sigg & Hadwiger 4-tap Cubic B-Spline reconstruction eliminate banding and blocky artifacts.
-* **120Hz Ready:** Built with Impeller/Skia GPU shaders for silky-smooth frosted cards, modals, and live video backdrops.
-
----
-
-## What Instant Blur Unlocks
-
-### Liquid Glass Cards
-
-![Liquid Glass UI Cards](https://raw.githubusercontent.com/Rahiche/hyperblur/main/doc/assets/demo_glass_ui.jpg)
-
-### Optical Lens & Depth
-
-![Optical Liquid Glass Lens](https://raw.githubusercontent.com/Rahiche/hyperblur/main/doc/assets/demo_optical_lens.jpg)
-
-### Silky 4K Transitions
-
-![Sharp to HyperBlur 4K Reveal](https://raw.githubusercontent.com/Rahiche/hyperblur/main/doc/assets/demo_curtain_reveal.jpg)
-
----
-
-## Faster Than Copying Pixels.
-
-![Cross-platform 4K GPU blur benchmark](https://raw.githubusercontent.com/Rahiche/hyperblur/main/doc/assets/speed_and_fidelity.png)
-
-Hardware-verified across NVIDIA L4, Apple M3, iPhone 16 Pro, iPhone SE 3, Samsung Galaxy S24, and Google Pixel 9 Pro.
-
----
-
-## Quick Start
+The repository version is 0.3.0. To try this code from GitHub, add the following dependency and run `flutter pub get`. Pin a commit for reproducible builds.
 
 ```yaml
 dependencies:
-  hyperblur: ^0.2.0
+  hyperblur:
+    git:
+      url: https://github.com/Rahiche/hyperblur.git
+      ref: main
 ```
 
-### Multi-Card Zero-Copy Liquid Glass (`HyperBlurScope` — Recommended)
-
-Share one tiny (`4–31 KB`) noise-free coarse blur field across any number of glass cards, navbars, or sheets with **zero per-card `BackdropFilter` copies** and **zero widget rebuilds**:
-
 ```dart
+import 'package:flutter/material.dart';
 import 'package:hyperblur/hyperblur.dart';
 
-HyperBlurScope(
-  sigma: 32,
-  tier: HyperBlurTier.balanced,
-  updateEveryFrame: true, // or use HyperBlurScopeController for scroll-driven updates
-  background: MyLiveFeedOrMap(),
-  overlay: GridView.count(
-    crossAxisCount: 2,
-    children: [
-      HyperBlurCard(child: const Text('Card 1')),
-      HyperBlurCard(child: const Text('Card 2')),
-    ],
-  ),
-);
+Widget glass(Widget background) {
+  return HyperBlurScope(
+    sigma: 32, // logical pixels
+    background: SizedBox.expand(child: background),
+    overlay: const Center(
+      child: HyperBlurCard(child: Text('Now playing')),
+    ),
+  );
+}
 ```
 
-### Standalone Drop-In Glass (`HyperBlurGlass` / `HyperBlur`)
+Give the scope bounded space. The scope captures the named background after paint. A later frame displays the new field. For a continuously changing background, enable `updateEveryFrame` or request captures with a controller.
 
-When placed inside a `HyperBlurScope`, `HyperBlurGlass` and `HyperBlur` automatically upgrade to the shared zero-copy coarse lattice. Outside a scope, they render noise-free Liquid Glass automatically:
+## Choose a rendering path
 
-```dart
-HyperBlurGlass(
-  sigma: 28,
-  tier: HyperBlurTier.balanced,
-  child: const Text('Liquid Glass'),
-);
+| Use case | Starting point | Tradeoff |
+|---|---|---|
+| One backdrop | `HyperBlur` or `HyperBlurGlass` | Uses Flutter's backdrop filtering. Wide radii use engine blur by default. |
+| Several glass cards | `HyperBlurScope` with `HyperBlurCard` | Shared capture. Each card still incurs clipping and drawing work. |
+| Many same-style shapes | `HyperBlurPanelGroup` in a scope | A single clipped surface. Lay out text and controls above it. |
+| Full-size source or image processing | `sampleFullImage: true` or `HyperBlurPipeline.processImage` | Enables the complementary sampler on balanced and temporal 32×32 tiles. Costs a full-size input. |
+| Tiny highlights, grids or thin details | `HyperBlurTier.exact` in the scope or pipeline | Dense source coverage. The reconstructed Gaussian is approximate. |
+
+The complementary sampler covers every row and column of a 32×32 tile using sixteen 2×2 footprints. It integrates cubic polynomials exactly on a complete tile. A matched residual filter cancels the repeating phase pattern for a restricted class of periodic inputs. **Sparse sampling can still miss isolated points and alias detailed textures.** The [benchmark guide](https://github.com/Rahiche/hyperblur/blob/main/RESULTS.md) gives the proof, a counterexample, and an error budget.
+
+## What we measured
+
+* On one M3 Flutter profile run with 32 non-overlapping panels, median raster duration was 1.53 ms for a balanced batch, 1.50 ms for a full-capture batch, 1.64 ms for grouped Flutter filters and 9.98 ms for separate balanced cards. Simpler Flutter alternatives won some smaller cases.
+* In a separate native M3 test, reconstructing a 3840×2160 image at σ=64 took 0.966 ms for the guarded complementary method, 1.266 ms for guarded dense and 1.534 ms for Apple MPS. The dense path and MPS scored higher on image quality. Generating only the proposed method's coarse field took 0.150 ms.
+
+These are workload-specific measurements. They do not establish phone frame rates or power savings. See the [method, raw data and limitations](doc/BENCHMARKS.md). The Flutter package uses Dart and runtime shaders. The native labs are separate implementations.
+
+## Develop
+
+Use Dart 3.8 or later and Flutter 3.35 or later for the package. The optional macOS demo has a newer Dart SDK requirement.
+
+```sh
+flutter pub get
+(cd example && flutter pub get)
+(cd apps/flutter_demo && flutter pub get)
+flutter analyze --no-pub
+flutter test --no-pub
+python3 benchmarks/validate.py
 ```
 
----
-
-## Learn More
-
-* **[Usage & API Guide](https://github.com/Rahiche/hyperblur/blob/main/doc/USAGE.md)** — Quality tiers, shader pre-warming, zero-copy coarse backdrops, and mathematical helpers.
-* **[Cross-Platform Benchmarks & Videos](https://github.com/Rahiche/hyperblur/blob/main/doc/BENCHMARKS.md)** — Full 6-GPU hardware results across CUDA, Metal, and OpenGL ES 3.2, plus 4K showcase videos.
-* **[Results](https://github.com/Rahiche/hyperblur/blob/main/RESULTS.md)** — Signal theory, variance conservation, and multi-API GPU architecture.
+The [example](example/lib/main.dart) demonstrates drag, tier and capture controls. [MIT license](LICENSE).

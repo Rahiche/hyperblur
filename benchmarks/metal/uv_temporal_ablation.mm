@@ -244,8 +244,8 @@ int main() {
         id<MTLComputePipelineState> psoCubicOrig = P("cubic_bspline_upsample");
         id<MTLComputePipelineState> psoBilinUp = P("bilinear_upsample");
 
-        id<MTLTexture> tokyoTex = loadImageTex(dev, "../flutter_demo/assets/images/tokyo_neon.jpg");
-        id<MTLTexture> alpineTex = loadImageTex(dev, "../flutter_demo/assets/images/alpine_golden.jpg");
+        id<MTLTexture> tokyoTex = loadImageTex(dev, "../../apps/flutter_demo/assets/images/tokyo_neon.jpg");
+        id<MTLTexture> alpineTex = loadImageTex(dev, "../../apps/flutter_demo/assets/images/alpine_golden.jpg");
 
         const uint32_t W = 3840, H = 2160, S = 32;
         const uint32_t cw = (W + S - 1) / S; // 120

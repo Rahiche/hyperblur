@@ -1,0 +1,60 @@
+==================================================================================================
+  HYPERBLUR ROUND 3 — BN-RC Blue-Noise Sub-Nyquist + SRAM B-Spline + 32x32 Matrix v3
+  GPU: Apple M3 | Apple9 (M3+): YES
+==================================================================================================
+=== MICRO-BENCHMARKS (4K 3840x2160) ===
+  Compute Copy (R+W = 63.3 MB):             0.7279 ms (86.9 GB/s)
+  Apple Blit generateMipmaps (all mips):    0.5097 ms
+  4-Tap Cubic B-Spline Upsample (TMU):      0.3986 ms
+  [OURS] SRAM-Cached Cubic B-Spline (64x):  0.9315 ms  (0.43x faster upsample!)
+
+==================================================================================================
+  BLUR RADIUS: sigma = 3.0 px (4K 3840x2160)
+==================================================================================================
+Algorithm                                 GPU(ms)  vs MPS  vs Kaw.  vs Copy     PSNR    SSIM MaxErr
+----------------------------------------------------------------------------------------------------
+Apple MPSImageGaussianBlur                 3.5323   1.00x    0.34x    0.21x    57.41  0.9996  0.0060
+Dual Kawase (SIGGRAPH 2015)                1.2084   2.92x    1.00x    0.60x    29.16  0.9080  0.2771
+[OURS] HyperBlur-Matrix v3 (32x32 MMA)     1.7884   1.98x    0.68x    0.41x    57.34  0.9996  0.0053
+
+==================================================================================================
+  BLUR RADIUS: sigma = 32.0 px (4K 3840x2160)
+==================================================================================================
+Algorithm                                 GPU(ms)  vs MPS  vs Kaw.  vs Copy     PSNR    SSIM MaxErr
+----------------------------------------------------------------------------------------------------
+Apple MPSImageGaussianBlur                 1.1577   1.00x    1.37x    0.63x    56.39  0.9995  0.0066
+Dual Kawase (SIGGRAPH 2015)                1.5899   0.73x    1.00x    0.46x    41.20  0.9989  0.0926
+Smol Gaussian (Aras, Oct 2026)             1.0385   1.11x    1.53x    0.70x    54.16  0.9994  0.0120
+[OURS] Direct-100% + SRAM-BSpline          1.0787   1.07x    1.47x    0.67x    54.69  0.9995  0.0113
+[OURS] ZeroCopy-100% Exact                 0.3590   3.22x    4.43x    2.03x   (same)  (same) (same)
+[OURS] BN-RC8 12.5% + SRAM-BSpline         0.9445   1.23x    1.68x    0.77x    40.24  0.9987  0.0432
+[OURS] ZeroCopy BN-RC8 (12.5%)             0.2369   4.89x    6.71x    3.07x   (same)  (same) (same)
+[OURS] BN-RC4 6.25% + SRAM-BSpline         0.9037   1.28x    1.76x    0.81x    40.72  0.9987  0.0389
+[OURS] ZeroCopy BN-RC4 (6.25%)             0.1863   6.21x    8.53x    3.91x   (same)  (same) (same)
+[OURS] BN-RC2 3.12% + SRAM-BSpline         0.8143   1.42x    1.95x    0.89x    28.08  0.9941  0.1550
+[OURS] ZeroCopy BN-RC2 (3.12%)             0.1000  11.58x   15.90x    7.28x   (same)  (same) (same)
+
+==================================================================================================
+  BLUR RADIUS: sigma = 64.0 px (4K 3840x2160)
+==================================================================================================
+Algorithm                                 GPU(ms)  vs MPS  vs Kaw.  vs Copy     PSNR    SSIM MaxErr
+----------------------------------------------------------------------------------------------------
+Apple MPSImageGaussianBlur                 1.1021   1.00x    1.47x    0.66x    56.45  0.9995  0.0069
+Dual Kawase (SIGGRAPH 2015)                1.6175   0.68x    1.00x    0.45x    42.15  0.9993  0.0831
+Smol Gaussian (Aras, Oct 2026)             1.0360   1.06x    1.56x    0.70x    45.88  0.9994  0.0534
+[OURS] Direct-100% 32x + SRAM-BSpline      1.0679   1.03x    1.51x    0.68x    45.96  0.9994  0.0535
+[OURS] ZeroCopy-100% (32x)                 0.3524   3.13x    4.59x    2.07x   (same)  (same) (same)
+[OURS] BN-RC8 3.12% + SRAM-BSpline         0.7897   1.40x    2.05x    0.92x    42.51  0.9992  0.0574
+[OURS] ZeroCopy BN-RC8 (3.12%)             0.0796  13.84x   20.31x    9.14x   (same)  (same) (same)
+[OURS] BN-RC4 1.56% + SRAM-BSpline         0.7557   1.46x    2.14x    0.96x    40.10  0.9988  0.0511
+[OURS] ZeroCopy BN-RC4 (1.56%)             0.0419  26.29x   38.59x   17.36x   (same)  (same) (same)
+
+==================================================================================================
+  TEMPORAL SCROLL STABILITY — BN-RC Blue-Noise Centrosymmetric (sigma=32, 1px/frame x 8 frames)
+==================================================================================================
+Method                          Worst PSNR  Worst MaxErrTemporal Flicker(0..255)
+--------------------------------------------------------------------------------
+Direct-100% Exact                 52.94 dB        0.0157               0.431 / 255
+BN-RC8 (12.5% Blue-Noise)         25.82 dB        0.1322               7.425 / 255
+BN-RC4 (6.25% Blue-Noise)         25.52 dB        0.1589              12.696 / 255
+BN-RC2 (3.12% Blue-Noise)         24.50 dB        0.1550              10.632 / 255

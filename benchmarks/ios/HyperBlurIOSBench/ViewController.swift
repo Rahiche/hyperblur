@@ -141,7 +141,7 @@ final class ViewController: UIViewController, MTKViewDelegate {
                 self.benchmarkRunning = false
                 self.lastFrameTimestamp = CACurrentMediaTime()
                 self.mtkView.isPaused = false
-                self.subtitleLabel.text = "\(self.engine.device.name) • Live 120Hz T-BN-RC4 Zero-Copy"
+                self.subtitleLabel.text = "\(self.engine.device.name) • Temporal field • target 120 Hz"
             }
         }
     }
@@ -157,6 +157,7 @@ final class ViewController: UIViewController, MTKViewDelegate {
         guard !benchmarkRunning else { return }
 
         let now = CACurrentMediaTime()
+        let elapsed = lastFrameTimestamp == 0 ? 0 : now - lastFrameTimestamp
         let dt: Float
         if lastFrameTimestamp == 0 {
             dt = 1.0 / 60.0
@@ -174,14 +175,14 @@ final class ViewController: UIViewController, MTKViewDelegate {
         }
 
         fpsCounter += 1
-        fpsAccumTime += Double(dt)
+        fpsAccumTime += elapsed
         if fpsAccumTime >= 0.5 {
             currentFps = Double(fpsCounter) / fpsAccumTime
             fpsCounter = 0
             fpsAccumTime = 0
             let totalMs = engine.lastLiveTotalMs
             subtitleLabel.text = String(
-                format: "%@ • %.0f FPS • Full Frame %.2f ms",
+                format: "%@ • %.0f draws/s • GPU %.2f ms",
                 engine.device.name, currentFps, totalMs
             )
         }

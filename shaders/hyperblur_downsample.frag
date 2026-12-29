@@ -1,110 +1,71 @@
 #include <flutter/runtime_effect.glsl>
 
-// HyperBlur v0.2.0 — Noise-Free Stratified Coarse-Lattice Downsample Pass
-// Collapses each S x S block directly into one coarse cell with exact ceil(H/S)
-// UV mapping and optional gamma-2.0 linear-light decode:
-//   - tier 1 (fast / temporal): deterministic 2x2 stratified (or subtly rotated
-//     when temporalPhase > 0 for T-BN-RC accumulation)
-//   - tier 2 (balanced): deterministic 4x4 (16-tap) Gaussian-weighted block filter
-//     (zero stochastic grain, zero temporal boiling, <0.05 ms on coarse grid)
-//   - tier 3 (exact): deterministic 5x5 (25-tap) Gaussian-weighted block filter
-//     (studio-grade anti-aliasing even on 1px text & nearest-neighbor samplers)
-//
-// Uniform layout:
-//   u_coarseSize : (coarseW, coarseH)
-//   u_srcSize    : (sourceW, sourceH)
-//   u_params     : (scale, tier [1=2x2, 2=4x4, 3=5x5], temporalPhase, linearLight)
-uniform vec2 u_coarseSize;
+// Dense 1x, 2x or 4x block reduction, or a row/column stratified sparse
+// reduction for powers of two up to 32. Read at texel centers on all engines.
 uniform vec2 u_srcSize;
-uniform vec4 u_params;
+uniform vec4 u_params; // block width, number of sparse permutations, decode, edge flags
+uniform float u_guard;
 uniform sampler2D u_srcTex;
-
 out vec4 frag_color;
 
-float ign(vec2 p) {
-  return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
-}
-
-vec4 fetchSrc(vec2 uv, vec2 halfTexel, float linearLight) {
-  vec4 c = texture(u_srcTex, clamp(uv, halfTexel, vec2(1.0) - halfTexel));
-  if (linearLight > 0.5) {
-    float a = max(c.a, 1e-4);
-    vec3 s = clamp(c.rgb / a, 0.0, 1.0);
-    c.rgb = (s * s) * c.a;
+vec4 fetchSource(vec2 p) {
+  vec2 pad = vec2(mod(u_params.w, 2.0), floor(u_params.w / 2.0));
+  vec4 c = texture(u_srcTex, clamp(p + 0.5, vec2(0.5), u_srcSize - pad - 0.5) / u_srcSize);
+  if (u_params.z > 0.5) {
+    vec3 s = clamp(c.rgb / max(c.a, 0.0001), 0.0, 1.0);
+    c.rgb = mix(s / 12.92, pow((s + 0.055) / 1.055, vec3(2.4)),
+                step(vec3(0.04045), s)) * c.a;
   }
   return c;
 }
 
 void main() {
-  vec2 cellCoord = floor(FlutterFragCoord().xy);
-  vec2 safeSrc = max(u_srcSize, vec2(1.0));
-  vec2 invSrc = vec2(1.0) / safeSrc;
-  vec2 halfTexel = 0.5 * invSrc;
-
-  float scale = max(u_params.x, 1.0);
-  float tier = u_params.y;
-  float phase = u_params.z;
-  float linearLight = u_params.w;
-
-  // Exact physical block center inside source image (prevents ceil(H/S) drift)
-  vec2 centerPx = (cellCoord + vec2(0.5)) * scale;
-  vec2 centerUv = centerPx * invSrc;
-
-  // Tier 3 (Exact): Deterministic 5x5 (25-tap) Gaussian-weighted stratified block
-  if (tier >= 2.5) {
-    vec4 acc = vec4(0.0);
-    float wSum = 0.0;
-    float stepPx = scale * 0.24;
-    for (int dy = -2; dy <= 2; dy++) {
-      float fy = float(dy);
-      for (int dx = -2; dx <= 2; dx++) {
-        float fx = float(dx);
-        float w = exp(-0.18 * (fx * fx + fy * fy));
-        vec2 offsetUv = vec2(fx, fy) * stepPx * invSrc;
-        acc += fetchSrc(centerUv + offsetUv, halfTexel, linearLight) * w;
-        wSum += w;
-      }
+  vec2 cell = floor(FlutterFragCoord().xy) - u_guard;
+  float width = u_params.x;
+  vec2 origin = cell * width;
+  vec4 sum = vec4(0.0);
+  // Four-bit digital net for balanced 32x32 tiles. Implement XOR with
+  // per-bit arithmetic for SkSL. Sixteen 2x2 footprints, all 16 phases
+  // within every 4x4 neighborhood of whole tiles. See RESULTS.md.
+  if (width == 32.0 && u_params.y == 2.0) {
+    vec4 bits = vec4(1.0, 2.0, 4.0, 8.0);
+    float phase = mod(cell.x, 4.0) * 4.0 + mod(cell.y, 4.0);
+    vec4 shift = mod(floor(phase / bits), 2.0);
+    for (int k = 0; k < 16; ++k) {
+      vec4 b = mod(floor(float(k) / bits), 2.0);
+      vec4 mask = mod(b.wzyx + dot(b, vec4(1.0)) + shift, 2.0);
+      float x = dot(bits, mask);
+      vec2 p = origin + 2.0 * vec2(x, float(k));
+      sum += fetchSource(p) + fetchSource(p + vec2(1,0))
+           + fetchSource(p + vec2(0,1)) + fetchSource(p + vec2(1,1));
     }
-    frag_color = acc / max(wSum, 1e-5);
+    frag_color = sum / 64.0;
     return;
   }
-
-  // Tier 2 (Balanced): Deterministic 4x4 (16-tap) Gaussian-weighted stratified block
-  // Zero random rotation -> zero artificial grain and zero temporal boiling
-  if (tier >= 1.5) {
-    vec4 acc = vec4(0.0);
-    float wSum = 0.0;
-    float stepPx = scale * 0.28;
-    for (int dy = 0; dy < 4; dy++) {
-      float fy = float(dy) - 1.5;
-      for (int dx = 0; dx < 4; dx++) {
-        float fx = float(dx) - 1.5;
-        float w = exp(-0.22 * (fx * fx + fy * fy));
-        vec2 offsetUv = vec2(fx, fy) * stepPx * invSrc;
-        acc += fetchSrc(centerUv + offsetUv, halfTexel, linearLight) * w;
-        wSum += w;
+  if (u_params.y > 0.5) {
+    // Odd steps are coprime to a power-of-two width. Each permutation
+    // touches every row and column once, even for a fixed, static image.
+    float seed = fract(dot(cell, vec2(0.754877666, 0.569840296)));
+    float start = floor(seed * width);
+    float stride = 1.0 + 2.0 * floor(fract(seed * 17.0 + 0.3) * width * 0.5);
+    for (int i = 0; i < 32; ++i) {
+      float y = float(i);
+      if (y >= width) break;
+      float x = mod(start + y * stride, width);
+      sum += fetchSource(origin + vec2(x, y));
+      if (u_params.y > 1.5) {
+        sum += fetchSource(origin + vec2(mod(x + width * 0.5, width), y));
       }
     }
-    frag_color = acc / max(wSum, 1e-5);
+    frag_color = sum / (width * u_params.y);
     return;
   }
-
-  // Tier 1 (Fast / Temporal): Clean 2x2 stratified quad (optionally phase-rotated
-  // only when temporal EMA accumulation is active)
-  float r = scale * 0.30;
-  float theta = phase > 0.0001
-      ? 1.57079632679 * fract(ign(cellCoord) + phase)
-      : 0.78539816339;
-  float cs = cos(theta);
-  float sn = sin(theta);
-  vec2 u = vec2(cs, sn) * r * invSrc;
-  vec2 v = vec2(-sn, cs) * r * invSrc;
-
-  vec4 acc = 0.25 * (
-    fetchSrc(centerUv + u, halfTexel, linearLight) +
-    fetchSrc(centerUv - u, halfTexel, linearLight) +
-    fetchSrc(centerUv + v, halfTexel, linearLight) +
-    fetchSrc(centerUv - v, halfTexel, linearLight)
-  );
-  frag_color = acc;
+  for (int j = 0; j < 4; ++j) {
+    if (float(j) >= width) break;
+    for (int i = 0; i < 4; ++i) {
+      if (float(i) >= width) break;
+      sum += fetchSource(origin + vec2(float(i), float(j)));
+    }
+  }
+  frag_color = sum / (width * width);
 }

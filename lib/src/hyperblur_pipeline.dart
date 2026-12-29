@@ -13,9 +13,13 @@ class HyperBlurCoarseField {
     required this.sourceSize,
     required this.sigma,
     required this.linearLight,
+    this.guard = 0,
   });
 
-  /// Tiny GPU-resident coarse blurred texture (`ceil(W/S) × ceil(H/S)`).
+  /// Extra coarse cells per side in [image]. The grid describes the interior.
+  final int guard;
+
+  /// Filtered texture with dimensions (grid.width + 2*guard, grid.height + 2*guard).
   final ui.Image image;
 
   /// Exact coarse grid dimensions and physical UV scale.
@@ -27,8 +31,7 @@ class HyperBlurCoarseField {
   /// Effective Gaussian standard deviation in physical pixels.
   final double sigma;
 
-  /// Whether [image] stores gamma-2.0 linear-light RGB values that should be
-  /// decoded via `sqrt()` during Cubic B-Spline reconstruction.
+  /// Whether the stored RGB channels need sRGB encoding during reconstruction.
   final bool linearLight;
 
   /// Releases the underlying GPU texture handle.
@@ -37,25 +40,22 @@ class HyperBlurCoarseField {
   }
 }
 
-/// Reusable, zero-allocation GPU coarse-lattice blur pipeline.
-///
-/// Caches all [ui.FragmentShader] instances across frames and manages optional
-/// temporal history (`T-BN-RC`) for shimmer-free scrolling and animated scenes.
+/// Caches shader handles and optional history. Each pass creates an image.
+/// Use one pipeline per source and call [resetHistory] on scene cuts.
 class HyperBlurPipeline {
-  ui.FragmentShader? _downsampleShader;
+  final _reducers = <ui.FragmentShader>[];
   ui.FragmentShader? _residualShaderH;
   ui.FragmentShader? _residualShaderV;
   ui.FragmentShader? _temporalShader;
   ui.Image? _historyImage;
   int _historyW = 0;
   int _historyH = 0;
-  int _frameIndex = 0;
+  (ui.Size, int, double, bool, int, int)? _historyKey;
   bool _disposed = false;
 
   /// Ensures shader handles are initialized from [HyperBlurShaders].
   bool ensureShadersReady() {
     if (_disposed) return false;
-    _downsampleShader ??= HyperBlurShaders.downsampleProgram?.fragmentShader();
     _residualShaderH ??= HyperBlurShaders.residualProgram?.fragmentShader();
     _residualShaderV ??= HyperBlurShaders.residualProgram?.fragmentShader();
     _temporalShader ??= HyperBlurShaders.temporalProgram?.fragmentShader();
@@ -66,120 +66,183 @@ class HyperBlurPipeline {
   void resetHistory() {
     _historyImage?.dispose();
     _historyImage = null;
+    _historyKey = null;
     _historyW = 0;
     _historyH = 0;
   }
 
-  /// Runs the complete on-GPU coarse-lattice pipeline directly on [sourceImage]:
-  ///   1. Direct `BN-RC` coarse downsample (`sourceImage -> ceil(W/S) × ceil(H/S)`)
-  ///   2. Variance-conserving separable H+V residual Gaussian on the tiny coarse grid
-  ///   3. Optional 3×3 variance-clamped temporal EMA (`T-BN-RC`)
-  ///
-  /// The caller owns the returned [HyperBlurCoarseField] and must call
-  /// [HyperBlurCoarseField.dispose] once it is replaced or no longer needed.
+  /// Reduces an existing image, filters it, then optionally blends history.
+  /// Dispose the returned field when finished. The caller owns the input.
+  /// [preserveEdges] includes two extra clamped cells per side at scale 32.
+  /// Add [HyperBlurCoarseField.guard] to each coarse sampling coordinate.
   HyperBlurCoarseField? processImage(
     ui.Image sourceImage, {
     required double sigma,
     HyperBlurTier tier = HyperBlurTier.balanced,
     bool linearLight = true,
+    bool preserveEdges = false,
     ui.Offset shiftPixels = ui.Offset.zero,
     double temporalAlpha = 0.22,
     double temporalClampGamma = 1.25,
   }) {
-    if (_disposed || !ensureShadersReady() || _downsampleShader == null) {
-      return null;
-    }
-
-    final srcSize = ui.Size(
+    final size = ui.Size(
       sourceImage.width.toDouble(),
       sourceImage.height.toDouble(),
     );
-    final safeSigma = sigma.clamp(0.5, 512.0);
-    final grid = HyperBlurMath.coarseGrid(srcSize, safeSigma);
-
-    final tierValue = switch (tier) {
-      HyperBlurTier.fast => 1.0,
-      HyperBlurTier.temporal => 1.0,
-      HyperBlurTier.balanced => 2.0,
-      HyperBlurTier.exact => 3.0,
-    };
-    final phase = tier == HyperBlurTier.temporal
-        ? HyperBlurMath.temporalPhase(_frameIndex++)
-        : 0.0;
-
-    // Pass 1: Direct coarse BN-RC downsample on GPU
-    final ds = _downsampleShader!;
-    ds.setFloat(0, grid.width.toDouble());
-    ds.setFloat(1, grid.height.toDouble());
-    ds.setFloat(2, srcSize.width);
-    ds.setFloat(3, srcSize.height);
-    ds.setFloat(4, grid.scale.toDouble());
-    ds.setFloat(5, tierValue);
-    ds.setFloat(6, phase);
-    ds.setFloat(7, linearLight ? 1.0 : 0.0);
-    ds.setImageSampler(0, sourceImage);
-
-    final rawCoarse = _renderShaderSync(ds, grid.width, grid.height);
-    final filtered = _runResidualAndTemporal(
-      rawCoarse,
-      grid: grid,
-      sigma: safeSigma,
+    final target = sigma.clamp(0.5, 512.0);
+    final grid = HyperBlurMath.coarseGrid(size, target);
+    return _process(
+      sourceImage,
+      size,
+      grid,
+      target,
+      captureScale: 1,
+      guard: preserveEdges && grid.scale == 32 ? 2 : 0,
+      linearLight: linearLight,
+      permutations: switch (tier) {
+        HyperBlurTier.fast => 1,
+        HyperBlurTier.exact => 0,
+        _ => 2,
+      },
       useTemporal: tier == HyperBlurTier.temporal,
       shiftPixels: shiftPixels,
       temporalAlpha: temporalAlpha,
       temporalClampGamma: temporalClampGamma,
     );
-    rawCoarse.dispose();
-
-    return HyperBlurCoarseField(
-      image: filtered,
-      grid: grid,
-      sourceSize: srcSize,
-      sigma: safeSigma,
-      linearLight: linearLight,
-    );
   }
 
-  /// Applies the variance-conserving separable residual Gaussian (and optional
-  /// temporal EMA) to an already-decimated coarse texture captured directly
-  /// from a `RenderRepaintBoundary.toImageSync(pixelRatio: dpr / scale)`.
-  ///
-  /// Note: `rawCoarse` is NOT disposed by this method; the caller retains
-  /// ownership of `rawCoarse`.
+  /// Filters a scope capture. By default it is already at the final grid size.
+  /// Pass a smaller [captureScale] for oversampled or full-coverage captures.
+  /// The caller retains ownership of [rawCoarse].
   HyperBlurCoarseField? processCoarseCapture(
     ui.Image rawCoarse, {
     required ui.Size physicalSourceSize,
     required double sigma,
     required HyperBlurCoarseGrid grid,
+    int? captureScale,
     bool useTemporal = false,
     ui.Offset shiftPixels = ui.Offset.zero,
-    double temporalAlpha = 0.24,
+    double temporalAlpha = 0.22,
     double temporalClampGamma = 1.25,
+  }) => _process(
+    rawCoarse,
+    physicalSourceSize,
+    grid,
+    sigma.clamp(0.5, 512.0),
+    captureScale: captureScale ?? grid.scale,
+    linearLight: false,
+    permutations: 0,
+    useTemporal: useTemporal,
+    shiftPixels: shiftPixels,
+    temporalAlpha: temporalAlpha,
+    temporalClampGamma: temporalClampGamma,
+  );
+
+  HyperBlurCoarseField? _process(
+    ui.Image input,
+    ui.Size size,
+    HyperBlurCoarseGrid grid,
+    double sigma, {
+    required int captureScale,
+    int guard = 0,
+    required bool linearLight,
+    required int permutations,
+    required bool useTemporal,
+    required ui.Offset shiftPixels,
+    required double temporalAlpha,
+    required double temporalClampGamma,
   }) {
-    if (_disposed || !ensureShadersReady()) return null;
+    if (!ensureShadersReady()) return null;
+    if (captureScale < 1 ||
+        grid.scale % captureScale != 0 ||
+        (grid.scale & (grid.scale - 1)) != 0 ||
+        input.width != (size.width / captureScale).ceil() ||
+        input.height != (size.height / captureScale).ceil()) {
+      throw ArgumentError(
+        'Capture dimensions must match the physical size and power-of-two scale',
+      );
+    }
+    final key = (size, grid.scale, sigma, linearLight, captureScale, guard);
+    if (!useTemporal || _historyKey != key) resetHistory();
+    if (useTemporal) _historyKey = key;
 
-    final filtered = _runResidualAndTemporal(
-      rawCoarse,
-      grid: grid,
-      sigma: sigma.clamp(0.5, 512.0),
-      useTemporal: useTemporal,
-      shiftPixels: shiftPixels,
-      temporalAlpha: temporalAlpha,
-      temporalClampGamma: temporalClampGamma,
-    );
-
-    return HyperBlurCoarseField(
-      image: filtered,
-      grid: grid,
-      sourceSize: physicalSourceSize,
-      sigma: sigma,
-      linearLight: false, // RepaintBoundary capture is already sRGB premultiplied
-    );
+    var remaining = grid.scale ~/ captureScale;
+    // Raster captures can leave the final fractional texel transparent.
+    // Extend the last fully covered texel instead of blurring in that padding.
+    final clipX =
+        captureScale > 1 &&
+        input.width > 1 &&
+        size.width / captureScale < input.width;
+    final clipY =
+        captureScale > 1 &&
+        input.height > 1 &&
+        size.height / captureScale < input.height;
+    var pass = 0;
+    var current = input;
+    try {
+      while (remaining > 1 || (pass == 0 && (linearLight || clipX || clipY))) {
+        final program = HyperBlurShaders.downsampleProgram;
+        if (program == null) return null;
+        if (_reducers.length <= pass) _reducers.add(program.fragmentShader());
+        final shader = _reducers[pass];
+        final sparse = remaining > 4 && remaining <= 32 && permutations > 0;
+        final step = sparse ? remaining : remaining.clamp(1, 4);
+        final pad = pass == 0 ? guard * (remaining ~/ step) : 0;
+        shader
+          ..setFloat(0, current.width.toDouble())
+          ..setFloat(1, current.height.toDouble())
+          ..setFloat(2, step.toDouble())
+          ..setFloat(3, sparse ? permutations.toDouble() : 0)
+          ..setFloat(4, pass == 0 && linearLight ? 1 : 0)
+          ..setFloat(
+            5,
+            pass == 0 ? (clipX ? 1.0 : 0.0) + (clipY ? 2.0 : 0.0) : 0.0,
+          )
+          ..setFloat(6, pad.toDouble())
+          ..setImageSampler(0, current);
+        final next = _renderShaderSync(
+          shader,
+          (current.width + step - 1) ~/ step + 2 * pad,
+          (current.height + step - 1) ~/ step + 2 * pad,
+        );
+        if (!identical(current, input)) current.dispose();
+        current = next;
+        remaining ~/= step;
+        pass++;
+      }
+      if (current.width != grid.width + 2 * guard ||
+          current.height != grid.height + 2 * guard) {
+        throw ArgumentError(
+          'Filtered image size does not match the supplied grid',
+        );
+      }
+      final filtered = _runResidualAndTemporal(
+        current,
+        grid: grid,
+        matchPhases: permutations == 2 && grid.scale == 32,
+        sigma: sigma,
+        useTemporal: useTemporal,
+        shiftPixels: shiftPixels,
+        temporalAlpha: temporalAlpha,
+        temporalClampGamma: temporalClampGamma,
+      );
+      return HyperBlurCoarseField(
+        image: filtered,
+        guard: guard,
+        grid: grid,
+        sourceSize: size,
+        sigma: sigma,
+        linearLight: linearLight,
+      );
+    } finally {
+      if (!identical(current, input)) current.dispose();
+    }
   }
 
   ui.Image _runResidualAndTemporal(
     ui.Image inputCoarse, {
     required HyperBlurCoarseGrid grid,
+    required bool matchPhases,
     required double sigma,
     required bool useTemporal,
     required ui.Offset shiftPixels,
@@ -192,28 +255,33 @@ class HyperBlurPipeline {
 
     ui.Image current;
     if (sigmaRes > 0.08) {
-      // Pass 2a: Horizontal 1D bilinear residual
-      final sh = _residualShaderH!;
-      sh.setFloat(0, cw.toDouble());
-      sh.setFloat(1, ch.toDouble());
-      sh.setFloat(2, sigmaRes);
-      sh.setFloat(3, 1.0);
-      sh.setFloat(4, 0.0);
-      sh.setFloat(5, 0.0);
-      sh.setImageSampler(0, inputCoarse);
-      final horiz = _renderShaderSync(sh, cw, ch);
+      final weights = HyperBlurMath.residualWeights(
+        sigmaRes,
+        matchPhases: matchPhases,
+      );
+      ui.Image filter(
+        ui.FragmentShader shader,
+        ui.Image source,
+        bool horizontal,
+      ) {
+        shader
+          ..setFloat(0, cw.toDouble())
+          ..setFloat(1, ch.toDouble())
+          ..setFloat(2, horizontal ? 1 : 0)
+          ..setFloat(3, horizontal ? 0 : 1);
+        for (int i = 0; i < 12; i++) {
+          shader.setFloat(i + 4, i < weights.length ? weights[i] : 0);
+        }
+        shader.setImageSampler(0, source);
+        return _renderShaderSync(shader, cw, ch);
+      }
 
-      // Pass 2b: Vertical 1D bilinear residual
-      final sv = _residualShaderV!;
-      sv.setFloat(0, cw.toDouble());
-      sv.setFloat(1, ch.toDouble());
-      sv.setFloat(2, sigmaRes);
-      sv.setFloat(3, 0.0);
-      sv.setFloat(4, 1.0);
-      sv.setFloat(5, 0.0);
-      sv.setImageSampler(0, horiz);
-      current = _renderShaderSync(sv, cw, ch);
-      horiz.dispose();
+      final horiz = filter(_residualShaderH!, inputCoarse, true);
+      try {
+        current = filter(_residualShaderV!, horiz, false);
+      } finally {
+        horiz.dispose();
+      }
     } else {
       // Clone handle cheaply when sigmaRes is negligible
       current = inputCoarse.clone();
@@ -264,11 +332,13 @@ class HyperBlurPipeline {
     if (_disposed) return;
     _disposed = true;
     resetHistory();
-    _downsampleShader?.dispose();
+    for (final reducer in _reducers) {
+      reducer.dispose();
+    }
+    _reducers.clear();
     _residualShaderH?.dispose();
     _residualShaderV?.dispose();
     _temporalShader?.dispose();
-    _downsampleShader = null;
     _residualShaderH = null;
     _residualShaderV = null;
     _temporalShader = null;

@@ -1,0 +1,193 @@
+phase,algorithm,mean_red,min_red,max_red
+0,FP32 reference,7.96875,7.96469,7.98159
+0,Repo box chain + residual Full,8.00000,8.00000,8.00000
+0,Apple MPSImageGaussianBlur,8.00000,8.00000,8.00000
+0,HyperBlur-Exact (100%) Full,8.00000,8.00000,8.00000
+0,HyperBlur BN-RC8 (3.12%) Full,0.00000,0.00000,0.00000
+0,HyperBlur BN-RC4 (1.56%) Full,0.00000,0.00000,0.00000
+1,FP32 reference,7.96875,7.96469,7.98159
+1,Repo box chain + residual Full,8.00000,8.00000,8.00000
+1,Apple MPSImageGaussianBlur,8.00000,8.00000,8.00000
+1,HyperBlur-Exact (100%) Full,8.00000,8.00000,8.00000
+1,HyperBlur BN-RC8 (3.12%) Full,0.00000,0.00000,0.00000
+1,HyperBlur BN-RC4 (1.56%) Full,0.00000,0.00000,0.00000
+2,FP32 reference,7.96875,7.96469,7.98159
+2,Repo box chain + residual Full,8.00000,8.00000,8.00000
+2,Apple MPSImageGaussianBlur,8.00000,8.00000,8.00000
+2,HyperBlur-Exact (100%) Full,8.00000,8.00000,8.00000
+2,HyperBlur BN-RC8 (3.12%) Full,2.17080,1.00000,3.00000
+2,HyperBlur BN-RC4 (1.56%) Full,0.93843,0.00000,2.00000
+3,FP32 reference,7.96875,7.96469,7.98159
+3,Repo box chain + residual Full,8.00000,8.00000,8.00000
+3,Apple MPSImageGaussianBlur,8.00000,8.00000,8.00000
+3,HyperBlur-Exact (100%) Full,8.00000,8.00000,8.00000
+3,HyperBlur BN-RC8 (3.12%) Full,3.98390,3.00000,4.00000
+3,HyperBlur BN-RC4 (1.56%) Full,6.51578,5.00000,7.00000
+4,FP32 reference,7.96875,7.96469,7.98159
+4,Repo box chain + residual Full,8.00000,8.00000,8.00000
+4,Apple MPSImageGaussianBlur,8.00000,8.00000,8.00000
+4,HyperBlur-Exact (100%) Full,8.00000,8.00000,8.00000
+4,HyperBlur BN-RC8 (3.12%) Full,5.00094,5.00000,6.00000
+4,HyperBlur BN-RC4 (1.56%) Full,5.99403,5.00000,7.00000
+5,FP32 reference,7.96875,7.96469,7.98159
+5,Repo box chain + residual Full,8.00000,8.00000,8.00000
+5,Apple MPSImageGaussianBlur,8.00000,8.00000,8.00000
+5,HyperBlur-Exact (100%) Full,8.00000,8.00000,8.00000
+5,HyperBlur BN-RC8 (3.12%) Full,13.05974,12.00000,14.00000
+5,HyperBlur BN-RC4 (1.56%) Full,5.01747,5.00000,6.00000
+6,FP32 reference,7.96875,7.96469,7.98159
+6,Repo box chain + residual Full,8.00000,8.00000,8.00000
+6,Apple MPSImageGaussianBlur,8.00000,8.00000,8.00000
+6,HyperBlur-Exact (100%) Full,8.00000,8.00000,8.00000
+6,HyperBlur BN-RC8 (3.12%) Full,5.99751,5.00000,6.00000
+6,HyperBlur BN-RC4 (1.56%) Full,17.87970,17.00000,19.00000
+7,FP32 reference,7.96875,7.96469,7.98159
+7,Repo box chain + residual Full,8.00000,8.00000,8.00000
+7,Apple MPSImageGaussianBlur,8.00000,8.00000,8.00000
+7,HyperBlur-Exact (100%) Full,8.00000,8.00000,8.00000
+7,HyperBlur BN-RC8 (3.12%) Full,4.95241,4.00000,5.00000
+7,HyperBlur BN-RC4 (1.56%) Full,24.76694,23.00000,27.00000
+8,FP32 reference,7.96875,7.96469,7.98159
+8,Repo box chain + residual Full,8.00000,8.00000,8.00000
+8,Apple MPSImageGaussianBlur,8.00000,8.00000,8.00000
+8,HyperBlur-Exact (100%) Full,8.00000,8.00000,8.00000
+8,HyperBlur BN-RC8 (3.12%) Full,4.08408,4.00000,5.00000
+8,HyperBlur BN-RC4 (1.56%) Full,10.78368,10.00000,12.00000
+9,FP32 reference,7.96875,7.96469,7.98159
+9,Repo box chain + residual Full,8.00000,8.00000,8.00000
+9,Apple MPSImageGaussianBlur,8.00000,8.00000,8.00000
+9,HyperBlur-Exact (100%) Full,8.00000,8.00000,8.00000
+9,HyperBlur BN-RC8 (3.12%) Full,4.01590,3.00000,5.00000
+9,HyperBlur BN-RC4 (1.56%) Full,9.07836,8.00000,10.00000
+10,FP32 reference,7.96875,7.96469,7.98159
+10,Repo box chain + residual Full,8.00000,8.00000,8.00000
+10,Apple MPSImageGaussianBlur,8.00000,8.00000,8.00000
+10,HyperBlur-Exact (100%) Full,8.00000,8.00000,8.00000
+10,HyperBlur BN-RC8 (3.12%) Full,20.27940,19.00000,21.00000
+10,HyperBlur BN-RC4 (1.56%) Full,8.29015,8.00000,10.00000
+11,FP32 reference,7.96875,7.96469,7.98159
+11,Repo box chain + residual Full,8.00000,8.00000,8.00000
+11,Apple MPSImageGaussianBlur,8.00000,8.00000,8.00000
+11,HyperBlur-Exact (100%) Full,8.00000,8.00000,8.00000
+11,HyperBlur BN-RC8 (3.12%) Full,18.40006,17.00000,20.00000
+11,HyperBlur BN-RC4 (1.56%) Full,7.92318,7.00000,9.00000
+12,FP32 reference,7.96875,7.96469,7.98159
+12,Repo box chain + residual Full,8.00000,8.00000,8.00000
+12,Apple MPSImageGaussianBlur,8.00000,8.00000,8.00000
+12,HyperBlur-Exact (100%) Full,8.00000,8.00000,8.00000
+12,HyperBlur BN-RC8 (3.12%) Full,11.10002,10.00000,12.00000
+12,HyperBlur BN-RC4 (1.56%) Full,7.61210,7.00000,9.00000
+13,FP32 reference,7.96875,7.96469,7.98159
+13,Repo box chain + residual Full,8.00000,8.00000,8.00000
+13,Apple MPSImageGaussianBlur,8.00000,8.00000,8.00000
+13,HyperBlur-Exact (100%) Full,8.00000,8.00000,8.00000
+13,HyperBlur BN-RC8 (3.12%) Full,11.62725,10.00000,13.00000
+13,HyperBlur BN-RC4 (1.56%) Full,7.51351,6.00000,9.00000
+14,FP32 reference,7.96875,7.96469,7.98159
+14,Repo box chain + residual Full,8.00000,8.00000,8.00000
+14,Apple MPSImageGaussianBlur,8.00000,8.00000,8.00000
+14,HyperBlur-Exact (100%) Full,8.00000,8.00000,8.00000
+14,HyperBlur BN-RC8 (3.12%) Full,11.82786,11.00000,13.00000
+14,HyperBlur BN-RC4 (1.56%) Full,6.94373,6.00000,9.00000
+15,FP32 reference,7.96875,7.96469,7.98159
+15,Repo box chain + residual Full,8.00000,8.00000,8.00000
+15,Apple MPSImageGaussianBlur,8.00000,8.00000,8.00000
+15,HyperBlur-Exact (100%) Full,8.00000,8.00000,8.00000
+15,HyperBlur BN-RC8 (3.12%) Full,11.18216,11.00000,12.00000
+15,HyperBlur BN-RC4 (1.56%) Full,8.20114,7.00000,9.00000
+16,FP32 reference,7.96875,7.96469,7.98159
+16,Repo box chain + residual Full,8.00000,8.00000,8.00000
+16,Apple MPSImageGaussianBlur,8.00000,8.00000,8.00000
+16,HyperBlur-Exact (100%) Full,8.00000,8.00000,8.00000
+16,HyperBlur BN-RC8 (3.12%) Full,11.17976,11.00000,12.00000
+16,HyperBlur BN-RC4 (1.56%) Full,8.19943,7.00000,9.00000
+17,FP32 reference,7.96875,7.96469,7.98159
+17,Repo box chain + residual Full,8.00000,8.00000,8.00000
+17,Apple MPSImageGaussianBlur,8.00000,8.00000,8.00000
+17,HyperBlur-Exact (100%) Full,8.00000,8.00000,8.00000
+17,HyperBlur BN-RC8 (3.12%) Full,11.82908,11.00000,13.00000
+17,HyperBlur BN-RC4 (1.56%) Full,6.94335,6.00000,9.00000
+18,FP32 reference,7.96875,7.96469,7.98159
+18,Repo box chain + residual Full,8.00000,8.00000,8.00000
+18,Apple MPSImageGaussianBlur,8.00000,8.00000,8.00000
+18,HyperBlur-Exact (100%) Full,8.00000,8.00000,8.00000
+18,HyperBlur BN-RC8 (3.12%) Full,11.62867,10.00000,13.00000
+18,HyperBlur BN-RC4 (1.56%) Full,7.51374,6.00000,9.00000
+19,FP32 reference,7.96875,7.96469,7.98159
+19,Repo box chain + residual Full,8.00000,8.00000,8.00000
+19,Apple MPSImageGaussianBlur,8.00000,8.00000,8.00000
+19,HyperBlur-Exact (100%) Full,8.00000,8.00000,8.00000
+19,HyperBlur BN-RC8 (3.12%) Full,11.10001,10.00000,12.00000
+19,HyperBlur BN-RC4 (1.56%) Full,7.61263,7.00000,9.00000
+20,FP32 reference,7.96875,7.96469,7.98159
+20,Repo box chain + residual Full,8.00000,8.00000,8.00000
+20,Apple MPSImageGaussianBlur,8.00000,8.00000,8.00000
+20,HyperBlur-Exact (100%) Full,8.00000,8.00000,8.00000
+20,HyperBlur BN-RC8 (3.12%) Full,18.39783,17.00000,20.00000
+20,HyperBlur BN-RC4 (1.56%) Full,7.92400,7.00000,9.00000
+21,FP32 reference,7.96875,7.96469,7.98159
+21,Repo box chain + residual Full,8.00000,8.00000,8.00000
+21,Apple MPSImageGaussianBlur,8.00000,8.00000,8.00000
+21,HyperBlur-Exact (100%) Full,8.00000,8.00000,8.00000
+21,HyperBlur BN-RC8 (3.12%) Full,20.28481,19.00000,21.00000
+21,HyperBlur BN-RC4 (1.56%) Full,8.29015,8.00000,10.00000
+22,FP32 reference,7.96875,7.96469,7.98159
+22,Repo box chain + residual Full,8.00000,8.00000,8.00000
+22,Apple MPSImageGaussianBlur,8.00000,8.00000,8.00000
+22,HyperBlur-Exact (100%) Full,8.00000,8.00000,8.00000
+22,HyperBlur BN-RC8 (3.12%) Full,4.01551,3.00000,5.00000
+22,HyperBlur BN-RC4 (1.56%) Full,9.07764,8.00000,10.00000
+23,FP32 reference,7.96875,7.96469,7.98159
+23,Repo box chain + residual Full,8.00000,8.00000,8.00000
+23,Apple MPSImageGaussianBlur,8.00000,8.00000,8.00000
+23,HyperBlur-Exact (100%) Full,8.00000,8.00000,8.00000
+23,HyperBlur BN-RC8 (3.12%) Full,4.08500,4.00000,5.00000
+23,HyperBlur BN-RC4 (1.56%) Full,10.78256,10.00000,12.00000
+24,FP32 reference,7.96875,7.96469,7.98159
+24,Repo box chain + residual Full,8.00000,8.00000,8.00000
+24,Apple MPSImageGaussianBlur,8.00000,8.00000,8.00000
+24,HyperBlur-Exact (100%) Full,8.00000,8.00000,8.00000
+24,HyperBlur BN-RC8 (3.12%) Full,4.95164,4.00000,5.00000
+24,HyperBlur BN-RC4 (1.56%) Full,24.76200,23.00000,27.00000
+25,FP32 reference,7.96875,7.96469,7.98159
+25,Repo box chain + residual Full,8.00000,8.00000,8.00000
+25,Apple MPSImageGaussianBlur,8.00000,8.00000,8.00000
+25,HyperBlur-Exact (100%) Full,8.00000,8.00000,8.00000
+25,HyperBlur BN-RC8 (3.12%) Full,5.99751,5.00000,6.00000
+25,HyperBlur BN-RC4 (1.56%) Full,17.88179,17.00000,19.00000
+26,FP32 reference,7.96875,7.96469,7.98159
+26,Repo box chain + residual Full,8.00000,8.00000,8.00000
+26,Apple MPSImageGaussianBlur,8.00000,8.00000,8.00000
+26,HyperBlur-Exact (100%) Full,8.00000,8.00000,8.00000
+26,HyperBlur BN-RC8 (3.12%) Full,13.05937,12.00000,14.00000
+26,HyperBlur BN-RC4 (1.56%) Full,5.01710,5.00000,6.00000
+27,FP32 reference,7.96875,7.96469,7.98159
+27,Repo box chain + residual Full,8.00000,8.00000,8.00000
+27,Apple MPSImageGaussianBlur,8.00000,8.00000,8.00000
+27,HyperBlur-Exact (100%) Full,8.00000,8.00000,8.00000
+27,HyperBlur BN-RC8 (3.12%) Full,5.00094,5.00000,6.00000
+27,HyperBlur BN-RC4 (1.56%) Full,5.99419,5.00000,7.00000
+28,FP32 reference,7.96875,7.96469,7.98159
+28,Repo box chain + residual Full,8.00000,8.00000,8.00000
+28,Apple MPSImageGaussianBlur,8.00000,8.00000,8.00000
+28,HyperBlur-Exact (100%) Full,8.00000,8.00000,8.00000
+28,HyperBlur BN-RC8 (3.12%) Full,3.98465,3.00000,4.00000
+28,HyperBlur BN-RC4 (1.56%) Full,6.51608,5.00000,7.00000
+29,FP32 reference,7.96875,7.96469,7.98159
+29,Repo box chain + residual Full,8.00000,8.00000,8.00000
+29,Apple MPSImageGaussianBlur,8.00000,8.00000,8.00000
+29,HyperBlur-Exact (100%) Full,8.00000,8.00000,8.00000
+29,HyperBlur BN-RC8 (3.12%) Full,2.17191,1.00000,3.00000
+29,HyperBlur BN-RC4 (1.56%) Full,0.93843,0.00000,2.00000
+30,FP32 reference,7.96875,7.96469,7.98159
+30,Repo box chain + residual Full,8.00000,8.00000,8.00000
+30,Apple MPSImageGaussianBlur,8.00000,8.00000,8.00000
+30,HyperBlur-Exact (100%) Full,8.00000,8.00000,8.00000
+30,HyperBlur BN-RC8 (3.12%) Full,0.00000,0.00000,0.00000
+30,HyperBlur BN-RC4 (1.56%) Full,0.00000,0.00000,0.00000
+31,FP32 reference,7.96875,7.96469,7.98159
+31,Repo box chain + residual Full,8.00000,8.00000,8.00000
+31,Apple MPSImageGaussianBlur,8.00000,8.00000,8.00000
+31,HyperBlur-Exact (100%) Full,8.00000,8.00000,8.00000
+31,HyperBlur BN-RC8 (3.12%) Full,0.00000,0.00000,0.00000
+31,HyperBlur BN-RC4 (1.56%) Full,0.00000,0.00000,0.00000

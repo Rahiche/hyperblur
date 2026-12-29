@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%238de4ff'/%3E%3C/svg%3E">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>HyperBlur — Live Video Liquid Glass Bubbles</title>
@@ -227,11 +228,11 @@
     </div>
 
     <div class="pill">
-      <span class="stat"><strong id="fps-val">60</strong> FPS</span>
+      <span class="stat"><strong id="fps-val">—</strong> callbacks/s</span>
       <span class="sep"></span>
-      <span class="stat cyan"><strong id="frame-ms">0.0</strong> ms</span>
+      <span class="stat cyan"><span id="timer-kind"></span> <strong id="frame-ms">—</strong> ms</span>
       <span class="sep hide-sm"></span>
-      <span class="stat hide-sm">3 Blur Lattices: <strong>56 KB</strong></span>
+      <span class="stat hide-sm">6 textures <strong id="lattice-size">—</strong></span>
       <span class="sep hide-sm"></span>
       <span class="stat hide-sm"><strong id="bubble-count">17</strong> Orbs</span>
     </div>
@@ -651,6 +652,9 @@
       { scale: 32, sigmaRes: 1.65, a: makeFBO(60, 34),   b: makeFBO(60, 34)   }, // sigma ~ 64px
     ];
 
+    const bytes = levels.reduce((total,l) => total + 2*l.a.w*l.a.h*(useHalfFloat ? 8 : 4), 0);
+    document.getElementById('lattice-size').textContent = (bytes/1024).toFixed(1) + ' KiB';
+    document.getElementById('timer-kind').textContent = timerExt ? 'GPU draw' : 'CPU submit';
     // Uniform locations
     const uDown = {
       src: gl.getUniformLocation(progDown, 'uSrc'),
@@ -844,7 +848,7 @@
     let fpsFrames = 0;
     let fpsAccum = 0;
     let gpuQueryPending = null;
-    let smoothedGpuMs = 0.22;
+    let smoothedGpuMs = null;
 
     function stepPhysics(dt, tSec) {
       const hero = orbs[0];
@@ -933,7 +937,8 @@
     }
 
     function render(now) {
-      const dt = Math.min(0.033, Math.max(0.001, (now - lastNow) / 1000));
+      const elapsed = Math.max(0, (now - lastNow) / 1000);
+      const dt = Math.min(0.033, elapsed);
       lastNow = now;
       const tSec = now * 0.001;
 
@@ -955,10 +960,11 @@
           const disjoint = gl.getParameter(timerExt.GPU_DISJOINT_EXT);
           if (avail && !disjoint) {
             const ns = gl.getQueryParameter(gpuQueryPending, gl.QUERY_RESULT);
-            smoothedGpuMs = smoothedGpuMs * 0.85 + (ns / 1e6) * 0.15;
+            smoothedGpuMs = smoothedGpuMs === null ? ns / 1e6 : smoothedGpuMs * 0.85 + (ns / 1e6) * 0.15;
             gl.deleteQuery(gpuQueryPending);
             gpuQueryPending = null;
           } else if (disjoint) {
+            smoothedGpuMs = null;
             gl.deleteQuery(gpuQueryPending);
             gpuQueryPending = null;
           }
@@ -1055,10 +1061,10 @@
 
       const cpuMs = performance.now() - cpuStart;
       fpsFrames++;
-      fpsAccum += dt;
+      fpsAccum += elapsed;
       if (fpsAccum >= 0.35) {
         fpsEl.textContent = String(Math.round(fpsFrames / fpsAccum));
-        msEl.textContent = (timerExt ? smoothedGpuMs : cpuMs).toFixed(2);
+        msEl.textContent = (timerExt ? smoothedGpuMs : cpuMs)?.toFixed(2) ?? '—';
         fpsFrames = 0;
         fpsAccum = 0;
       }

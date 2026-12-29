@@ -237,8 +237,8 @@ int main() {
         NSMutableArray<id<MTLTexture>>* mip = [NSMutableArray arrayWithCapacity:6];
         NSMutableArray<id<MTLTexture>>* mipT = [NSMutableArray arrayWithCapacity:6];
         for (int i = 0; i < 6; ++i) {
-            [mip addObject:(i == 0) ? src : makeTex(dev, W >> i, H >> i)];
-            [mipT addObject:makeTex(dev, W >> i, H >> i)];
+            [mip addObject:(i == 0) ? src : makeTex(dev, ((W + (1u<<i)-1)>>i), ((H + (1u<<i)-1)>>i))];
+            [mipT addObject:makeTex(dev, ((W + (1u<<i)-1)>>i), ((H + (1u<<i)-1)>>i))];
         }
 
         // Generate test scene
@@ -271,7 +271,7 @@ int main() {
         };
 
         auto runHyper = [&](float sigma, int kLevel, uint32_t mode) {
-            int S = 1 << kLevel; uint32_t cw = W >> kLevel, ch = H >> kLevel;
+            int S = 1 << kLevel; uint32_t cw = ((W + (1u<<kLevel)-1)>>kLevel), ch = ((H + (1u<<kLevel)-1)>>kLevel);
             double vr = (double(sigma)*sigma - double(S*S-1)/12.0 - double(S*S)/3.0) / double(S*S);
             float rs = vr > 0.01 ? (float)std::sqrt(vr) : 0.0f;
             int rp = 0; auto taps = makeBilinearGaussian(rs, rp);
@@ -304,7 +304,7 @@ int main() {
         NSColor* pink = [NSColor colorWithRed:0.96 green:0.45 blue:0.71 alpha:1.0];
         NSColor* white = [NSColor whiteColor];
 
-        // Sheet 1: Wide Blur Visual Proof (sigma = 64 on 4K -> visually matched sigma = 48 on 1080p for 1/32 scale!)
+        // Sheet 1: Wide blur at 1080p, sigma 64.
         auto mps64 = runMPS(64.0f);
         auto kaw64 = runKawase(5, 2.1f);
         auto hbExact64 = runHyper(64.0f, 5, 0);
@@ -312,15 +312,15 @@ int main() {
         auto hbBN4_64 = runHyper(64.0f, 5, 5);
 
         saveGridPNG([artDir stringByAppendingPathComponent:@"visual_sigma64_comparison.png"],
-            @"HyperBlur Visual Comparison — Wide Blur (σ = 64 px, Apple M3 Metal 4)",
-            @"Left-to-right: Original sharp scene, Apple MPS Ground Truth, Dual Kawase, and our 3 HyperBlur tiers (up to 33.5x faster than MPS, 53.1x faster than Kawase!)",
+            @"HyperBlur Visual Comparison — Wide Blur (σ = 64 px, 1920×1080)",
+            @"1920×1080. Visual comparison of different kernels. Timings are measured separately.",
             {
                 {imgSharp, W, H, 0,0,0,0, @"1. Original Sharp Scene", @"Gradients + Bokeh + 1px UI Lines + 2px Checkerboard", white},
-                {mps64, W, H, 0,0,0,0, @"2. Apple MPSImageGaussianBlur (Ground Truth)", @"4K: 1.271 ms  |  1.00x baseline  |  56.43 dB PSNR", red},
-                {kaw64, W, H, 0,0,0,0, @"3. Dual Kawase (SIGGRAPH 2015)", @"4K: 2.014 ms  |  0.63x vs MPS  |  42.15 dB PSNR", orange},
-                {hbExact64, W, H, 0,0,0,0, @"4. [OURS] HyperBlur-Exact (ZeroCopy, 100%)", @"4K: 0.393 ms  |  3.24x vs MPS  |  45.89 dB / 0.9994 SSIM", blue},
-                {hbBN8_64, W, H, 0,0,0,0, @"5. [OURS] HyperBlur BN-RC8 (ZeroCopy, 3.12%)", @"4K: 0.077 ms  |  16.5x vs MPS (26.1x vs Kawase!)  |  42.37 dB", emerald},
-                {hbBN4_64, W, H, 0,0,0,0, @"6. [OURS] HyperBlur BN-RC4 (ZeroCopy, 1.56%)", @"4K: 0.038 ms  |  33.5x vs MPS (53.1x vs Kawase!)  |  40.00 dB", cyan},
+                {mps64, W, H, 0,0,0,0, @"2. Apple MPSImageGaussianBlur (comparison)", @"1920×1080", red},
+                {kaw64, W, H, 0,0,0,0, @"3. Dual Kawase (SIGGRAPH 2015)", @"1920×1080", orange},
+                {hbExact64, W, H, 0,0,0,0, @"4. Dense", @"1920×1080", blue},
+                {hbBN8_64, W, H, 0,0,0,0, @"5. HyperBlur BN-RC8", @"1920×1080", emerald},
+                {hbBN4_64, W, H, 0,0,0,0, @"6. HyperBlur BN-RC4", @"1920×1080", cyan},
             }, 3, 2, 560, 315);
 
         // Sheet 2: sigma = 32 px + 12x Amplified Absolute Error Heatmaps!
@@ -331,17 +331,17 @@ int main() {
         auto hbBN4_32 = runHyper(32.0f, 4, 4);
 
         saveGridPNG([artDir stringByAppendingPathComponent:@"visual_sigma32_error_heatmaps.png"],
-            @"HyperBlur Accuracy Proof — σ = 32 px Outputs & 12× Amplified Error Heatmaps (vs Apple MPS)",
-            @"Top row: Rendered blur outputs. Bottom row: 12× amplified pixel error vs MPS Ground Truth (pure black = 0 error!).",
+            @"HyperBlur 1920×1080 — σ = 32 px Outputs & 12× Amplified Error Heatmaps (vs Apple MPS)",
+            @"Top row: Rendered blur outputs. Bottom row: 12× amplified pixel error vs MPS comparison (pure black = 0 error!).",
             {
-                {kaw32, W, H, 0,0,0,0, @"Dual Kawase (1.806 ms)", @"41.20 dB PSNR  |  0.9989 SSIM", orange},
-                {hbExact32, W, H, 0,0,0,0, @"[OURS] HyperBlur-Exact (0.423 ms, 3.2x)", @"54.74 dB PSNR  |  0.9995 SSIM", blue},
-                {hbBN8_32, W, H, 0,0,0,0, @"[OURS] HyperBlur BN-RC8 (0.242 ms, 5.6x)", @"40.22 dB PSNR  |  0.9987 SSIM", emerald},
-                {hbBN4_32, W, H, 0,0,0,0, @"[OURS] HyperBlur BN-RC4 (0.193 ms, 7.0x)", @"40.74 dB PSNR  |  0.9987 SSIM", cyan},
-                {makeDiffHeatmap(kaw32, mps32, W, H), W, H, 0,0,0,0, @"12× Diff: Dual Kawase vs MPS", @"Noticeable glow/halo error around bokeh & edges", orange},
-                {makeDiffHeatmap(hbExact32, mps32, W, H), W, H, 0,0,0,0, @"12× Diff: HyperBlur-Exact vs MPS", @"Virtually pure black! (Max error 0.011)", blue},
-                {makeDiffHeatmap(hbBN8_32, mps32, W, H), W, H, 0,0,0,0, @"12× Diff: HyperBlur BN-RC8 vs MPS", @"Ultra-low smooth error even at 12.5% pixel reads!", emerald},
-                {makeDiffHeatmap(hbBN4_32, mps32, W, H), W, H, 0,0,0,0, @"12× Diff: HyperBlur BN-RC4 vs MPS", @"Clean even at 6.25% pixel reads (7x vs MPS)!", cyan},
+                {kaw32, W, H, 0,0,0,0, @"Dual Kawase", @"1920×1080", orange},
+                {hbExact32, W, H, 0,0,0,0, @"Dense", @"1920×1080", blue},
+                {hbBN8_32, W, H, 0,0,0,0, @"HyperBlur BN-RC8", @"1920×1080", emerald},
+                {hbBN4_32, W, H, 0,0,0,0, @"HyperBlur BN-RC4", @"1920×1080", cyan},
+                {makeDiffHeatmap(kaw32, mps32, W, H), W, H, 0,0,0,0, @"12× Diff: Dual Kawase vs MPS", @"1920×1080", orange},
+                {makeDiffHeatmap(hbExact32, mps32, W, H), W, H, 0,0,0,0, @"12× Diff: Dense vs MPS", @"1920×1080", blue},
+                {makeDiffHeatmap(hbBN8_32, mps32, W, H), W, H, 0,0,0,0, @"12× Diff: HyperBlur BN-RC8 vs MPS", @"1920×1080", emerald},
+                {makeDiffHeatmap(hbBN4_32, mps32, W, H), W, H, 0,0,0,0, @"12× Diff: HyperBlur BN-RC4 vs MPS", @"1920×1080", cyan},
             }, 4, 2, 420, 236);
 
         // Sheet 3: Small Radius sigma = 3 px 4x Zoomed Crop (Banded simdgroup_half8x8 MMA vs MPS vs Dual Kawase!)
@@ -363,12 +363,12 @@ int main() {
         int cx = 180, cy = 540, cw = 360, ch = 240;
         saveGridPNG([artDir stringByAppendingPathComponent:@"visual_sigma3_matrix_zoom.png"],
             @"Small Radius Zoom (σ = 3 px, 4× Crop) — Banded simdgroup_half8x8 Matrix Blur vs MPS & Kawase",
-            @"At σ=3 where downsampling fails, our single-pass Apple Silicon matrix engine (Y = G·X·Gᵀ) matches MPS at 57.34 dB while running 2.6× faster!",
+            @"1920×1080. Visual comparison of different kernels. Timings are measured separately.",
             {
                 {imgSharp, W, H, cx, cy, cw, ch, @"Original Sharp (4× Zoom)", @"1px UI borders & 2px text strokes", white},
-                {mps3, W, H, cx, cy, cw, ch, @"Apple MPS (4K: 3.30–4.74 ms)", @"57.41 dB PSNR  |  Exact Reference", red},
-                {kaw3, W, H, cx, cy, cw, ch, @"Dual Kawase (4K: 1.19–1.65 ms)", @"29.16 dB PSNR  |  Severe blocky artifacts!", orange},
-                {mat3, W, H, cx, cy, cw, ch, @"[OURS] HyperBlur-Matrix simd8x8 (1.76 ms)", @"57.34 dB PSNR  |  0.9996 SSIM  |  2.6× vs MPS!", pink},
+                {mps3, W, H, cx, cy, cw, ch, @"Apple MPS", @"1920×1080", red},
+                {kaw3, W, H, cx, cy, cw, ch, @"Dual Kawase", @"1920×1080", orange},
+                {mat3, W, H, cx, cy, cw, ch, @"HyperBlur-Matrix simd8x8", @"1920×1080", pink},
             }, 4, 1, 420, 280);
     }
     return 0;

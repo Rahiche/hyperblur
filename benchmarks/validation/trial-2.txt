@@ -1,0 +1,17 @@
+Control: 120x68 physical UV, full-image metrics, blit ms = 0.77975
+==================================================================================================
+  REVIEW CONTROL 4K BENCHMARK (Optimal TMU 4-Tap Cubic B-Spline) | Copy = 0.7920 ms
+==================================================================================================
+
+--- sigma = 64 px (4K 3840x2160, Scale 1/32) ---
+Algorithm                               GPU(ms)   vsMPS   vsKaw   vsBox  vsCopy     PSNR   SSIM
+Repo box chain + residual Full           1.0610   1.19x   1.65x   1.00x   0.75x    54.90  0.9995
+Repo box chain + residual Prepass        0.6383   1.99x   2.74x   1.66x   1.24x       --     --
+Apple MPSImageGaussianBlur               1.2672   1.00x   1.38x   0.84x   0.62x    56.83  0.9995
+Repo Kawase Full                         1.7475   0.73x   1.00x   0.61x   0.45x       --     --
+HyperBlur-Exact (100%) Full              0.7960   1.59x   2.20x   1.33x   0.99x    55.31  0.9995
+HyperBlur-Exact (100%) Prepass           0.3729   3.40x   4.69x   2.85x   2.12x       --     --
+HyperBlur BN-RC8 (3.12%) Full            0.5119   2.48x   3.41x   2.07x   1.55x    46.27  0.9993
+HyperBlur BN-RC8 (3.12%) Prepass         0.0798  15.87x  21.89x  13.29x   9.92x       --     --
+HyperBlur BN-RC4 (1.56%) Full            0.4770   2.66x   3.66x   2.22x   1.66x    41.78  0.9990
+HyperBlur BN-RC4 (1.56%) Prepass         0.0416  30.44x  41.98x  25.49x  19.03x       --     --

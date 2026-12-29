@@ -21,7 +21,7 @@ struct BlurParams {
 constant sampler linSampler(coord::normalized, address::clamp_to_edge, filter::linear);
 constant sampler linPixSampler(coord::pixel, address::clamp_to_edge, filter::linear);
 
-// Interleaved Gradient Noise (Jorge Jimenez, SIGGRAPH 2014) — high-quality blue-noise spectrum in 3 ALUs!
+// Interleaved Gradient Noise (Jorge Jimenez, SIGGRAPH 2014)
 inline float ign(float2 p) {
     return fract(52.9829189f * fract(0.06711056f * p.x + 0.00583715f * p.y));
 }
@@ -36,6 +36,21 @@ kernel void generate_test_image(
 {
     if (gid.x >= p.width || gid.y >= p.height) return;
 
+    if (p.sparseMode > 0) {
+        uint coordinate = p.sparseMode == 1 ? gid.x : (p.sparseMode == 2 ? gid.y : gid.x + gid.y);
+        half v = ((coordinate & 31) == p.frameIdx) ? 1.0h : 0.0h;
+        if (p.sparseMode >= 4) {
+            // Period-32 pattern aliases to a coarse 4-cycle. The period-128
+            // counterexample follows the varying footprint phase itself.
+            uint i=(gid.y >> 1) & 15u;
+            uint j=((gid.x+p.frameIdx) >> 1) & 15u;
+            uint phase=j ^ (reverse_bits(i)>>28) ^ ((popcount(i)&1u)?15u:0u);
+            uint cell=((gid.x>>5)&3u)*4u+((gid.y>>5)&3u);
+            v=(p.sparseMode==4 ? phase < 4u : phase == cell) ? 1.0h : 0.0h;
+        }
+        outTex.write(half4(v,v,v,1),gid);
+        return;
+    }
     float2 px = float2(gid) + float2(p.scrollX, p.scrollY);
     float2 uv = px / float2(p.width, p.height);
 
@@ -70,7 +85,7 @@ kernel void generate_test_image(
 }
 
 // ============================================================================
-// 1. Speed-of-Light Compute Copy & Reference Gaussian
+// 1. Compute Copy & Reference Gaussian
 // ============================================================================
 kernel void compute_copy(
     texture2d<half, access::read> inTex [[texture(0)]],
@@ -197,18 +212,14 @@ kernel void box_down_2x(
     outTex.write(inTex.sample(linPixSampler, (float2(gid) + 0.5f) * 2.0f), gid);
 }
 
-// Standard 4-tap Cubic B-Spline (Smol Gaussian baseline)
-kernel void cubic_bspline_upsample(
-    texture2d<half, access::sample> inTex [[texture(0)]],
-    texture2d<half, access::write> outTex [[texture(1)]],
-    uint2 gid [[thread_position_in_grid]])
-{
-    uint ow = outTex.get_width(), oh = outTex.get_height();
-    if (gid.x >= ow || gid.y >= oh) return;
-    float2 uv = (float2(gid) + 0.5f) / float2(ow, oh);
+// Cubic B-spline reconstruction, four bilinear instructions.
+inline void reconstruct(texture2d<half, access::sample> inTex,
+                        texture2d<half, access::write> outTex,
+                        uint2 gid, float scale, float guard) {
+    if (gid.x >= outTex.get_width() || gid.y >= outTex.get_height()) return;
     float2 texSize = float2(inTex.get_width(), inTex.get_height());
     float2 invTexSize = 1.0f / texSize;
-    float2 texPos = uv * texSize - 0.5f;
+    float2 texPos = (float2(gid)+0.5f)/scale + guard - 0.5f;
     float2 i = floor(texPos);
     float2 f = texPos - i;
     float2 f2 = f * f, f3 = f2 * f;
@@ -226,12 +237,27 @@ kernel void cubic_bspline_upsample(
     outTex.write(mix(mix(s11, s01, half(g0.x)), mix(s10, s00, half(g0.x)), half(g0.y)), gid);
 }
 
+kernel void cubic_bspline_upsample(
+    texture2d<half, access::sample> inTex [[texture(0)]],
+    texture2d<half, access::write> outTex [[texture(1)]],
+    uint2 gid [[thread_position_in_grid]]) {
+    // Benchmark widths are divisible by the physical scale.
+    reconstruct(inTex,outTex,gid,round(float(outTex.get_width()) / inTex.get_width()),0);
+}
+
+kernel void cubic_guarded32(
+    texture2d<half, access::sample> inTex [[texture(0)]],
+    texture2d<half, access::write> outTex [[texture(1)]],
+    uint2 gid [[thread_position_in_grid]]) {
+    reconstruct(inTex,outTex,gid,32,2);
+}
+
 // ============================================================================
-// Method D: SRAM-Cached Zero-TMU Analytic Cubic B-Spline Upsampler!
+// Experimental SRAM-cached analytic cubic B-spline upsampler
 //   For scale S = 8, 16, 32: A 16x16 output tile (256 threads) only needs a tiny
 //   5x5 (S=8) or 4x4 (S=16,32) coarse patch!
-//   Cuts TMU fetches by 40x-64x (from 1024 bilinear fetches/tile -> 16-25 reads!),
-//   evaluating the exact 2D Cubic B-Spline in pure FP16 FMA from 200-byte SRAM!
+//   Stages a 6x6 patch in shared memory,
+//   evaluating the exact 2D Cubic B-Spline in pure FP16 FMA from shared memory.
 // ============================================================================
 kernel void cubic_bspline_upsample_sram(
     texture2d<half, access::read> inTex [[texture(0)]],
@@ -488,7 +514,7 @@ kernel void hyperblur_direct_down_32x_simd(
     uint2 coarseId = tgId;
     if (coarseId.x >= p.coarseW || coarseId.y >= p.coarseH) return;
     uint sx = lane & 3, sy = lane >> 2;
-    float2 base = float2(coarseId) * 32.0f + float2(sx * 8, sy * 4);
+    float2 base = (float2(coarseId) + min(0.0f,p.kawaseOffset)) * 32.0f + float2(sx * 8, sy * 4);
     half4 sum = inTex.sample(linPixSampler, base + float2(1.0f, 1.0f))
               + inTex.sample(linPixSampler, base + float2(3.0f, 1.0f))
               + inTex.sample(linPixSampler, base + float2(5.0f, 1.0f))
@@ -508,9 +534,10 @@ kernel void hyperblur_direct_down_32x_bnrc(
     uint2 gid [[thread_position_in_grid]])
 {
     if (gid.x >= p.coarseW || gid.y >= p.coarseH) return;
-    float2 c = float2(gid) * 32.0f + 16.0f;
-    float bn1 = ign(float2(gid));
-    float bn2 = ign(float2(gid) + float2(17.0f, 31.0f));
+    float2 cell = float2(gid) + min(0.0f,p.kawaseOffset);
+    float2 c = cell * 32.0f + 16.0f;
+    float bn1 = ign(cell);
+    float bn2 = ign(cell + float2(17.0f, 31.0f));
     float angle1 = bn1 * 1.5707963f;
 
     if (p.sparseMode == 4) {
@@ -538,7 +565,7 @@ kernel void hyperblur_direct_down_32x_bnrc(
     }
 }
 
-// Single-Pass L2-Resident Fused 2D Residual Gaussian on Coarse Grid
+// Single-Pass Fused 2D Residual Gaussian on Coarse Grid
 kernel void coarse_fused_residual_gaussian(
     texture2d<half, access::sample> inTex [[texture(0)]],
     texture2d<half, access::write> outTex [[texture(1)]],
@@ -580,4 +607,24 @@ kernel void coarse_fused_residual_gaussian(
                  mix(smem[cy - i0][tid.x], smem[cy - i0 - 1][tid.x], frac)) * wt;
     }
     outTex.write(vsum, gid);
+}
+
+// Same 16-footprint sampler and controls as coverage.cuh. One thread per tile.
+kernel void coverage32(texture2d<half, access::sample> src [[texture(0)]],
+                       texture2d<half, access::write> dst [[texture(1)]],
+                       constant BlurParams& p [[buffer(0)]],
+                       uint2 gid [[thread_position_in_grid]]) {
+    // Two extra cells outside each edge are reduced from clamped source
+    // pixels, independent of the first/last interior tile averages.
+    int2 cell = int2(gid) + int(min(0.0f,p.kawaseOffset));
+    uint phase = ((uint(cell.x) & 3u) << 2) | (uint(cell.y) & 3u);
+    if (p.sparseMode == 1) phase = uint(ign(float2(cell))*16);
+    half4 sum = 0;
+    for (uint i=0; i<16; ++i) {
+        uint r = reverse_bits(i) >> 28;
+        uint j = r ^ phase ^ ((p.sparseMode != 2 && (popcount(i) & 1u)) ? 15u : 0u);
+        float2 off = p.sparseMode == 3 ? float2(i & 3u, i >> 2)*8 + 4 : float2(j,i)*2 + 1;
+        sum += src.sample(linPixSampler, float2(cell*32) + off);
+    }
+    dst.write(sum * (1.0h/16),gid);
 }

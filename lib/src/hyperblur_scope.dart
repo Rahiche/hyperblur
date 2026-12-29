@@ -23,7 +23,7 @@ class HyperBlurScopeController extends ChangeNotifier {
   /// Requests a coarse-field refresh on the next frame.
   ///
   /// Pass [scrollDelta] when scrolling a feed or panning a map so temporal
-  /// reprojection aligns history without lag.
+  /// reprojection can align history. Positive values sample farther right or down.
   void markNeedsCapture([ui.Offset scrollDelta = ui.Offset.zero]) {
     _pendingShift += scrollDelta;
     notifyListeners();
@@ -34,17 +34,16 @@ class _HyperBlurScopeHandle {
   const _HyperBlurScopeHandle({
     required this.fieldNotifier,
     required this.scopeKey,
+    required this.fallbackSigma,
   });
 
   final ValueNotifier<HyperBlurCoarseField?> fieldNotifier;
   final GlobalKey scopeKey;
+  final ValueNotifier<double?> fallbackSigma;
 }
 
 class _HyperBlurInherited extends InheritedWidget {
-  const _HyperBlurInherited({
-    required this.handle,
-    required super.child,
-  });
+  const _HyperBlurInherited({required this.handle, required super.child});
 
   final _HyperBlurScopeHandle handle;
 
@@ -54,13 +53,8 @@ class _HyperBlurInherited extends InheritedWidget {
   }
 }
 
-/// Zero-copy shared coarse-lattice blur scope.
-///
-/// Renders [background] ONCE into a tiny L1/L2-resident coarse GPU texture
-/// (e.g. `120×68` = `31 KB` at 4K) and shares it with any number (`1..50+`) of
-/// descendant [HyperBlurCard] widgets via a zero-rebuild [ValueNotifier] —
-/// completely eliminating per-card [BackdropFilter] save-layer copies and
-/// widget tree rebuild overhead.
+/// Captures a named background after paint and shares its blurred field.
+/// Child cards share the scope's sigma and tier and repaint on field changes.
 class HyperBlurScope extends StatefulWidget {
   /// Creates a shared coarse-lattice blur scope separating [background] from
   /// translucent [overlay] cards.
@@ -72,8 +66,14 @@ class HyperBlurScope extends StatefulWidget {
     this.tier = HyperBlurTier.balanced,
     this.updateEveryFrame = false,
     this.captureStride = 1,
+    this.sampleFullImage = false,
     this.controller,
   });
+
+  /// Capture the background at the device resolution and run the image
+  /// pipeline's sampler. Costs a full-size capture. At scale 32, balanced
+  /// and temporal sample sixteen 2×2 footprints in each source tile.
+  final bool sampleFullImage;
 
   /// Live background layer (feed, photo, video, map, or 3D scene) to blur.
   final Widget background;
@@ -93,8 +93,7 @@ class HyperBlurScope extends StatefulWidget {
   final bool updateEveryFrame;
 
   /// Frame stride between background coarse captures when [updateEveryFrame]
-  /// is `true` (`1` = every vsync, `2` = every 2nd vsync for half CPU cost
-  /// on heavily blurred backgrounds).
+  /// is `true` (`1` = every vsync, `2` = every 2nd vsync).
   final int captureStride;
 
   /// Optional controller to trigger refreshes on demand (e.g. scroll listeners).
@@ -108,9 +107,7 @@ class HyperBlurScope extends StatefulWidget {
 
   /// Returns `true` when an ancestor [HyperBlurScope] is present in [context].
   static bool hasScope(BuildContext context) {
-    return context
-            .getInheritedWidgetOfExactType<_HyperBlurInherited>() !=
-        null;
+    return context.getInheritedWidgetOfExactType<_HyperBlurInherited>() != null;
   }
 
   @override
@@ -123,20 +120,45 @@ class _HyperBlurScopeState extends State<HyperBlurScope>
   final HyperBlurPipeline _pipeline = HyperBlurPipeline();
   final ValueNotifier<HyperBlurCoarseField?> _fieldNotifier =
       ValueNotifier<HyperBlurCoarseField?>(null);
+  final _fallbackSigma = ValueNotifier<double?>(null);
   late final _HyperBlurScopeHandle _handle = _HyperBlurScopeHandle(
     fieldNotifier: _fieldNotifier,
     scopeKey: _boundaryKey,
+    fallbackSigma: _fallbackSigma,
   );
 
   bool _captureScheduled = false;
-  Ticker? _ticker;
+  late final Ticker _ticker = createTicker((_) {
+    final stride = widget.captureStride < 1 ? 1 : widget.captureStride;
+    if (++_tickCount % stride == 0) _scheduleCapture();
+  });
+  ui.Offset _scrollShift = ui.Offset.zero;
+  double _dpr = 1;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0;
+    if (_dpr != dpr) {
+      _dpr = dpr;
+      _pipeline.resetHistory();
+      _scheduleCapture();
+    }
+  }
+
   int _tickCount = 0;
 
   @override
   void initState() {
     super.initState();
     HyperBlurShaders.warmUp().then((_) {
-      if (mounted) _scheduleCapture();
+      if (!mounted) return;
+      if (!_pipeline.ensureShadersReady() ||
+          HyperBlurShaders.downsampleProgram == null ||
+          HyperBlurShaders.reconstructProgram == null) {
+        _fallbackSigma.value = widget.sigma;
+      } else {
+        _scheduleCapture();
+      }
     });
     widget.controller?.addListener(_onControllerNotify);
     _syncTicker();
@@ -153,7 +175,19 @@ class _HyperBlurScopeState extends State<HyperBlurScope>
     if (oldWidget.updateEveryFrame != widget.updateEveryFrame) {
       _syncTicker();
     }
-    if (oldWidget.sigma != widget.sigma || oldWidget.tier != widget.tier) {
+    if (oldWidget.sampleFullImage != widget.sampleFullImage ||
+        oldWidget.background != widget.background ||
+        oldWidget.sigma != widget.sigma ||
+        oldWidget.controller != widget.controller ||
+        oldWidget.tier != widget.tier ||
+        oldWidget.updateEveryFrame != widget.updateEveryFrame) {
+      if (oldWidget.sampleFullImage != widget.sampleFullImage ||
+          oldWidget.background != widget.background ||
+          oldWidget.controller != widget.controller ||
+          oldWidget.updateEveryFrame != widget.updateEveryFrame) {
+        _scrollShift = ui.Offset.zero;
+        _pipeline.resetHistory();
+      }
       _scheduleCapture();
     }
   }
@@ -163,23 +197,18 @@ class _HyperBlurScopeState extends State<HyperBlurScope>
   }
 
   void _syncTicker() {
-    if (widget.updateEveryFrame && _ticker == null) {
-      _ticker = createTicker((_) {
-        _tickCount++;
-        final stride = widget.captureStride < 1 ? 1 : widget.captureStride;
-        if (_tickCount % stride == 0) {
-          _scheduleCapture();
-        }
-      })..start();
-    } else if (!widget.updateEveryFrame && _ticker != null) {
-      _ticker!.dispose();
-      _ticker = null;
+    _tickCount = 0;
+    if (widget.updateEveryFrame && !_ticker.isActive) {
+      _ticker.start();
+    } else if (!widget.updateEveryFrame && _ticker.isActive) {
+      _ticker.stop();
     }
   }
 
   void _scheduleCapture() {
     if (_captureScheduled || !mounted) return;
     _captureScheduled = true;
+    WidgetsBinding.instance.ensureVisualUpdate();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _captureScheduled = false;
       _captureCoarseField();
@@ -200,7 +229,7 @@ class _HyperBlurScopeState extends State<HyperBlurScope>
     final logicalSize = renderObj.size;
     if (logicalSize.isEmpty) return;
 
-    final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0;
+    final dpr = _dpr;
     final physicalSize = Size(
       logicalSize.width * dpr,
       logicalSize.height * dpr,
@@ -208,29 +237,45 @@ class _HyperBlurScopeState extends State<HyperBlurScope>
     final physicalSigma = (widget.sigma * dpr).clamp(1.0, 512.0);
     final grid = HyperBlurMath.coarseGrid(physicalSize, physicalSigma);
 
-    // Capture directly at coarse scale (dpr / S) — NEVER allocates full-res copy!
-    final captureRatio = (dpr / grid.scale).clamp(0.01, dpr);
-    ui.Image? rawCoarse;
-    try {
-      rawCoarse = renderObj.toImageSync(pixelRatio: captureRatio);
-    } catch (_) {
+    final captureScale = widget.sampleFullImage
+        ? 1
+        : HyperBlurMath.captureScale(widget.tier, grid.scale);
+    if (_fallbackSigma.value != null) {
+      _fallbackSigma.value = widget.sigma;
       return;
     }
-
-    final shiftLogical = widget.controller?.consumeShift() ?? ui.Offset.zero;
-    final nextField = _pipeline.processCoarseCapture(
-      rawCoarse,
-      physicalSourceSize: physicalSize,
-      sigma: physicalSigma,
-      grid: grid,
-      useTemporal: widget.tier == HyperBlurTier.temporal,
-      shiftPixels: ui.Offset(shiftLogical.dx * dpr, shiftLogical.dy * dpr),
-    );
-    rawCoarse.dispose();
-
+    if (!_pipeline.ensureShadersReady() ||
+        HyperBlurShaders.downsampleProgram == null) {
+      return;
+    }
+    final raw = renderObj.toImageSync(pixelRatio: dpr / captureScale);
+    final shift = widget.controller?.consumeShift() ?? _scrollShift;
+    _scrollShift = ui.Offset.zero;
+    HyperBlurCoarseField? nextField;
+    try {
+      nextField = widget.sampleFullImage
+          ? _pipeline.processImage(
+              raw,
+              sigma: physicalSigma,
+              tier: widget.tier,
+              preserveEdges: true,
+              linearLight: false,
+              shiftPixels: shift * dpr,
+            )
+          : _pipeline.processCoarseCapture(
+              raw,
+              physicalSourceSize: physicalSize,
+              sigma: physicalSigma,
+              grid: grid,
+              captureScale: captureScale,
+              useTemporal: widget.tier == HyperBlurTier.temporal,
+              shiftPixels: shift * dpr,
+            );
+    } finally {
+      raw.dispose();
+    }
     if (nextField == null) return;
     final prev = _fieldNotifier.value;
-    // Direct ValueNotifier repaint — ZERO widget tree rebuilds!
     _fieldNotifier.value = nextField;
     if (prev != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => prev.dispose());
@@ -240,8 +285,9 @@ class _HyperBlurScopeState extends State<HyperBlurScope>
   @override
   void dispose() {
     widget.controller?.removeListener(_onControllerNotify);
-    _ticker?.dispose();
+    _ticker.dispose();
     _fieldNotifier.value?.dispose();
+    _fallbackSigma.dispose();
     _fieldNotifier.dispose();
     _pipeline.dispose();
     super.dispose();
@@ -256,14 +302,32 @@ class _HyperBlurScopeState extends State<HyperBlurScope>
         children: [
           NotificationListener<ScrollNotification>(
             onNotification: (notification) {
-              if (notification is ScrollUpdateNotification) {
+              if (notification is ScrollUpdateNotification &&
+                  notification.depth == 0) {
+                if (widget.controller == null) {
+                  final delta = notification.scrollDelta ?? 0;
+                  _scrollShift += switch (notification.metrics.axisDirection) {
+                    AxisDirection.up => Offset(0, -delta),
+                    AxisDirection.down => Offset(0, delta),
+                    AxisDirection.left => Offset(-delta, 0),
+                    AxisDirection.right => Offset(delta, 0),
+                  };
+                }
                 _scheduleCapture();
               }
               return false;
             },
-            child: RepaintBoundary(
-              key: _boundaryKey,
-              child: widget.background,
+            child: NotificationListener<SizeChangedLayoutNotification>(
+              onNotification: (_) {
+                _scheduleCapture();
+                return false;
+              },
+              child: SizeChangedLayoutNotifier(
+                child: RepaintBoundary(
+                  key: _boundaryKey,
+                  child: widget.background,
+                ),
+              ),
             ),
           ),
           widget.overlay,
@@ -273,13 +337,9 @@ class _HyperBlurScopeState extends State<HyperBlurScope>
   }
 }
 
-/// Zero-copy Liquid Glass card that samples its ancestor [HyperBlurScope]'s
-/// tiny shared coarse texture using an exact C² Cubic B-Spline shader.
-///
-/// Costs zero [BackdropFilter] save-layers, zero extra GPU textures, and zero
-/// widget tree rebuilds when the background animates.
+/// A glass card sampling the shared field from its ancestor [HyperBlurScope].
 class HyperBlurCard extends StatefulWidget {
-  /// Creates a zero-copy shared-lattice frosted glass card.
+  /// Creates a frosted glass card using the nearest shared field.
   const HyperBlurCard({
     super.key,
     required this.child,
@@ -364,10 +424,7 @@ class _HyperBlurCardState extends State<HyperBlurCard> {
             ? Border.all(color: widget.borderColor, width: widget.borderWidth)
             : null,
       ),
-      child: Padding(
-        padding: widget.padding,
-        child: widget.child,
-      ),
+      child: Padding(padding: widget.padding, child: widget.child),
     );
 
     final child = CustomPaint(
@@ -385,13 +442,26 @@ class _HyperBlurCardState extends State<HyperBlurCard> {
       child: content,
     );
 
+    final body = handle == null
+        ? child
+        : ValueListenableBuilder<double?>(
+            valueListenable: handle.fallbackSigma,
+            child: child,
+            builder: (context, sigma, card) => sigma == null
+                ? card!
+                : BackdropFilter(
+                    filter: ui.ImageFilter.blur(
+                      sigmaX: sigma,
+                      sigmaY: sigma,
+                      tileMode: TileMode.clamp,
+                    ),
+                    child: card!,
+                  ),
+          );
     if (widget.borderRadius == BorderRadius.zero) {
-      return ClipRect(child: child);
+      return ClipRect(child: body);
     }
-    return ClipRRect(
-      borderRadius: widget.borderRadius,
-      child: child,
-    );
+    return ClipRRect(borderRadius: widget.borderRadius, child: body);
   }
 }
 
@@ -436,6 +506,7 @@ class _HyperBlurCardPainter extends CustomPainter {
     double v0 = 0.0;
     double uSpan = 1.0;
     double vSpan = 1.0;
+    double crossX = 0, crossY = 0;
 
     final scopeBox =
         handle!.scopeKey.currentContext?.findRenderObject() as RenderBox?;
@@ -444,17 +515,34 @@ class _HyperBlurCardPainter extends CustomPainter {
         cardBox != null &&
         scopeBox.hasSize &&
         !scopeBox.size.isEmpty) {
-      final offsetInScope =
-          cardBox.localToGlobal(Offset.zero, ancestor: scopeBox);
+      // The background and card are siblings, so go through global space.
+      Offset toScope(Offset point) =>
+          scopeBox.globalToLocal(cardBox.localToGlobal(point));
+      final offsetInScope = toScope(Offset.zero);
+      final xAxis = toScope(Offset(size.width, 0)) - offsetInScope;
+      final yAxis = toScope(Offset(0, size.height)) - offsetInScope;
       final sw = scopeBox.size.width;
       final sh = scopeBox.size.height;
       u0 = (offsetInScope.dx / sw) * field.grid.uvScaleX;
       v0 = (offsetInScope.dy / sh) * field.grid.uvScaleY;
-      uSpan = (size.width / sw) * field.grid.uvScaleX;
-      vSpan = (size.height / sh) * field.grid.uvScaleY;
+      uSpan = (xAxis.dx / sw) * field.grid.uvScaleX;
+      crossX = yAxis.dx / sw * field.grid.uvScaleX;
+      crossY = xAxis.dy / sh * field.grid.uvScaleY;
+      vSpan = (yAxis.dy / sh) * field.grid.uvScaleY;
     } else {
       uSpan = field.grid.uvScaleX;
       vSpan = field.grid.uvScaleY;
+    }
+
+    if (field.guard != 0) {
+      final sx = field.grid.width / field.image.width;
+      final sy = field.grid.height / field.image.height;
+      u0 = u0 * sx + field.guard / field.image.width;
+      v0 = v0 * sy + field.guard / field.image.height;
+      uSpan *= sx;
+      vSpan *= sy;
+      crossX *= sx;
+      crossY *= sy;
     }
 
     s.setFloat(0, size.width);
@@ -477,6 +565,8 @@ class _HyperBlurCardPainter extends CustomPainter {
     s.setFloat(14, field.linearLight ? 1.0 : 0.0);
     s.setFloat(15, dither ? 1.0 : 0.0);
 
+    s.setFloat(16, crossX);
+    s.setFloat(17, crossY);
     s.setImageSampler(0, field.image);
 
     canvas.drawRect(
@@ -497,4 +587,71 @@ class _HyperBlurCardPainter extends CustomPainter {
         oldDelegate.saturationBoost != saturationBoost ||
         oldDelegate.dither != dither;
   }
+}
+
+/// Paint many glass regions with one field lookup pass. Coordinates are
+/// local logical pixels. Place labels and controls above this widget in a
+/// Stack. Overlaps show the same background once. Requires a bounded box.
+class HyperBlurPanelGroup extends StatelessWidget {
+  /// Creates a shared glass surface clipped to the union of [regions].
+  HyperBlurPanelGroup({
+    super.key,
+    required Iterable<RRect> regions,
+    this.tintColor = Colors.transparent,
+    this.tintStrength = 0,
+    this.saturationBoost = 0,
+    this.dither = false,
+  }) : regions = List.unmodifiable(regions);
+
+  /// Rounded rectangles relative to the group.
+  final List<RRect> regions;
+
+  /// Color mixed into the surface.
+  final Color tintColor;
+
+  /// Fraction of tint to apply.
+  final double tintStrength;
+
+  /// Change in saturation.
+  final double saturationBoost;
+
+  /// Apply subtle debanding to the surface.
+  final bool dither;
+
+  @override
+  Widget build(BuildContext context) {
+    if (regions.isEmpty) return const SizedBox.shrink();
+    return IgnorePointer(
+      child: ClipPath(
+        clipper: _PanelClipper(regions),
+        child: HyperBlurCard(
+          padding: EdgeInsets.zero,
+          borderWidth: 0,
+          borderRadius: BorderRadius.zero,
+          specularStrength: 0,
+          tintColor: tintColor,
+          tintStrength: tintStrength,
+          saturationBoost: saturationBoost,
+          dither: dither,
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+  }
+}
+
+class _PanelClipper extends CustomClipper<Path> {
+  const _PanelClipper(this.regions);
+  final List<RRect> regions;
+  @override
+  Path getClip(Size size) {
+    final result = Path();
+    for (final region in regions) {
+      result.addRRect(region);
+    }
+    return result;
+  }
+
+  @override
+  bool shouldReclip(_PanelClipper oldClipper) => oldClipper.regions != regions;
 }

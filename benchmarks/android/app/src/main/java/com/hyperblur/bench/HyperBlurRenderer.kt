@@ -84,13 +84,13 @@ class HyperBlurRenderer(
     private var photoW = 0
     private var photoH = 0
 
-    // Live Liquid Glass demo resources (1080p animated source -> 120x67 T-BN-RC4 coarse)
+    // Live Liquid Glass demo resources (1080p animated source -> 120x68 T-BN-RC4 coarse)
     private var liveReady = false
     private val liveW = 1920
     private val liveH = 1080
     private val liveScale = 16
     private val liveCoarseW = liveW / liveScale // 120
-    private val liveCoarseH = liveH / liveScale // 67
+    private val liveCoarseH = (liveH + liveScale - 1) / liveScale // 68
     private var liveSrcTex = 0
     private var liveCoarseRawTex = 0
     private var liveHistTexA = 0
@@ -163,7 +163,7 @@ class HyperBlurRenderer(
                 width = 1920,
                 height = 1080,
                 sigma = 32f,
-                scaleLevel = 4, // S = 16 -> 120x67 coarse
+                scaleLevel = 4, // S = 16 -> 120x68 coarse
                 kawaseLevels = 4,
                 kawaseOffset = 1.75f
             )
@@ -174,7 +174,7 @@ class HyperBlurRenderer(
                 width = 3840,
                 height = 2160,
                 sigma = 64f,
-                scaleLevel = 5, // S = 32 -> 120x67 coarse
+                scaleLevel = 5, // S = 32 -> 120x68 coarse
                 kawaseLevels = 5,
                 kawaseOffset = 2.15f
             )
@@ -365,8 +365,8 @@ class HyperBlurRenderer(
         kawaseOffset: Float
     ): SuiteResult {
         val scale = 1 shl scaleLevel
-        val coarseW = max(1, width shr scaleLevel)
-        val coarseH = max(1, height shr scaleLevel)
+        val coarseW = max(1, (width + (1 shl scaleLevel) - 1) shr scaleLevel)
+        val coarseH = max(1, (height + (1 shl scaleLevel) - 1) shr scaleLevel)
         val maxMipLevel = max(scaleLevel, kawaseLevels)
 
         val texturesToDelete = ArrayList<Int>()
@@ -382,8 +382,8 @@ class HyperBlurRenderer(
         val dstTex = makeTex(width, height)
         val tmpFullTex = makeTex(width, height)
 
-        val mipW = IntArray(maxMipLevel + 1) { lvl -> max(1, width shr lvl) }
-        val mipH = IntArray(maxMipLevel + 1) { lvl -> max(1, height shr lvl) }
+        val mipW = IntArray(maxMipLevel + 1) { lvl -> max(1, (width + (1 shl lvl) - 1) shr lvl) }
+        val mipH = IntArray(maxMipLevel + 1) { lvl -> max(1, (height + (1 shl lvl) - 1) shr lvl) }
         val mipTex = IntArray(maxMipLevel + 1) { lvl -> if (lvl == 0) srcTex else makeTex(mipW[lvl], mipH[lvl]) }
         val mipTmpTex = IntArray(maxMipLevel + 1) { lvl -> if (lvl == 0) tmpFullTex else makeTex(mipW[lvl], mipH[lvl]) }
 
@@ -410,8 +410,8 @@ class HyperBlurRenderer(
 
         val results = ArrayList<AlgoResult>()
 
-        // (a) Raw Copy (Memory Bandwidth Ceiling)
-        results.add(measureAlgo("Raw Copy") {
+        // (a) Compute copy (Memory Bandwidth Ceiling)
+        results.add(measureAlgo("Compute copy") {
             dispatchRawCopy(srcTex, dstTex, width, height)
         })
 
@@ -449,8 +449,8 @@ class HyperBlurRenderer(
             }
         })
 
-        // (d) Smol Gaussian (2x-box chain + H/V residual + 4-tap Cubic B-Spline)
-        results.add(measureAlgo("Smol Gaussian") {
+        // (d) Box chain (2x-box chain + H/V residual + 4-tap Cubic B-Spline)
+        results.add(measureAlgo("Box chain") {
             for (i in 0 until scaleLevel) {
                 dispatchBoxDown2x(
                     inTex = mipTex[i],
@@ -466,8 +466,8 @@ class HyperBlurRenderer(
             dispatchCubicBSplineUp(mipTex[scaleLevel], dstTex, coarseW, coarseH, width, height)
         })
 
-        // (e) HyperBlur-Exact (ZeroCopy): Direct 16x/32x tile reduction + fused shared-memory 2D residual
-        results.add(measureAlgo("HyperBlur-Exact (ZeroCopy)") {
+        // (e) Dense field: Direct 16x/32x tile reduction + fused shared-memory 2D residual
+        results.add(measureAlgo("Dense field") {
             if (scale == 32) {
                 dispatchDirectDown32x(srcTex, mipTex[scaleLevel], width, height, coarseW, coarseH)
             } else {
@@ -486,8 +486,8 @@ class HyperBlurRenderer(
             )
         })
 
-        // (f) HyperBlur BN-RC4 (Static ZeroCopy): 4-tap Blue-Noise Rotated Centrosymmetric + fused 2D residual
-        results.add(measureAlgo("HyperBlur BN-RC4 (Static ZeroCopy)") {
+        // (f) Ring4 field: 4-tap Blue-Noise Rotated Centrosymmetric + fused 2D residual
+        results.add(measureAlgo("Ring4 field") {
             dispatchBnrc4Down(srcTex, mipTex[scaleLevel], width, height, coarseW, coarseH, scale, 0, 0)
             dispatchFusedResidualTaa(
                 inTex = mipTex[scaleLevel],
@@ -502,8 +502,8 @@ class HyperBlurRenderer(
             )
         })
 
-        // (g) HyperBlur T-BN-RC4 (Temporal ZeroCopy): Golden-ratio BN-RC4 + fused 3x3 variance-clamped EMA
-        results.add(measureAlgo("HyperBlur T-BN-RC4 (Temporal ZeroCopy)") { iter ->
+        // (g) Temporal ring4 field: Golden-ratio BN-RC4 + fused 3x3 variance-clamped EMA
+        results.add(measureAlgo("Temporal ring4 field") { iter ->
             val hIn = if ((iter and 1) == 0) histTexA else histTexB
             val hOut = if ((iter and 1) == 0) histTexB else histTexA
             dispatchBnrc4Down(srcTex, mipTex[scaleLevel], width, height, coarseW, coarseH, scale, 1, iter + 1)
@@ -827,9 +827,6 @@ class HyperBlurRenderer(
     // Structured Logging & Live HUD Formatting
     // =========================================================================
     private fun logSuite(s: SuiteResult) {
-        val tGauss = s.byName("Separable Bilinear Gaussian")
-        val tKawase = s.byName("Dual Kawase")
-        val tCopy = s.byName("Raw Copy")
 
         Log.i(TAG, "--------------------------------------------------------------------------------")
         Log.i(
@@ -840,70 +837,22 @@ class HyperBlurRenderer(
                 s.label, s.width, s.height, s.sigma, s.scale, s.coarseW, s.coarseH, s.kawaseLevels, gpuRenderer
             )
         )
-        Log.i(
-            TAG,
-            String.format(
-                Locale.US,
-                "%-38s | %9s | %9s | %9s | %9s | %9s | %8s",
-                "Algorithm", "Median ms", "Min ms", "P95 ms", "vs Gauss", "vs Kawase", "vs Copy"
-            )
-        )
+        Log.i(TAG, "Elapsed ms including glFinish. Field rows exclude reconstruction.")
         for (r in s.results) {
-            val spGauss = if (r.medianMs > 0.0) tGauss / r.medianMs else 0.0
-            val spKawase = if (r.medianMs > 0.0) tKawase / r.medianMs else 0.0
-            val spCopy = if (r.medianMs > 0.0) tCopy / r.medianMs else 0.0
-            Log.i(
-                TAG,
-                String.format(
-                    Locale.US,
-                    "%-38s | %9.4f | %9.4f | %9.4f | %8.1fx | %8.2fx | %7.2fx",
-                    r.name, r.medianMs, r.minMs, r.p95Ms, spGauss, spKawase, spCopy
-                )
-            )
+            Log.i(TAG, String.format(Locale.US, "%-38s median %.4f min %.4f p95 %.4f",
+                r.name, r.medianMs, r.minMs, r.p95Ms))
         }
     }
 
     private fun logFinalSummary() {
-        val s1080 = suite1080p ?: return
-        val s4k = suite4k ?: return
-        val t4kGauss = s4k.byName("Separable Bilinear Gaussian")
-        val t4kKawase = s4k.byName("Dual Kawase")
-        val t4kSmol = s4k.byName("Smol Gaussian")
-        val t4kCopy = s4k.byName("Raw Copy")
-        val t4kExact = s4k.byName("HyperBlur-Exact (ZeroCopy)")
-        val t4kBn4 = s4k.byName("HyperBlur BN-RC4 (Static ZeroCopy)")
-        val t4kTbn4 = s4k.byName("HyperBlur T-BN-RC4 (Temporal ZeroCopy)")
-
-        val t1080Gauss = s1080.byName("Separable Bilinear Gaussian")
-        val t1080Kawase = s1080.byName("Dual Kawase")
-        val t1080Tbn4 = s1080.byName("HyperBlur T-BN-RC4 (Temporal ZeroCopy)")
-
-        Log.i(TAG, "================================================================================")
-        Log.i(
-            TAG,
-            String.format(
-                Locale.US,
-                "SUMMARY_JSON={\"gpu\":\"%s\",\"vendor\":\"%s\",\"device\":\"%s %s\",\"api\":%d," +
-                    "\"coarse\":\"%dx%d\"," +
-                    "\"1080p_ms\":{\"copy\":%.4f,\"gauss\":%.4f,\"kawase\":%.4f,\"smol\":%.4f,\"exact_zc\":%.4f,\"bnrc4_zc\":%.4f,\"tbnrc4_zc\":%.4f}," +
-                    "\"4k_ms\":{\"copy\":%.4f,\"gauss\":%.4f,\"kawase\":%.4f,\"smol\":%.4f,\"exact_zc\":%.4f,\"bnrc4_zc\":%.4f,\"tbnrc4_zc\":%.4f}," +
-                    "\"speedup_1080p_tbnrc4_vs_gauss\":%.2f,\"speedup_1080p_tbnrc4_vs_kawase\":%.2f," +
-                    "\"speedup_4k_tbnrc4_vs_gauss\":%.2f,\"speedup_4k_tbnrc4_vs_kawase\":%.2f,\"speedup_4k_tbnrc4_vs_copy\":%.2f}",
-                gpuRenderer.replace("\"", "'"),
-                gpuVendor.replace("\"", "'"),
-                Build.MANUFACTURER.replace("\"", "'"),
-                Build.MODEL.replace("\"", "'"),
-                Build.VERSION.SDK_INT,
-                s4k.coarseW, s4k.coarseH,
-                s1080.byName("Raw Copy"), t1080Gauss, t1080Kawase, s1080.byName("Smol Gaussian"),
-                s1080.byName("HyperBlur-Exact (ZeroCopy)"), s1080.byName("HyperBlur BN-RC4 (Static ZeroCopy)"), t1080Tbn4,
-                t4kCopy, t4kGauss, t4kKawase, t4kSmol, t4kExact, t4kBn4, t4kTbn4,
-                t1080Gauss / max(t1080Tbn4, 1e-6), t1080Kawase / max(t1080Tbn4, 1e-6),
-                t4kGauss / max(t4kTbn4, 1e-6), t4kKawase / max(t4kTbn4, 1e-6), t4kCopy / max(t4kTbn4, 1e-6)
-            )
-        )
+        val results = org.json.JSONObject()
+        for (s in listOfNotNull(suite1080p, suite4k)) {
+            val medians = org.json.JSONObject()
+            for (r in s.results) medians.put(r.name, r.medianMs)
+            results.put(s.label, medians)
+        }
+        Log.i(TAG, "SUMMARY_JSON=$results")
         Log.i(TAG, "BENCHMARK_COMPLETE")
-        Log.i(TAG, "================================================================================")
     }
 
     private fun formatHud(liveFps: Double, liveMs: Double, statusNote: String?): String {
@@ -917,7 +866,7 @@ class HyperBlurRenderer(
             sb.append(
                 String.format(
                     Locale.US,
-                    "LIVE LIQUID GLASS: %.1f FPS | T-BN-RC4 %.3f ms (120x67)\n",
+                    "1080p %.1f draws/s | CPU submit %.3f ms (120x68)\n",
                     liveFps, liveMs
                 )
             )
@@ -928,43 +877,12 @@ class HyperBlurRenderer(
         val s1080 = suite1080p
         val s4k = suite4k
         if (s1080 != null && s4k != null) {
-            val g4 = s4k.byName("Separable Bilinear Gaussian")
-            val k4 = s4k.byName("Dual Kawase")
-            sb.append("----------------------------------------------------------\n")
-            sb.append(String.format(Locale.US, "%-20s %8s %8s %9s %8s\n", "Algorithm", "1080p", "4K UHD", "4K/Gauss", "4K/Kaw"))
-            sb.append("----------------------------------------------------------\n")
-            val shortNames = listOf(
-                "Raw Copy" to "Raw Copy (BW Ceil)",
-                "Separable Bilinear Gaussian" to "Sep. Gaussian",
-                "Dual Kawase" to "Dual Kawase",
-                "Smol Gaussian" to "Smol Gaussian",
-                "HyperBlur-Exact (ZeroCopy)" to "HB-Exact (ZC)",
-                "HyperBlur BN-RC4 (Static ZeroCopy)" to "HB BN-RC4 (ZC)",
-                "HyperBlur T-BN-RC4 (Temporal ZeroCopy)" to "HB T-BN-RC4 (ZC)"
-            )
-            for ((full, short) in shortNames) {
-                val m1 = s1080.byName(full)
-                val m4 = s4k.byName(full)
-                val sg = if (m4 > 0.0) g4 / m4 else 0.0
-                val sk = if (m4 > 0.0) k4 / m4 else 0.0
-                sb.append(
-                    String.format(
-                        Locale.US,
-                        "%-20s %6.3fms %6.3fms %7.1fx %6.2fx\n",
-                        short, m1, m4, sg, sk
-                    )
-                )
+            sb.append("Wall ms including glFinish. Fields exclude output.\n")
+            sb.append(String.format(Locale.US, "%-24s %8s %8s\n", "Algorithm", "1080p", "4K UHD"))
+            for (r in s4k.results) {
+                sb.append(String.format(Locale.US, "%-24s %8.3f %8.3f\n",
+                    r.name, s1080.byName(r.name), r.medianMs))
             }
-        } else if (s1080 != null) {
-            sb.append(
-                String.format(
-                    Locale.US,
-                    "1080p T-BN-RC4: %.3f ms (%.1fx vs Gauss, %.2fx vs Kawase)\n",
-                    s1080.byName("HyperBlur T-BN-RC4 (Temporal ZeroCopy)"),
-                    s1080.byName("Separable Bilinear Gaussian") / max(s1080.byName("HyperBlur T-BN-RC4 (Temporal ZeroCopy)"), 1e-6),
-                    s1080.byName("Dual Kawase") / max(s1080.byName("HyperBlur T-BN-RC4 (Temporal ZeroCopy)"), 1e-6)
-                )
-            )
         }
         return sb.toString().trimEnd()
     }

@@ -1,9 +1,4 @@
-/// Sub-millisecond Gaussian blur and 120Hz Liquid Glass widgets for Flutter.
-///
-/// Powered by Blue-Noise Rotated Centrosymmetric (`BN-RC`) sampling,
-/// linear-light variance-conserving multi-scale math, 3×3 variance-clamped
-/// temporal stabilization, and Sigg & Hadwiger 4-tap Cubic B-Spline GPU
-/// reconstruction.
+/// Shared backdrop blur, approximate image filters and glass widgets for Flutter.
 library;
 
 export 'src/hyperblur_pipeline.dart';

@@ -1,48 +1,75 @@
-# Cross-Platform Hardware Benchmarks
+# Reproducing the HyperBlur experiments
 
-Every number below was measured directly on isolated hardware GPUs across **four silicon vendors** (Apple, NVIDIA, Qualcomm, ARM) and **three graphics APIs** (CUDA 12, Metal, OpenGL ES 3.2). Raw benchmark logs and source code are included in [`benchmarks/`](../benchmarks/).
+[Performance measurements](https://github.com/Rahiche/hyperblur/blob/main/RESULTS.md) · [Raw records](https://github.com/Rahiche/hyperblur/tree/main/benchmarks/results/comparisons) · [Prior audit](https://github.com/Rahiche/hyperblur/blob/main/benchmarks/validation/CHECKS.md)
 
----
+Clone the repository for these commands. The package archive omits the native labs and research files. Run from the repository root unless indicated. Write reruns to new files to preserve the originals.
 
-## 4K UHD (`3840 × 2160`, $\sigma = 64$) — All GPUs Side-by-Side
+## Validate recorded measurements without a GPU
 
-| Device & GPU | API | Raw `memcpy` | Reference (`SepG` / `MPS`) | Dual Kawase | Smol Gaussian | `HyperBlur-Exact` (ZC) | `T-BN-RC4` (Temporal ZC) | `BN-RC4` (Static ZC) | Best Speedup |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---|
-| **NVIDIA L4 24 GB** *(Google Cloud)* | CUDA 12 | 0.2673 ms | 8.7849 ms *(SepG)* | 0.5100 ms *(41.39 dB)* | 0.4086 ms *(50.46 dB)* | **0.0338 ms** *(55.44 dB)* | **0.0113 ms** *(40.34 dB)* | **0.0113 ms** *(T-RC8: 0.0123 ms)* | **780×** SepG · **45.1×** Kawase · **23.7×** `memcpy` |
-| **Apple M3** *(Desktop Unified)* | Metal 4 | 0.8416 ms | 1.2714 ms *(MPS)* | 2.0142 ms | 1.2561 ms | **0.3926 ms** *(54.01 dB)* | **0.0660 ms** *(49.11 dB)* | **0.0379 ms** *(47.15 dB)* | **33.5×** MPS · **53.1×** Kawase · **22.2×** `memcpy` |
-| **iPhone 16 Pro** *(Apple A18 Pro)* | Metal | 1.4684 ms | 1.6806 ms *(MPS)* | 2.5626 ms | 1.8227 ms | **0.6184 ms** | **0.0695 ms** | **0.0373 ms** | **45.0×** MPS · **68.7×** Kawase · **39.4×** `memcpy` |
-| **iPhone SE 3** *(Apple A15)* | Metal | 2.6890 ms | 6.3100 ms *(MPS)* | 10.7624 ms | 7.8576 ms | **1.1346 ms** | **0.1901 ms** | **0.1575 ms** | **40.1×** MPS · **68.3×** Kawase · **17.1×** `memcpy` |
-| **Samsung Galaxy S24** *(Adreno 750)* | GLES 3.2 | 0.8421 ms | 40.2857 ms *(SepG)* | 2.1320 ms | 1.8340 ms | **0.6488 ms** | **0.5106 ms** *(live: 0.022–0.050 ms)* | **0.4185 ms** | **96.3×** SepG · **5.09×** Kawase · **2.01×** `memcpy` |
-| **Google Pixel 9 Pro** *(Mali-G715)* | GLES 3.2 | 2.7872 ms | 126.4583 ms *(SepG)* | 6.5353 ms | 4.8124 ms | **2.5426 ms** | **0.8587 ms** *(live: 0.114–0.226 ms)* | **0.8433 ms** | **150.0×** SepG · **7.75×** Kawase · **3.31×** `memcpy` |
+```sh
+python3 -B benchmarks/validate.py
+python3 -B benchmarks/frequency.py > /tmp/hyperblur-frequencies.csv
+```
 
-### Highlights
+Python 3.10 or later, standard library only. Validation enumerates the 16 permutations and all cubic moments with integers. It checks each native sample count, median and nearest-rank p95, the working M3 quality thresholds, the counterexample, and all 44 Flutter cases. The frequency program evaluates the ideal infinite-grid model and reports impulse widths on stderr. The CSV contains coarse RMS error versus dense filtering for complex plane waves. It is separate from the GPU measurements.
 
-* **5K Studio (`5120 × 2880`, $\sigma = 64$) on NVIDIA L4:** `T-BN-RC4 (ZC)` finishes in **`0.0133 ms`** (**1,172×** vs. SepG, **73.4×** vs. Dual Kawase, **37.3×** faster than raw `memcpy`), and `Exact (ZC)` reaches **`55.91 dB`** in `0.2888 ms` (**1.72×** faster than `memcpy`).
-* **Full-Output Texture Mode:** Even when forced to write a full 4K `RGBA8` output texture, `BN-RC4 (Full Out)` beats raw 4K `memcpy` on both Apple M3 (`0.4984 ms` vs. `0.8416 ms`, **1.69×**) and NVIDIA L4 (`0.2376 ms` vs. `0.2673 ms`, **1.12×**).
-* **Real-Device 120 FPS:** Live Firebase Test Lab device recordings sustained locked **119.1–120.4 FPS** Liquid Glass compositing on both Galaxy S24 and Pixel 9 Pro (`268 mW` GPU rail power on Pixel 9 Pro).
+## Apple Metal
 
----
+Use macOS with Xcode and the Metal toolchain. Run from `benchmarks/metal` so the relative shader and JPEG paths resolve. The development system used macOS 26.3, Apple M3 and Metal language mode 3.2.
 
-## Visual Quality Comparison
+```sh
+cd benchmarks/metal
+out="$(mktemp -d)"
+xcrun -sdk macosx metal -std=metal3.2 -c shaders.metal -o shaders.air
+xcrun -sdk macosx metallib shaders.air -o shaders.metallib
+clang++ -O3 -std=c++17 -fobjc-arc -framework Foundation -framework Metal \
+  -framework MetalPerformanceShaders -framework CoreGraphics \
+  -framework ImageIO -framework AppKit verify_final.mm -o verify_final
+./verify_final --photos > "$out/photos.txt"
+./verify_final --stripes > "$out/metal_stripes.csv"
+for i in 1 2 3; do ./verify_final > "$out/m3-$i.txt"; done
+echo "$out"
+```
 
-### 4K Gaussian Fidelity ($\sigma = 64$)
-![4K Visual Comparison at sigma=64](assets/visual_sigma64_comparison.png)
+The normal run produces 3840×2160 RGBA8 outputs at σ=64. The input is pre-generated once for each of four scene translations. Full, field-only, MPS, compute-copy and blit command buffers are interleaved using seed 1009. Each method has 12 warmups and 60 measured GPU intervals with completion waits. An iteration uses the same source for every method. Changing inputs are reused across iterations. Median uses the two central samples. P95 uses rank 57. Aggregate the three medians and p95s separately by median. Absolute times vary with device state, scheduling and clocks.
 
-### 12× Amplified Error Heatmaps ($\sigma = 32$)
-![12x Amplified Spatial Error Heatmaps at sigma=32](assets/visual_sigma32_error_heatmaps.png)
+* `coverage` uses the complementary permutation, ordinary residual and unpadded borders. `matched` changes only the weights. `guarded` also computes two cells beyond each edge. Other `guard_*` rows use the same weights and guard.
+* `ign_phase` replaces the phase schedule with a spatial IGN value. `bit_reverse` omits parity mixing. `grid16` is a regular 4×4 grid of bilinear taps. `ring4` and `ring8` are earlier rotated crosses. `dense` averages all pixels. `box_chain` repeatedly halves with bilinear samples. The suffix `s16` denotes a 16-pixel stride. All other field methods use 32.
+* `prepass` stops after residual filtering. `full` adds cubic output. A field-only timing cannot be substituted for full output. The normal reference uses FP32 weights and intermediates, the same source, clamp extension, no cropping and RGB peak 1. PSNR rows are per frame. `max_error` is normalized. The optional photo run resizes Tokyo and Alpine to 4K and only scores quality.
+* Stripe CSV labels 1, 2 and 3 denote vertical, horizontal and diagonal one-pixel combs. Label 4 is the repeated quarter-white mask, and 5 is the 128-period counterexample. Intensities are on the 0–255 scale. The 1024² tests exclude 256 pixels on each side.
 
-### 4× Zoomed Small Radius ($\sigma = 3$): Dual Kawase vs. HyperBlur Banded MMA
-![4x Zoomed Small-Radius sigma=3 Comparison](assets/visual_sigma3_matrix_zoom.png)
+## NVIDIA CUDA
 
----
+The recorded run used a Google Cloud Run job with one L4, CUDA 12.4.131 and driver 580.196.07. Any compatible L4 host with the CUDA compiler can run the same standalone program. No cloud account is required to inspect the results.
 
-## Raw Telemetry & Videos
+```sh
+cd benchmarks/cuda
+nvcc -O3 -arch=sm_89 -std=c++17 coverage_bench.cu -o /tmp/hyperblur-l4
+/tmp/hyperblur-l4 > /tmp/hyperblur-l4.txt
+```
 
-* **Showcase & Device Recordings:** Download 4K 60 FPS showcase videos and real-device Firebase Test Lab recordings from the [GitHub Release (`v0.1.0`)](https://github.com/Rahiche/hyperblur/releases/tag/v0.1.0).
-* **Raw GPU Logs:**
-  * [`nvidia_l4_cuda.txt`](../benchmarks/results/nvidia_l4_cuda.txt)
-  * [`ios_iphone16pro_a18pro.txt`](../benchmarks/results/ios_iphone16pro_a18pro.txt)
-  * [`ios_iphonese3_a15.txt`](../benchmarks/results/ios_iphonese3_a15.txt)
-  * [`android_galaxy_s24_adreno750.txt`](../benchmarks/results/android_galaxy_s24_adreno750.txt)
-  * [`android_pixel9pro_mali_g715.txt`](../benchmarks/results/android_pixel9pro_mali_g715.txt)
-* **Full Results:** [`RESULTS.md`](../RESULTS.md)
+The L4 program tests the sampler before the matched weights and border refinement. It uses CUDA events and a separate synthetic scene and full-size paired separable RGBA8 reference. `random_phase` uses deterministic IGN. The stripe values are filtered coarse means, not reconstructed pixels. The program uses the same warmup and repeat counts as Metal and reports one run. Check for `BENCH_COMPLETE`. The checked-in log includes the compiler and driver banner.
+
+## Flutter
+
+Use Flutter 3.47.5 for the recorded profile configuration. The benchmark builds a temporary app around `example/lib/benchmark.dart`. Keep its window visible at a consistent size until it exits. It records no user content.
+
+```sh
+flutter pub get
+(cd example && flutter pub get)
+(cd apps/flutter_demo && flutter pub get)
+flutter analyze --no-pub
+flutter test --no-pub
+(cd apps/flutter_demo && flutter test --no-pub)
+python3 benchmarks/profile_macos.py /tmp/hyperblur-profile.jsonl
+```
+
+The M3 run used profile mode, 1600×1200 physical pixels at DPR 2, σ=32 logical pixels and a moving synthetic scene. Each configuration discards 30 frames and records 90. FrameTiming batches may include transition frames, so warmup is per configuration. The script checks for dimension changes and saves JSON only. `uiUs` and `rasterUs` are stage durations in microseconds. P95 and p99 use ranks 86 and 90. They do not measure GPU intervals or display deadlines.
+
+The modes cover separate and grouped backdrop filters, a second copy of the animated scene under a single clipped ImageFiltered widget, individual cards in all four tiers, and two batched modes. `batch` uses an oversampled scope. `coverage` uses a full-size capture and the new balanced sampler. `dense` means the legacy exact tier. Overlap uses closer centers and omits the grouped filter. Compare visual semantics and total covered area before interpreting timing differences.
+
+## Historical experiments
+
+The earlier device logs directly under `benchmarks/results`, the standalone macOS demo, the Android and iOS showcase apps, legacy CUDA main, and the other Metal harnesses exercise different methods or protocols. They are not inputs to the updated implementation tables. The historical reproduction guide extracts commit `e6255619ad9223e720b7356070129715821a7b85`. The supplementary Metal suite now advances temporal history and no longer predicts card timings by multiplication. Its scenarios use other references and crops. The old videos retain historical on-screen counters.
+
+The current work has no controlled mobile power or presentation trace. To extend the results, record actual frame presentation and energy over repeated sustained runs on each phone, include thermal state and capture stride, and score the same content against a reference. The mobile projects can be built without making any claims about their runtime behavior.

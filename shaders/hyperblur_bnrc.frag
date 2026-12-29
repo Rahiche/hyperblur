@@ -1,12 +1,6 @@
 #include <flutter/runtime_effect.glsl>
 
-// HyperBlur v0.2.0 — High-Quality Linear-Light GPU Backdrop Blur Shader
-// Supports both:
-//   1. Two-pass Separable Hardware-Bilinear Gaussian via ImageFilter.compose
-//      (dir = (1,0) then (0,1)) — zero stochastic grain, >48 dB PSNR.
-//   2. Single-pass Importance-Sampled Gaussian Vogel Disk (dir = (0,0))
-//      for single-filter use without compose overhead.
-//
+// Standalone Impeller filter. All offsets here are physical texels.
 // Uniform layout (Flutter ImageFilter.shader):
 //   u_size   : (width, height) injected automatically by Flutter
 //   u_params : (sigmaPx, tier [1=fast, 2=balanced, 3=exact], dirX, dirY)
@@ -28,22 +22,26 @@ float ign(vec2 p) {
 }
 
 vec4 fetchPremul(vec2 uv, vec2 halfTexel, float decodeLinear) {
+#ifdef IMPELLER_TARGET_OPENGLES
+  uv.y = 1.0 - uv.y;
+#endif
   vec4 c = texture(u_texture, clamp(uv, halfTexel, vec2(1.0) - halfTexel));
   if (decodeLinear > 0.5) {
-    // Fast gamma-2.0 linear-light decode on unpremultiplied RGB to preserve bright highlights
+    // Decode the unpremultiplied sRGB sample.
     float a = max(c.a, 1e-4);
     vec3 straight = clamp(c.rgb / a, 0.0, 1.0);
-    c.rgb = (straight * straight) * c.a;
+    c.rgb = mix(straight / 12.92, pow((straight + 0.055) / 1.055, vec3(2.4)),
+      step(vec3(0.04045), straight)) * c.a;
   }
   return c;
 }
 
 vec4 runSeparablePass(vec2 uv, vec2 invSize, vec2 halfTexel, float sigma, float tier, vec2 dir, float decodeLinear) {
-  // Choose tap-pair count based on tier (each pair uses 1 HW bilinear fetch = 2 discrete taps)
-  // fast: 5 pairs (21 effective taps), balanced: 8 pairs (33 effective taps), exact: 12 pairs (49 effective taps)
+  // Choose tap-pair count based on tier
+  // Fast uses 5 offsets per side, balanced 8, exact 12.
   int pairs = tier >= 2.5 ? 12 : (tier >= 1.5 ? 8 : 5);
 
-  // Span up to 2.85 * sigma so >99.5% of Gaussian energy is preserved without truncation
+  // Span up to 2.85 * sigma
   float maxRadius = max(1.0, sigma * 2.85);
   float stepPx = max(1.0, maxRadius / float(pairs * 2));
   float inv2s2 = 0.5 / max(sigma * sigma, 1e-4);
@@ -61,7 +59,7 @@ vec4 runSeparablePass(vec2 uv, vec2 invSize, vec2 halfTexel, float sigma, float 
     float w0 = exp(-d0 * d0 * inv2s2);
     float w1 = exp(-d1 * d1 * inv2s2);
     float wPair = w0 + w1;
-    // Exact hardware bilinear offset combining discrete taps d0 and d1 into 1 texture fetch
+    // Approximate a pair by its weighted position. Only adjacent linear taps combine exactly.
     float offset = (d0 * w0 + d1 * w1) / max(wPair, 1e-6);
 
     vec2 delta = axis * offset;
@@ -74,7 +72,7 @@ vec4 runSeparablePass(vec2 uv, vec2 invSize, vec2 halfTexel, float sigma, float 
 }
 
 vec4 runDeterministicSmallGaussian(vec2 uv, vec2 invSize, vec2 halfTexel, float sigma, float decodeLinear) {
-  // Exact noise-free deterministic 5x5 discrete Gaussian for small radii (sigma <= 6px)
+  // Deterministic 5x5 approximation for small radii (sigma <= 6px)
   float stepPx = max(1.0, (sigma * 2.4) / 2.0);
   float inv2s2 = 0.5 / max(sigma * sigma, 1e-4);
   vec4 acc = vec4(0.0);
@@ -92,8 +90,8 @@ vec4 runDeterministicSmallGaussian(vec2 uv, vec2 invSize, vec2 halfTexel, float 
 }
 
 vec4 runImportanceVogelPass(vec2 fragCoord, vec2 uv, vec2 invSize, vec2 halfTexel, float sigma, float tier, float decodeLinear) {
-  // Small radii (sigma <= 6px): exact deterministic 5x5 Gaussian — zero noise!
-  if (sigma <= 6.5) {
+  // Small radii (sigma <= 6px): deterministic 5x5 approximation.
+  if (sigma <= 6.0) {
     return runDeterministicSmallGaussian(uv, invSize, halfTexel, sigma, decodeLinear);
   }
 
@@ -148,7 +146,8 @@ void main() {
   vec3 rgb = alpha > 1e-4 ? clamp(col.rgb / alpha, 0.0, 1.0) : vec3(0.0);
 
   if (encodeLinear > 0.5) {
-    rgb = sqrt(max(rgb, vec3(0.0)));
+    rgb = mix(rgb * 12.92, 1.055 * pow(rgb, vec3(1.0 / 2.4)) - 0.055,
+      step(vec3(0.0031308), rgb));
   }
 
   if (isFinalPass >= 0.0) {

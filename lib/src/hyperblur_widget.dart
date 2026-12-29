@@ -2,20 +2,15 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import 'hyperblur_pipeline.dart';
 import 'hyperblur_scope.dart';
 import 'hyperblur_shaders.dart';
 import 'hyperblur_tier.dart';
 
-/// A drop-in real-time backdrop blur widget powered by HyperBlur v0.2.0's
-/// linear-light separable hardware-bilinear GPU shader (`ImageFilter.compose`).
-///
-/// For dashboards or screens with multiple simultaneous glass cards, prefer
-/// [HyperBlurScope] + [HyperBlurCard] to share a single 31 KB coarse texture
-/// with zero [BackdropFilter] save-layer overhead.
-///
-/// Automatically falls back to Flutter's built-in [ui.ImageFilter.blur] while
-/// shaders are warming up or on renderers where `ImageFilter.shader` is
-/// unavailable.
+/// Outside a scope, applies a standalone [BackdropFilter]. The engine blur
+/// handles wide radii by default. Inside [HyperBlurScope], positive radii
+/// share the scope's sigma, color space and tier. Use [HyperBlurCard] to
+/// express that shared behavior explicitly.
 class HyperBlur extends StatefulWidget {
   /// Creates a [HyperBlur] backdrop widget.
   const HyperBlur({
@@ -60,18 +55,15 @@ class HyperBlur extends StatefulWidget {
   /// Optional vibrancy boost in `[-1.0, 1.0]` for glass surfaces.
   final double saturationBoost;
 
-  /// Blurs in gamma-2.0 linear light to preserve bright neon highlights and
-  /// prevent muddy sRGB darkening.
+  /// Request linear sRGB filtering on the standalone path.
   final bool linearLight;
 
-  /// Uses 2-pass separable hardware-bilinear Gaussian (`ImageFilter.compose`)
+  /// Uses a two-pass separable Gaussian approximation (`ImageFilter.compose`)
   /// when outside a [HyperBlurScope].
   final bool separable;
 
-  /// Permits single-pass stochastic Vogel-disk sampling at `sigma > 6` when
-  /// used outside a [HyperBlurScope]. Defaults to `false` to prevent visible
-  /// sampling grain at large radii; wrap multiple panels in [HyperBlurScope]
-  /// for both zero noise and shared 31 KB coarse-lattice acceleration.
+  /// Opt into stochastic sampling above six physical pixels outside a
+  /// scope. Otherwise use the engine blur at these radii.
   final bool allowStochasticSinglePass;
 
   /// Enables subtle triangular IGN debanding on 8-bit displays.
@@ -123,12 +115,20 @@ class _HyperBlurState extends State<HyperBlur> {
     super.dispose();
   }
 
+  bool _usesShader(double dpr) =>
+      _shaderH != null &&
+      _shaderV != null &&
+      HyperBlurShaders.isShaderFilterSupported &&
+      (widget.separable ||
+          widget.allowStochasticSinglePass ||
+          widget.sigma * dpr <= 6.0);
+
   ui.ImageFilter _buildFilter(double devicePixelRatio) {
     final sigma = widget.sigma.clamp(0.0, 256.0);
     final sh = _shaderH;
     final sv = _shaderV;
 
-    if (sh != null && sv != null && HyperBlurShaders.isShaderFilterSupported) {
+    if (sh != null && sv != null && _usesShader(devicePixelRatio)) {
       final tierVal = switch (widget.tier) {
         HyperBlurTier.fast => 1.0,
         HyperBlurTier.temporal => 1.5,
@@ -136,8 +136,10 @@ class _HyperBlurState extends State<HyperBlur> {
         HyperBlurTier.exact => 3.0,
       };
       final physicalSigma = sigma * devicePixelRatio;
-      final tintAlpha =
-          (widget.tintStrength * widget.tintColor.a).clamp(0.0, 1.0);
+      final tintAlpha = (widget.tintStrength * widget.tintColor.a).clamp(
+        0.0,
+        1.0,
+      );
 
       if (widget.separable) {
         // Pass 1 (Horizontal): optional linear-light decode, no grading yet
@@ -174,10 +176,10 @@ class _HyperBlurState extends State<HyperBlur> {
         );
       }
 
-      // Small radii (sigma <= 6): exact deterministic 5x5 Gaussian (zero noise).
-      // Large radii outside HyperBlurScope: use noise-free hardware ImageFilter.blur
+      // Small radii use deterministic samples.
+      // Large radii outside HyperBlurScope: use ImageFilter.blur
       // unless allowStochasticSinglePass is explicitly opted into.
-      if (sigma <= 6.0 || widget.allowStochasticSinglePass) {
+      if (physicalSigma <= 6.0 || widget.allowStochasticSinglePass) {
         sh.setFloat(2, physicalSigma);
         sh.setFloat(3, tierVal);
         sh.setFloat(4, 0.0);
@@ -195,11 +197,51 @@ class _HyperBlurState extends State<HyperBlur> {
       }
     }
 
-    return ui.ImageFilter.blur(
+    ui.ImageFilter filter = ui.ImageFilter.blur(
       sigmaX: sigma,
       sigmaY: sigma,
       tileMode: TileMode.clamp,
     );
+    if (widget.linearLight) {
+      filter = ui.ImageFilter.compose(
+        outer: const ui.ColorFilter.linearToSrgbGamma(),
+        inner: ui.ImageFilter.compose(
+          outer: filter,
+          inner: const ui.ColorFilter.srgbToLinearGamma(),
+        ),
+      );
+    }
+    final boost = widget.saturationBoost.clamp(-1.0, 1.0);
+    if (boost != 0) {
+      final r = -boost * 0.2126, g = -boost * 0.7152, b = -boost * 0.0722;
+      final k = 1 + boost;
+      filter = ui.ImageFilter.compose(
+        inner: filter,
+        outer: ui.ColorFilter.matrix([
+          k + r,
+          g,
+          b,
+          0,
+          0,
+          r,
+          k + g,
+          b,
+          0,
+          0,
+          r,
+          g,
+          k + b,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+        ]),
+      );
+    }
+    return filter;
   }
 
   @override
@@ -208,8 +250,7 @@ class _HyperBlurState extends State<HyperBlur> {
       return widget.child;
     }
 
-    // Automatically upgrade to zero-noise shared coarse-lattice reconstruction
-    // whenever an ancestor HyperBlurScope is active!
+    // The ancestor owns the blur settings for all cards.
     if (HyperBlurScope.hasScope(context)) {
       return HyperBlurCard(
         borderRadius: widget.borderRadius,
@@ -225,14 +266,15 @@ class _HyperBlurState extends State<HyperBlur> {
     }
 
     final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0;
-    final usesFallbackBlur = !widget.separable &&
-        !widget.allowStochasticSinglePass &&
-        widget.sigma > 6.0;
-    final tintAlpha =
-        (widget.tintStrength * widget.tintColor.a).clamp(0.0, 1.0);
+    final usesFallbackBlur = !_usesShader(dpr);
+    final tintAlpha = (widget.tintStrength * widget.tintColor.a).clamp(
+      0.0,
+      1.0,
+    );
 
     Widget content = widget.child;
-    if (usesFallbackBlur && (tintAlpha > 0.001 || widget.specularStrength > 0.001)) {
+    if (usesFallbackBlur &&
+        (tintAlpha > 0.001 || widget.specularStrength > 0.001)) {
       content = DecoratedBox(
         decoration: BoxDecoration(
           color: tintAlpha > 0.001
@@ -244,7 +286,8 @@ class _HyperBlurState extends State<HyperBlur> {
                   end: Alignment.bottomCenter,
                   colors: [
                     Colors.white.withValues(
-                        alpha: (widget.specularStrength * 0.14).clamp(0.0, 0.25)),
+                      alpha: (widget.specularStrength * 0.14).clamp(0.0, 0.25),
+                    ),
                     Colors.transparent,
                   ],
                   stops: const [0.0, 0.35],
@@ -264,10 +307,7 @@ class _HyperBlurState extends State<HyperBlur> {
     if (widget.borderRadius == BorderRadius.zero) {
       return ClipRect(child: filtered);
     }
-    return ClipRRect(
-      borderRadius: widget.borderRadius,
-      child: filtered,
-    );
+    return ClipRRect(borderRadius: widget.borderRadius, child: filtered);
   }
 }
 
@@ -350,27 +390,25 @@ class HyperBlurGlass extends StatelessWidget {
               ? Border.all(color: borderColor, width: borderWidth)
               : null,
         ),
-        child: Padding(
-          padding: padding,
-          child: child,
-        ),
+        child: Padding(padding: padding, child: child),
       ),
     );
   }
 }
 
 /// Reconstructs a full-resolution `C²`-smooth blurred surface directly from a
-/// tiny coarse [ui.Image] using Sigg & Hadwiger's 4-tap hardware Cubic B-Spline
+/// coarse [ui.Image] using a 16-sample cubic B-spline
 /// shader with exact `ceil(H/S)` UV registration.
 ///
 /// Reuses a single cached [ui.FragmentShader] instance across frames to avoid
 /// per-frame native handle allocation churn.
 class HyperBlurImage extends StatefulWidget {
-  /// Creates a zero-copy 4-tap Cubic B-Spline viewer for [coarseImage].
+  /// Creates a cubic B-spline viewer for [coarseImage].
   const HyperBlurImage({
     super.key,
     required this.coarseImage,
     this.uvScale = const Offset(1.0, 1.0),
+    this.uvOrigin = Offset.zero,
     this.tintColor = Colors.transparent,
     this.tintStrength = 0.0,
     this.specularStrength = 0.0,
@@ -379,6 +417,30 @@ class HyperBlurImage extends StatefulWidget {
     this.dither = false,
     this.child,
   });
+
+  /// Displays the interior of a field, including its physical UV correction
+  /// and linear-light encoding. Keep the field alive while it is displayed.
+  factory HyperBlurImage.fromField(
+    HyperBlurCoarseField field, {
+    Key? key,
+    Widget? child,
+  }) {
+    final w = field.image.width, h = field.image.height;
+    return HyperBlurImage(
+      key: key,
+      coarseImage: field.image,
+      uvOrigin: Offset(field.guard / w, field.guard / h),
+      uvScale: Offset(
+        field.grid.uvScaleX * field.grid.width / w,
+        field.grid.uvScaleY * field.grid.height / h,
+      ),
+      linearLight: field.linearLight,
+      child: child,
+    );
+  }
+
+  /// Normalized texture coordinate at the top left of the visible region.
+  final Offset uvOrigin;
 
   /// Pre-filtered coarse backdrop texture (e.g. `120×68` for 4K at `sigma=64`).
   final ui.Image coarseImage;
@@ -441,6 +503,7 @@ class _HyperBlurImageState extends State<HyperBlurImage> {
         shader: _shader,
         coarseImage: widget.coarseImage,
         uvScale: widget.uvScale,
+        uvOrigin: widget.uvOrigin,
         tintColor: widget.tintColor,
         tintStrength: widget.tintStrength,
         specularStrength: widget.specularStrength,
@@ -458,6 +521,7 @@ class _HyperBlurImagePainter extends CustomPainter {
     required this.shader,
     required this.coarseImage,
     required this.uvScale,
+    required this.uvOrigin,
     required this.tintColor,
     required this.tintStrength,
     required this.specularStrength,
@@ -469,6 +533,7 @@ class _HyperBlurImagePainter extends CustomPainter {
   final ui.FragmentShader? shader;
   final ui.Image coarseImage;
   final Offset uvScale;
+  final Offset uvOrigin;
   final Color tintColor;
   final double tintStrength;
   final double specularStrength;
@@ -481,12 +546,21 @@ class _HyperBlurImagePainter extends CustomPainter {
     if (size.isEmpty) return;
     final s = shader;
     if (s == null) {
-      paintImage(
-        canvas: canvas,
-        rect: Offset.zero & size,
-        image: coarseImage,
-        fit: BoxFit.fill,
-        filterQuality: FilterQuality.high,
+      final width = coarseImage.width, height = coarseImage.height;
+      canvas.drawImageRect(
+        coarseImage,
+        Rect.fromLTWH(
+          uvOrigin.dx * width,
+          uvOrigin.dy * height,
+          uvScale.dx * width,
+          uvScale.dy * height,
+        ),
+        Offset.zero & size,
+        Paint()
+          ..filterQuality = FilterQuality.high
+          ..colorFilter = linearLight
+              ? const ui.ColorFilter.linearToSrgbGamma()
+              : null,
       );
       return;
     }
@@ -495,8 +569,8 @@ class _HyperBlurImagePainter extends CustomPainter {
     s.setFloat(1, size.height);
     s.setFloat(2, coarseImage.width.toDouble());
     s.setFloat(3, coarseImage.height.toDouble());
-    s.setFloat(4, 0.0);
-    s.setFloat(5, 0.0);
+    s.setFloat(4, uvOrigin.dx);
+    s.setFloat(5, uvOrigin.dy);
     s.setFloat(6, uvScale.dx);
     s.setFloat(7, uvScale.dy);
 
@@ -511,6 +585,8 @@ class _HyperBlurImagePainter extends CustomPainter {
     s.setFloat(14, linearLight ? 1.0 : 0.0);
     s.setFloat(15, dither ? 1.0 : 0.0);
 
+    s.setFloat(16, 0);
+    s.setFloat(17, 0);
     s.setImageSampler(0, coarseImage);
 
     canvas.drawRect(
@@ -526,6 +602,7 @@ class _HyperBlurImagePainter extends CustomPainter {
     return oldDelegate.shader != shader ||
         oldDelegate.coarseImage != coarseImage ||
         oldDelegate.uvScale != uvScale ||
+        oldDelegate.uvOrigin != uvOrigin ||
         oldDelegate.tintColor != tintColor ||
         oldDelegate.tintStrength != tintStrength ||
         oldDelegate.specularStrength != specularStrength ||

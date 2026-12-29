@@ -1,17 +1,5 @@
-# flutter_demo
+# Native Metal demonstration
 
-A new Flutter project.
+This Flutter shell calls a separate macOS Metal renderer through a method channel. Its algorithm timings omit the display composite. The preview texture is 1280×720. Rows marked field end before full-size output. The demo retains the older rotated cross algorithms.
 
-## Getting Started
-
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Run `flutter pub get` and `flutter run -d macos` in this directory. The package example and measured frame suite live in [example/lib](../../example/lib). See the [protocol](../../doc/BENCHMARKS.md) for the distinction between GPU and Flutter timings.

@@ -1,0 +1,81 @@
+================================================================================
+  HYPERBLUR CROSS-SCENARIO EVALUATION SUITE — GPU: Apple M3
+================================================================================
+
+--- SCENARIO 1: MULTI-RESOLUTION SCALING (sigma = 64, RGBA8) ---
+Resolution  Copy     MPS      Kawase   Smol     Exact-ZC  BNRC8-ZC  BNRC4-ZC  T-BNRC4-ZC Spd(T4/MPS)
+720p        0.0842   0.3032   0.5499   0.2132   0.0500    0.0164    0.0121    0.0105     28.9x
+1080p       0.1815   0.2705   0.4217   0.2840   0.0906    0.0188    0.0133    0.0137     19.8x
+1440p       0.3241   0.4661   0.7299   0.4785   0.1659    0.0348    0.0190    0.0192     24.3x
+4K UHD      0.7297   1.0669   1.6262   1.1153   0.3566    0.0767    0.0423    0.0405     26.4x
+5K          1.3102   1.9403   2.9368   1.8294   0.6290    0.1325    0.0773    0.0752     25.8x
+
+--- SCENARIO 2: CONTINUOUS SIGMA SWEEP (4K Tokyo Neon, RGBA8) ---
+Sigma   MPS(ms)  Kaw(ms)  Smol(ms)  ExactZC   BNRC4ZC   T-BNRC4ZC  Spd/MPS   Ex PSNR   B4 PSNR
+3.0     3.4328   1.1950   1.1013    1.7584    1.7584    1.7584     2.0       55.63     55.63
+5.0     3.3776   1.5823   1.1325    1.7594    1.7594    1.7594     1.9       38.97     38.97
+8.0     1.7709   1.5635   1.1279    0.5289    0.5271    0.5604     3.2       55.35     54.71
+16.0    1.2403   1.6203   1.0581    0.4190    0.4111    0.4099     3.0       55.19     51.40
+32.0    1.1142   1.5863   1.0403    0.3684    0.1797    0.1785     6.2       53.43     46.66
+64.0    1.0751   1.6094   1.0371    0.3525    0.0410    0.0403     26.7      42.49     40.27
+96.0    1.0340   1.6066   1.0703    0.3556    0.0431    0.0427     24.2      44.17     42.47
+128.0   1.0189   1.7847   1.2970    0.4675    0.0568    0.0500     20.4      44.15     42.97
+
+--- SCENARIO 3: TEMPORAL STABILITY & ANTI-FLICKER (4K, sigma = 64, 24 frames) ---
+
+  [Motion Test: Tokyo Neon Slow Pan (1.2 px/f)]
+  Method                PSNR(dB)    SSIM      FlickerRMSE(/255) Lag/GhostRMSE(/255)
+  kawase                36.01       0.9965    0.570             4.037
+  exact_full            42.72       0.9982    0.560             1.865
+  bnrc4_full            39.91       0.9979    0.939             2.577
+  tbnrc4_full           39.65       0.9978    0.696             2.656
+  bnrc8_full            38.80       0.9977    0.816             2.929
+  tbnrc8_full           38.56       0.9976    0.655             3.012
+
+  [Motion Test: 1px Crisp UI Scroll (1.5 px/f)]
+  Method                PSNR(dB)    SSIM      FlickerRMSE(/255) Lag/GhostRMSE(/255)
+  kawase                44.78       0.9993    0.692             1.489
+  exact_full            44.81       0.9993    0.807             1.485
+  bnrc4_full            32.66       0.9922    5.413             6.266
+  tbnrc4_full           35.64       0.9959    2.316             4.348
+  bnrc8_full            34.34       0.9941    4.219             5.448
+  tbnrc8_full           36.99       0.9963    1.742             3.966
+
+  [Motion Test: Tokyo Neon Fast Pan (16 px/f)]
+  Method                PSNR(dB)    SSIM      FlickerRMSE(/255) Lag/GhostRMSE(/255)
+  kawase                35.98       0.9964    1.278             4.052
+  exact_full            42.78       0.9982    0.818             1.852
+  bnrc4_full            40.02       0.9979    2.425             2.547
+  tbnrc4_full           29.23       0.9917    2.286             8.812
+  bnrc8_full            39.15       0.9978    3.366             2.813
+  tbnrc8_full           29.24       0.9917    2.415             8.801
+
+--- SCENARIO 4: CONTENT GENERALITY & HDR RGBA16FLOAT (4K, sigma = 64) ---
+Scene / Format            Exact(dB)  BNRC8(dB)  BNRC4(dB)  T-BNRC4(dB) Kawase(dB)
+Tokyo Neon (RGBA8)        42.64      39.52      40.36      40.81       36.00
+Dolomites Sunrise (RGBA8) 40.71      40.35      40.17      40.32       38.70
+1px UI Wireframe (RGBA8)  41.41      28.38      28.26      28.29       41.47
+ZonePlate+Checker (RGBA8) 47.81      38.92      39.09      42.41       43.61
+Smooth Gradient (RGBA8)   56.09      56.10      55.86      55.86       54.52
+HDR Fireflies (RGBA16F)   69.97      41.85      37.66      47.15       72.95
+  HDR RGBA16F GPU Timings (4K, sigma=64): Copy=1.4585ms | MPS=1.7972ms | Exact-ZC=0.7256ms | BNRC4-ZC=0.0508ms | T-BNRC4-ZC=0.0524ms
+
+--- SCENARIO 5: ABLATION STUDY (4K, sigma = 64) ---
+Variant                         Time(ms)  Tokyo PSNR    Checker PSNR
+1. Periodic 2x2 Grid (4-tap)    0.0999    37.92         46.78
+2. Fixed 22.5-deg Cross (4-tap) 0.0639    40.09         44.39
+3. White-Noise Rotated (4-tap)  0.0739    40.17         40.82
+4. BN-RC4 Static (Bilinear Up)  0.0740    40.05         38.89
+5. BN-RC4 Static (Cubic B-Spl)  0.0480    40.36         39.09
+6. T-BN-RC4 Temporal (12f EMA)  0.0527    40.81         42.41
+7. BN-RC8 Static (Cubic B-Spl)  0.1162    39.52         38.92
+8. T-BN-RC8 Temporal (12f EMA)  0.1246    39.58         39.59
+9. Exact SIMD-Butterfly (ZC)    0.3720    42.64         47.81
+
+--- SCENARIO 6: MULTI-SURFACE UI SCALING (4K, sigma = 48, N Glass Cards) ---
+  N=1  glass cards (25% avg area): Per-Card MPS=0.27ms | Per-Card Kawase=0.41ms | Shared Exact-ZC=0.3708ms | Shared T-BNRC4-ZC=0.0409ms (7x vs MPS)
+  N=4  glass cards (25% avg area): Per-Card MPS=1.07ms | Per-Card Kawase=1.66ms | Shared Exact-ZC=0.3708ms | Shared T-BNRC4-ZC=0.0409ms (26x vs MPS)
+  N=12 glass cards (25% avg area): Per-Card MPS=3.21ms | Per-Card Kawase=4.97ms | Shared Exact-ZC=0.3708ms | Shared T-BNRC4-ZC=0.0409ms (78x vs MPS)
+  N=32 glass cards (25% avg area): Per-Card MPS=8.55ms | Per-Card Kawase=13.25ms | Shared Exact-ZC=0.3708ms | Shared T-BNRC4-ZC=0.0409ms (209x vs MPS)
+
+ALL 6 EVALUATION SCENARIOS COMPLETE.

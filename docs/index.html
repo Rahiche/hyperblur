@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%238de4ff'/%3E%3C/svg%3E">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HyperBlur — Faster Than Copying Pixels</title>
+  <title>HyperBlur — Shared backdrop blur for Flutter</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -18,11 +19,11 @@
       <a href="#playground">Live Playground</a>
       <a href="#benchmarks">M3 Benchmarks</a>
       <a href="liquid-bubbles.html">Liquid Bubbles Demo</a>
-      <a href="benchmarks.html">Full Hub &amp; 60fps Demos</a>
+      <a href="benchmarks.html">Results &amp; Demos</a>
     </nav>
-    <div class="nav-metric" aria-label="Peak performance">
+    <div class="nav-metric" aria-label="Project type">
       <span class="metric-pulse" aria-hidden="true"></span>
-      <span>0.038 ms · 4K</span>
+      <span>Open source</span>
     </div>
   </header>
 
@@ -37,14 +38,14 @@
     <div class="hero-content">
       <div class="hero-badge" role="status">
         <span class="badge-glow" aria-hidden="true"></span>
-        <span>33× faster than Apple MPS</span>
+        <span>Flutter package</span>
         <span class="badge-sep" aria-hidden="true">•</span>
-        <span class="badge-accent">0.038 ms at 4K</span>
+        <span class="badge-accent">GPU research</span>
       </div>
 
       <h1 class="hero-title">
         <span class="title-primary">HyperBlur.</span>
-        <span class="title-gradient">Faster than copying pixels.</span>
+        <span class="title-gradient">One blur. Many panels.</span>
       </h1>
     </div>
 
@@ -76,8 +77,8 @@
         <button class="rail-dot" data-chapter="1" aria-label="Chapter 2: Bottleneck">
           <span class="rail-tooltip">02 · Bottleneck</span>
         </button>
-        <button class="rail-dot" data-chapter="2" aria-label="Chapter 3: 31 KB Grid">
-          <span class="rail-tooltip">03 · 31 KB Grid</span>
+        <button class="rail-dot" data-chapter="2" aria-label="Chapter 3: Coarse grid">
+          <span class="rail-tooltip">03 · Coarse grid</span>
         </button>
         <button class="rail-dot" data-chapter="3" aria-label="Chapter 4: 4 Rotated Taps">
           <span class="rail-tooltip">04 · 4 Rotated Taps</span>
@@ -100,6 +101,7 @@
       <div class="section-header">
         <div class="section-eyebrow">PLAYGROUND</div>
         <h2 class="section-title">Try it live.</h2>
+        <p>WebGL preview of the tap positions. Size changes grid density. This preview uses a fixed 5×5 filter and its own motion model.</p>
       </div>
 
       <!-- Controls Toolbar -->
@@ -117,16 +119,16 @@
           <div class="segmented" id="mode-toggle" role="radiogroup" aria-label="Blur algorithm mode">
             <button class="seg-btn" data-mode="static" role="radio" aria-checked="false">Static BN-RC4</button>
             <button class="seg-btn active" data-mode="temporal" role="radio" aria-checked="true">Temporal T-BN-RC4</button>
-            <button class="seg-btn" data-mode="exact" role="radio" aria-checked="false">Exact</button>
+            <button class="seg-btn" data-mode="coverage" role="radio" aria-checked="false">Complementary 16</button>
           </div>
         </div>
 
         <div class="control-group control-slider">
           <div class="slider-head">
-            <span class="control-label">Blur Radius σ</span>
-            <span class="slider-readout" id="sigma-readout">48 px</span>
+            <span class="control-label">Preview size</span>
+            <span class="slider-readout" id="sigma-readout">48</span>
           </div>
-          <input type="range" id="sigma-slider" min="14" max="96" value="48" step="2" aria-label="Blur radius sigma" />
+          <input type="range" id="sigma-slider" min="14" max="96" value="48" step="2" aria-label="Preview size" />
         </div>
 
         <div class="control-group">
@@ -144,7 +146,7 @@
 
         <!-- Corner Labels -->
         <div class="pg-tag pg-tag-left">Original Photo</div>
-        <div class="pg-tag pg-tag-right" id="pg-mode-tag">Temporal T-BN-RC4 · σ = 48 px</div>
+        <div class="pg-tag pg-tag-right" id="pg-mode-tag">Temporal T-BN-RC4 · size 48</div>
 
         <!-- Draggable Split Divider Handle -->
         <div class="pg-divider" id="pg-divider" role="slider" tabindex="0" aria-label="Before and after split divider" aria-valuemin="5" aria-valuemax="95" aria-valuenow="48">
@@ -159,16 +161,16 @@
         <!-- Bottom Live Telemetry Strip -->
         <div class="pg-telemetry">
           <div class="pg-stat">
-            <span class="pg-stat-k">Coarse Field</span>
-            <span class="pg-stat-v" id="pg-stat-kb">31 KB</span>
+            <span class="pg-stat-k">One RGBA8 texture</span>
+            <span class="pg-stat-v" id="pg-stat-kb">—</span>
           </div>
           <div class="pg-stat">
-            <span class="pg-stat-k">Effective Samples</span>
-            <span class="pg-stat-v" id="pg-stat-taps">16–20 (φ-EMA)</span>
+            <span class="pg-stat-k">Source taps / cell</span>
+            <span class="pg-stat-v" id="pg-stat-taps">4</span>
           </div>
           <div class="pg-stat">
-            <span class="pg-stat-k">4K M3 Cost</span>
-            <span class="pg-stat-v pg-stat-accent" id="pg-stat-ms">0.038 ms</span>
+            <span class="pg-stat-k">WebGL grid</span>
+            <span class="pg-stat-v pg-stat-accent" id="pg-stat-ms">—</span>
           </div>
         </div>
       </div>
@@ -176,135 +178,78 @@
   </section>
 
   <!-- =========================================================
-       VERIFIED APPLE M3 4K GPU BENCHMARKS
+       NATIVE APPLE M3 4K GPU BENCHMARKS
        ========================================================= -->
   <section class="benchmarks-section" id="benchmarks">
     <div class="section-shell">
       <div class="section-header">
-        <div class="section-eyebrow">APPLE M3 · 4K · σ = 48</div>
-        <h2 class="section-title">Faster than copying the frame.</h2>
+        <div class="section-eyebrow">NATIVE METAL · APPLE M3 · 4K · σ = 64</div>
+        <h2 class="section-title">Full-frame GPU time.</h2>
       </div>
 
       <div class="bench-card" id="bench-card">
         <div class="bench-list" id="bench-list">
-          <div class="bench-row" data-ms="2.01" data-max="2.10" data-tier="legacy">
+          <div class="bench-row" data-ms="1.722" data-max="1.8" data-tier="legacy">
             <div class="bench-meta">
-              <span class="bench-name">Dual Kawase</span>
-              <span class="bench-note">Multi-pass pyramid</span>
+              <span class="bench-name">Box chain</span>
+              <span class="bench-note">S = 32 · 52.27 dB</span>
             </div>
-            <div class="bench-bar-wrap">
-              <div class="bench-bar"></div>
-            </div>
-            <div class="bench-val">2.01 ms</div>
+            <div class="bench-bar-wrap"><div class="bench-bar"></div></div>
+            <div class="bench-val">1.722 ms</div>
           </div>
-
-          <div class="bench-row" data-ms="1.27" data-max="2.10" data-tier="baseline">
+          <div class="bench-row" data-ms="1.534" data-max="1.8" data-tier="baseline">
             <div class="bench-meta">
               <span class="bench-name">Apple MPS</span>
-              <span class="bench-note">MPSImageGaussianBlur</span>
+              <span class="bench-note">56.84 dB</span>
             </div>
-            <div class="bench-bar-wrap">
-              <div class="bench-bar"></div>
-            </div>
-            <div class="bench-val">1.27 ms</div>
+            <div class="bench-bar-wrap"><div class="bench-bar"></div></div>
+            <div class="bench-val">1.534 ms</div>
           </div>
-
-          <div class="bench-row" data-ms="1.26" data-max="2.10" data-tier="legacy">
+          <div class="bench-row" data-ms="1.266" data-max="1.8" data-tier="hb-exact">
             <div class="bench-meta">
-              <span class="bench-name">Smol Gaussian</span>
-              <span class="bench-note">Linear-tap separable</span>
+              <span class="bench-name">Dense</span>
+              <span class="bench-note">Guarded · 56.30 dB</span>
             </div>
-            <div class="bench-bar-wrap">
-              <div class="bench-bar"></div>
-            </div>
-            <div class="bench-val">1.26 ms</div>
+            <div class="bench-bar-wrap"><div class="bench-bar"></div></div>
+            <div class="bench-val">1.266 ms</div>
           </div>
-
-          <div class="bench-row bench-row-ref" data-ms="0.84" data-max="2.10" data-tier="memcpy">
+          <div class="bench-row" data-ms="0.983" data-max="1.8" data-tier="hb-rc8">
             <div class="bench-meta">
-              <span class="bench-name">Raw memcpy</span>
-              <span class="bench-note">Zero blur baseline</span>
+              <span class="bench-name">Bit reversal</span>
+              <span class="bench-note">Guarded · 54.45 dB</span>
             </div>
-            <div class="bench-bar-wrap">
-              <div class="bench-bar"></div>
-            </div>
-            <div class="bench-val">0.84 ms</div>
+            <div class="bench-bar-wrap"><div class="bench-bar"></div></div>
+            <div class="bench-val">0.983 ms</div>
           </div>
-
-          <div class="bench-row" data-ms="0.40" data-max="2.10" data-tier="hb-exact">
+          <div class="bench-row" data-ms="0.966" data-max="1.8" data-tier="hb-rc4">
             <div class="bench-meta">
-              <span class="bench-name">HyperBlur-Exact ZC</span>
-              <span class="bench-note">3.2× vs MPS</span>
+              <span class="bench-name">Complementary 16</span>
+              <span class="bench-note">Guarded · 54.85 dB</span>
             </div>
-            <div class="bench-bar-wrap">
-              <div class="bench-bar"></div>
-            </div>
-            <div class="bench-val">0.40 ms</div>
+            <div class="bench-bar-wrap"><div class="bench-bar"></div></div>
+            <div class="bench-val">0.966 ms</div>
           </div>
-
-          <div class="bench-row" data-ms="0.077" data-max="2.10" data-tier="hb-rc8">
+          <div class="bench-row" data-ms="0.899" data-max="1.8" data-tier="legacy">
             <div class="bench-meta">
-              <span class="bench-name">HyperBlur BN-RC8 ZC</span>
-              <span class="bench-note">16.5× vs MPS</span>
+              <span class="bench-name">Ring 4</span>
+              <span class="bench-note">Guarded · 36.80 dB</span>
             </div>
-            <div class="bench-bar-wrap">
-              <div class="bench-bar"></div>
-            </div>
-            <div class="bench-val">0.077 ms</div>
-          </div>
-
-          <div class="bench-row bench-row-hero" data-ms="0.038" data-max="2.10" data-tier="hb-rc4">
-            <div class="bench-meta">
-              <span class="bench-name">HyperBlur BN-RC4 ZC</span>
-              <span class="bench-note">33× vs MPS · 22× vs memcpy</span>
-            </div>
-            <div class="bench-bar-wrap">
-              <div class="bench-bar"></div>
-            </div>
-            <div class="bench-val">0.038 ms</div>
+            <div class="bench-bar-wrap"><div class="bench-bar"></div></div>
+            <div class="bench-val">0.899 ms</div>
           </div>
         </div>
-
-        <!-- Subtle Reference Summary Trio -->
-        <div class="bench-highlights">
-          <div class="hl-item">
-            <span class="hl-num">33×</span>
-            <span class="hl-label">vs Apple MPS</span>
-          </div>
-          <div class="hl-item">
-            <span class="hl-num">22×</span>
-            <span class="hl-label">vs 4K memcpy</span>
-          </div>
-          <div class="hl-item">
-            <span class="hl-num">31 KB</span>
-            <span class="hl-label">Coarse grid</span>
-          </div>
-        </div>
+        <p>Median of three run medians. PSNR is the mean over four synthetic frames against a full-resolution FP32 reference. Guarded variants sample outside the frame with clamped edge pixels. Flutter uses a different renderer.</p>
       </div>
-
-      <!-- Architecture Portability Strip -->
-      <div class="portability-strip" aria-label="Supported GPU APIs">
+      <div class="portability-strip">
         <div class="port-pills">
-          <span class="port-pill">Metal 4</span>
-          <span class="port-sep" aria-hidden="true">•</span>
-          <span class="port-pill">Vulkan</span>
-          <span class="port-sep" aria-hidden="true">•</span>
-          <span class="port-pill">DirectX 12</span>
-          <span class="port-sep" aria-hidden="true">•</span>
-          <span class="port-pill">WebGPU</span>
-          <span class="port-sep" aria-hidden="true">•</span>
-          <span class="port-pill">CUDA</span>
+          <a class="port-pill" href="benchmarks.html">Results &amp; limitations</a>
+          <a class="port-pill" href="https://github.com/Rahiche/hyperblur/blob/main/RESULTS.md">Explore the results</a>
+          <a class="port-pill" href="https://github.com/Rahiche/hyperblur">Flutter package</a>
         </div>
       </div>
     </div>
   </section>
-
-  <footer class="site-footer">
-    <span>HyperBlur</span>
-    <span aria-hidden="true">·</span>
-    <span>0.038 ms 4K GPU Blur</span>
-  </footer>
-
+  <footer class="site-footer">HyperBlur · Approximate wide-radius blur</footer>
   <script src="app.js"></script>
 </body>
 </html>

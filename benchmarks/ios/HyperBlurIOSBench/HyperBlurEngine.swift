@@ -35,7 +35,6 @@ struct BenchmarkEntry {
     let shortName: String
     let sigmaUsed: Float
     let medianMs: Double
-    let speedupVsMPS: Double?
 }
 
 struct ResolutionBenchmarkResult {
@@ -57,24 +56,14 @@ struct FullBenchmarkReport {
         var lines: [String] = []
         lines.append("HYPERBLUR iOS GPU BENCH [DONE]")
         lines.append("\(gpuName) | iOS \(systemVersion) | Med/40 (+10w)")
-        lines.append("Algorithm            4K σ64 (vsMPS)  1080p σ32 (vsMPS)")
+        lines.append("Algorithm             4K σ64      1080p σ32")
         lines.append("------------------------------------------------------")
         for i in 0..<suite4K.entries.count {
             let e4 = suite4K.entries[i]
             let e1 = suite1080p.entries[i]
             let namePad = e4.shortName.padding(toLength: 19, withPad: " ", startingAt: 0)
-            let s4: String
-            let s1: String
-            if let sp4 = e4.speedupVsMPS {
-                s4 = String(format: "%5.2fms (%4.1fx)", e4.medianMs, sp4)
-            } else {
-                s4 = String(format: "%5.2fms (σ=3 )", e4.medianMs)
-            }
-            if let sp1 = e1.speedupVsMPS {
-                s1 = String(format: "%5.2fms (%4.1fx)", e1.medianMs, sp1)
-            } else {
-                s1 = String(format: "%5.2fms (σ=3 )", e1.medianMs)
-            }
+            let s4 = String(format: "%7.3f ms", e4.medianMs)
+            let s1 = String(format: "%7.3f ms", e1.medianMs)
             lines.append("\(namePad) \(s4)  \(s1)")
         }
         return lines.joined(separator: "\n")
@@ -130,7 +119,7 @@ final class HyperBlurIOSEngine {
     var cardRect = SIMD4<Float>(0.20, 0.24, 0.80, 0.48)
     var dockRect = SIMD4<Float>(0.0, 0.0, 0.0, 0.0)
     var lastLiveBlurMs: Double = 0.04
-    var lastLiveTotalMs: Double = 0.50
+    var lastLiveTotalMs: Double = 0
 
     init() {
         guard let dev = MTLCreateSystemDefaultDevice(),
@@ -603,21 +592,20 @@ final class HyperBlurIOSEngine {
         }
 
         let specs: [(key: String, displayName: String, shortName: String, sigma: Float)] = [
-            ("copy",           "Raw Copy",                             "Raw Copy",           sigma),
+            ("copy",           "Compute copy",                             "Compute copy",           sigma),
             ("mps",            "Apple MPSImageGaussianBlur",           "MPS Gaussian",       sigma),
             ("kawase",         "Dual Kawase",                          "Dual Kawase",        sigma),
-            ("smol",           "Smol Gaussian",                        "Smol Gaussian",      sigma),
-            ("hyper_exact_zc", "HyperBlur-Exact (ZeroCopy)",           "HyperBlur-Exact ZC", sigma),
-            ("bnrc4_zc",       "HyperBlur BN-RC4 (Static ZC)",         "HB BN-RC4 (Static)", sigma),
-            ("tbnrc4_zc",      "HyperBlur T-BN-RC4 (Temporal ZC)",     "HB T-BN-RC4 (Temp)", sigma),
-            ("tbnrc8_zc",      "HyperBlur T-BN-RC8 (Temporal ZC)",     "HB T-BN-RC8 (Temp)", sigma),
+            ("smol",           "Box chain",                        "Box chain",      sigma),
+            ("hyper_exact_zc", "Dense field",           "Dense field", sigma),
+            ("bnrc4_zc",       "HyperBlur BN-RC4 (Static ZC)",         "Ring4 field", sigma),
+            ("tbnrc4_zc",      "HyperBlur T-BN-RC4 (Temporal ZC)",     "T-BN-RC4 field", sigma),
+            ("tbnrc8_zc",      "HyperBlur T-BN-RC8 (Temporal ZC)",     "T-BN-RC8 field", sigma),
             ("matrix",         "HyperBlur-Matrix (simd8x8 @ sigma=3)", "HB-Matrix (σ=3)",    3.0),
         ]
 
         let warmupRuns = 10
         let timedRuns = 40
         var rawMedians: [(spec: (key: String, displayName: String, shortName: String, sigma: Float), medianMs: Double)] = []
-        var mpsBaselineMs: Double = 1.0
 
         NSLog("HYPERBLUR_IOS_BENCH: ================================================================")
         NSLog("HYPERBLUR_IOS_BENCH: Suite %@ (%dx%d, sigma=%.1f) on %@", label, width, height, sigma, device.name)
@@ -649,32 +637,22 @@ final class HyperBlurIOSEngine {
                 }
             }
             timesMs.sort()
-            let med = timesMs[timesMs.count / 2]
-            if spec.key == "mps" {
-                mpsBaselineMs = max(0.0001, med)
-            }
+            let med = (timesMs[timesMs.count / 2 - 1] + timesMs[timesMs.count / 2]) / 2
             rawMedians.append((spec, med))
         }
 
         var entries: [BenchmarkEntry] = []
         for item in rawMedians {
-            let sp: Double? = (item.spec.key == "matrix") ? nil : (mpsBaselineMs / max(0.0001, item.medianMs))
             let entry = BenchmarkEntry(
                 key: item.spec.key,
                 displayName: item.spec.displayName,
                 shortName: item.spec.shortName,
                 sigmaUsed: item.spec.sigma,
-                medianMs: item.medianMs,
-                speedupVsMPS: sp
+                medianMs: item.medianMs
             )
             entries.append(entry)
-            if let speedup = sp {
-                NSLog("HYPERBLUR_IOS_BENCH: [%@] %-38s | %7.4f ms | %6.2fx vs MPS",
-                      label, (item.spec.displayName as NSString).utf8String!, item.medianMs, speedup)
-            } else {
-                NSLog("HYPERBLUR_IOS_BENCH: [%@] %-38s | %7.4f ms | (sigma=3.0)",
-                      label, (item.spec.displayName as NSString).utf8String!, item.medianMs)
-            }
+            NSLog("HYPERBLUR_IOS_BENCH [%@] %@ | %7.4f ms | sigma %.1f",
+                  label, item.spec.shortName, item.medianMs, item.spec.sigma)
         }
 
         return ResolutionBenchmarkResult(label: label, width: width, height: height, sigma: sigma, entries: entries)

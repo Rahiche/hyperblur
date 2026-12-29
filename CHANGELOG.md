@@ -1,19 +1,16 @@
+## 0.3.0
+
+* Added `HyperBlurPanelGroup` to draw a union of rounded regions from one shared field.
+* Added `HyperBlurScope.sampleFullImage`, `HyperBlurPipeline.processImage(preserveEdges: true)`, and `HyperBlurImage.fromField`. Balanced and temporal full images at stride 32 use complementary 2×2 footprints and phase-balanced residual weights over the supported range.
+* Changed capture costs. Fast renders directly to the grid. Balanced and temporal oversample it. The legacy `exact` tier now uses full-resolution input and dense reduction in a scope or image pipeline. Expect changes in appearance and memory usage.
+* Fixed static background replacement, idle controller refresh, live ticker toggling, device pixel ratio changes, affine coordinate mapping, edge registration and history reset. Updated sRGB handling, alpha clamping and fractional scroll sampling.
+* Made stochastic wide-radius standalone filtering opt-in. Added strict shader warm-up for diagnostics.
+* Added pixel tests, reproducible frame traces and native benchmark protocols. Corrected older speed, memory, precision and display-rate claims.
+
 ## 0.2.0
 
-* **Zero-Copy Shared Coarse Lattice (`HyperBlurScope` + `HyperBlurCard` + `HyperBlurPipeline`):** Captures and filters a live background once into a tiny L1/L2-resident coarse texture (`3.9–31 KB`, up to **11,800× less GPU backdrop memory** than per-card `BackdropFilter`) and shares it across any number of glass cards via a zero-rebuild `ValueNotifier`.
-* **Eliminated Artificial Blur Noise:**
-  * Replaced stochastic single-pass diagonal IGN grain in standalone `HyperBlur` / `HyperBlurGlass` with automatic `HyperBlurScope` upgrade, exact deterministic `5×5` Gaussian for small radii (`σ ≤ 6`), and clean hardware `ImageFilter.blur` fallback outside `HyperBlurScope`.
-  * Upgraded `hyperblur_downsample.frag` (`balanced` / `exact`) to deterministic `4×4` (16-tap) and `5×5` (25-tap) Gaussian-weighted stratified block decimation — zero stochastic grain and zero temporal boiling.
-  * Reduced optional reconstruction debanding dither to subtle `±0.35/255` and disabled it by default.
-* **Flutter Impeller Nearest-Neighbor Sampler Fix:** Upgraded `hyperblur_reconstruct.frag` to an exact discrete 4×4 L1-cached Cubic B-Spline and `hyperblur_residual.frag` to an exact discrete ±6 (13-texel) separable Gaussian, eliminating blocky square artifacts on Impeller Metal/Vulkan.
-* **Linear-Light Highlight Preservation:** Added gamma-2.0 linear-light downsampling and decoding (`+4% to +10%` highlight energy retention vs sRGB blur) and fixed premultiplied-alpha tint/specular blending.
-* **Variance-Clamped Temporal EMA (`HyperBlurTier.temporal`):** Replaced the v0.1.0 120Hz `Ticker` `setState` shimmer loop with a real 3×3 neighborhood-clamped `hyperblur_temporal.frag` shader.
-* **Fixed Scale Support & Handle Reuse:** Extended `HyperBlurMath.scaleForSigma` so `σ_res ≤ 2.0` up to `σ = 512 px`, and eliminated per-frame `FragmentShader.dispose()` churn in `HyperBlurImage`.
+* Introduced shared background capture, card widgets, an explicit image pipeline, optional temporal smoothing and dithering. The original sampled image tiers had incomplete pixel coverage.
 
 ## 0.1.0
 
-* Initial release of `hyperblur`.
-* Added `HyperBlur` backdrop blur widget and `HyperBlurGlass` frosted glass card powered by Impeller/Skia fragment shaders (`BN-RC4`, `BN-RC8`, `T-BN-RC4`, and 4-tap Cubic B-Spline reconstruction).
-* Added `HyperBlurImage` for zero-copy 4-tap Cubic B-Spline reconstruction from pre-downsampled coarse backdrops.
-* Added `HyperBlurMath` analytical variance budgeting, `ceil(H/S)` exact-UV registration helpers, temporal Péclet lag estimation, and tier recommendation utilities.
-* Automatic fallback to Flutter's built-in `ImageFilter.blur` when shader image filters are unavailable.
+* Initial widgets, coarse image viewer, blur scale helpers and experimental shaders.

@@ -4,31 +4,19 @@ import 'dart:ui' show Size;
 /// Quality and performance tier for [HyperBlur], [HyperBlurGlass], and
 /// [HyperBlurScope].
 enum HyperBlurTier {
-  /// Ultra-fast 4-tap Blue-Noise Rotated Centrosymmetric (`BN-RC4`) coarse
-  /// lattice (or 5-pair separable bilinear in standalone mode).
-  ///
-  /// Best for large-radius UI backdrops, 120 Hz animations, and many stacked
-  /// frosted glass panels.
+  /// Direct coarse capture in a scope. One sample per row and column
+  /// for larger blocks of an explicit image. Use for low-detail content.
   fast,
 
-  /// Temporally stratified `T-BN-RC4` using golden-ratio phase offsets and
-  /// 3×3 neighborhood variance-clamped EMA on the coarse grid.
-  ///
-  /// Eliminates shimmer during smooth camera pans and feed scrolling with zero
-  /// ghosting.
+  /// Balanced sampling with optional motion-compensated history blending.
   temporal,
 
-  /// Balanced 8-tap dual-ring `BN-RC8` (or 8-pair separable bilinear in
-  /// standalone mode).
-  ///
-  /// High single-frame fidelity over photos and rich gradients while staying
-  /// well under a 120 Hz frame budget.
+  /// Oversampled scope capture. Uses complementary footprints on full
+  /// images at scale 32 and two permutations on smaller sparse tiles.
   balanced,
 
-  /// High-fidelity 12-tap three-ring centrosymmetric pass (or 12-pair
-  /// separable bilinear in standalone mode).
-  ///
-  /// Best for crisp 1px UI typography, wireframes, and high-contrast HDR edges.
+  /// Full-resolution input followed by dense block reduction. The legacy
+  /// name describes coverage. The final blur still approximates a Gaussian.
   exact,
 }
 
@@ -76,12 +64,8 @@ abstract final class HyperBlurMath {
   /// Plastic-constant reciprocal (`ρ⁻¹ ≈ 0.75487766625`) for radial phase shift.
   static const double plasticReciprocal = 0.7548776662466927;
 
-  /// Selects the optimal power-of-two decimation scale `S` for a Gaussian
-  /// standard deviation [sigma] in physical pixels.
-  ///
-  /// Keeps `sigmaRes <= 1.90` across all `sigma` up to 512+ px so the
-  /// separable 13-texel coarse residual preserves >99.7% of Gaussian tail
-  /// energy without box truncation.
+  /// Selects the grid scale for a target standard deviation in physical
+  /// pixels. The residual shader supports sigma up to 3.5 on the fine grid.
   static int scaleForSigma(double sigma) {
     if (sigma <= 3.5) return 1;
     if (sigma <= 8.5) return 4;
@@ -93,21 +77,71 @@ abstract final class HyperBlurMath {
     return 1 << math.max(7, exp);
   }
 
-  /// Computes the variance-conserving coarse residual standard deviation
+  /// Estimates the coarse residual standard deviation
   /// `sigmaRes` in coarse texels:
   ///
   /// `sigmaRes = sqrt(max(0, sigma^2 / S^2 - 5/12 + 1/(12*S^2)))`
   ///
   /// This accounts for both the downsampling box variance `(S^2 - 1)/12` and
-  /// the 4-tap Cubic B-Spline reconstruction variance `S^2 / 3`.
+  /// the cubic B-Spline reconstruction variance `S^2 / 3`.
   static double residualSigma(double sigma, [int? scale]) {
     final s = scale ?? scaleForSigma(sigma);
-    if (s <= 1) return math.max(0.0, sigma);
+    if (s <= 1) return math.sqrt(math.max(0.0, sigma * sigma - 1 / 3));
     final sf = s.toDouble();
     final variance =
         (sigma * sigma) / (sf * sf) - (5.0 / 12.0) + (1.0 / (12.0 * sf * sf));
     return variance <= 0.0 ? 0.0 : math.sqrt(variance);
   }
+
+  /// One-sided, normalized residual taps, including the center. At scale 32
+  /// the complementary sampler can suppress all nonconstant 4-periodic modes
+  /// with equal sums per offset mod 4. See RESULTS.md for the projection.
+  static List<double> residualWeights(
+    double sigmaRes, {
+    bool matchPhases = false,
+  }) {
+    if (!sigmaRes.isFinite || sigmaRes < 0 || sigmaRes > 3.5) {
+      throw RangeError.value(sigmaRes, 'sigmaRes');
+    }
+    if (sigmaRes == 0) return const [1];
+    final radius = (3 * sigmaRes).ceil();
+    final variance = sigmaRes * sigmaRes;
+    final w = List.generate(
+      radius + 1,
+      (i) => math.exp(-0.5 * i * i / variance),
+    );
+    final total = 1 + 2 * w.skip(1).fold(0.0, (a, b) => a + b);
+    final normal = [for (final v in w) v / total];
+    if (!matchPhases || sigmaRes < 1.6 || sigmaRes > 2.05) return normal;
+    final mass = List.filled(4, 0.0);
+    final moment = List.filled(4, 0.0);
+    for (int i = -radius; i <= radius; i++) {
+      mass[i % 4] += normal[i.abs()];
+      moment[i % 4] += i * i * normal[i.abs()];
+    }
+    final q = <double>[], delta = <double>[];
+    double second = 0, spread = 0;
+    for (int i = 0; i <= radius; i++) {
+      final r = i % 4;
+      q.add(normal[i] / (4 * mass[r]));
+      delta.add(i * i - moment[r] / mass[r]);
+      final both = (i == 0 ? 1 : 2) * q[i];
+      second += both * i * i;
+      spread += both * delta[i] * delta[i];
+    }
+    final slope = (variance - second) / spread;
+    final taps = [
+      for (int i = 0; i <= radius; i++) q[i] * (1 + slope * delta[i]),
+    ];
+    return taps.every((t) => t.isFinite && t >= 0) ? taps : normal;
+  }
+
+  /// Physical pixels per captured pixel before a scope builds its field.
+  static int captureScale(HyperBlurTier tier, int scale) => switch (tier) {
+    HyperBlurTier.fast => scale,
+    HyperBlurTier.exact => 1,
+    HyperBlurTier.balanced || HyperBlurTier.temporal => math.max(1, scale ~/ 4),
+  };
 
   /// Computes exact `ceil(W/S) × ceil(H/S)` coarse grid dimensions and
   /// physical UV registration scale to avoid non-divisible edge stretching.
@@ -130,9 +164,8 @@ abstract final class HyperBlurMath {
   ///
   /// `Pe_t = (velocityPxPerFrame / sigma) * ((1 - alpha) / alpha)`
   ///
-  /// Values `<= 0.15` are variance-dominated (temporal stratification wins);
-  /// values `> 0.15` without motion vectors should favor static `BN-RC` or
-  /// motion-compensated history reprojection.
+  /// The tier helper uses 0.15 as a tunable rule of thumb for motion.
+  /// Validate this choice on your content.
   static double temporalPeclet({
     required double velocityPxPerFrame,
     required double sigma,
@@ -157,7 +190,7 @@ abstract final class HyperBlurMath {
       sigma: sigma,
     );
     if (pe > 0.15) return HyperBlurTier.fast;
-    return velocityPxPerFrame > 0.0
+    return velocityPxPerFrame.abs() > 0.0
         ? HyperBlurTier.temporal
         : HyperBlurTier.balanced;
   }

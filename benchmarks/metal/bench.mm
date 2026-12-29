@@ -263,8 +263,8 @@ int main() {
         NSMutableArray<id<MTLTexture>>* mip = [NSMutableArray arrayWithCapacity:6];
         NSMutableArray<id<MTLTexture>>* mipTmp = [NSMutableArray arrayWithCapacity:6];
         for (int i = 0; i < 6; ++i) {
-            uint32_t mw = std::max(1u, W >> i);
-            uint32_t mh = std::max(1u, H >> i);
+            uint32_t mw = std::max(1u, ((W + (1u<<i)-1)>>i));
+            uint32_t mh = std::max(1u, ((H + (1u<<i)-1)>>i));
             [mip addObject:(i == 0) ? srcTex : makeTex(dev, mw, mh, MTLPixelFormatRGBA8Unorm)];
             [mipTmp addObject:makeTex(dev, mw, mh, MTLPixelFormatRGBA8Unorm)];
         }
@@ -306,7 +306,7 @@ int main() {
             [enc endEncoding];
         });
         double upsampleSRAMMs = benchmarkGPU(queue, 30, 150, ^(id<MTLCommandBuffer> cb) {
-            BlurParams p = {W, H, W >> 4, H >> 4, 32.0f, 0, 0, 16, 1.0f, 0, 0, 0, 0};
+            BlurParams p = {W, H, ((W + (1u<<4)-1)>>4), ((H + (1u<<4)-1)>>4), 32.0f, 0, 0, 16, 1.0f, 0, 0, 0, 0};
             id<MTLComputeCommandEncoder> enc = [cb computeCommandEncoder];
             [enc setComputePipelineState:psoCubicUpSRAM];
             [enc setBytes:&p length:sizeof(p) atIndex:0];
@@ -385,8 +385,12 @@ int main() {
 
             auto printRow = [&](const std::string& name, double ms, id<MTLTexture> evalTex, bool hasMetrics = true) {
                 std::cout << std::left << std::setw(40) << name
-                          << std::right << std::setw(9) << std::setprecision(4) << ms
-                          << std::setw(7) << std::setprecision(2) << (mpsMs / ms) << "x"
+                          << std::right << std::setw(9) << std::setprecision(4) << ms;
+                if (!hasMetrics) {
+                    std::cout << "   field only, excludes reconstruction\n";
+                    return;
+                }
+                std::cout << std::setw(7) << std::setprecision(2) << (mpsMs / ms) << "x"
                           << std::setw(8) << std::setprecision(2) << (kawMs / ms) << "x"
                           << std::setw(8) << std::setprecision(2) << (compCopyMs / ms) << "x";
                 if (hasMetrics && evalTex) {
@@ -396,7 +400,7 @@ int main() {
                               << std::setw(8) << std::setprecision(4) << m.ssim
                               << std::setw(8) << std::setprecision(4) << m.maxErr << "\n";
                 } else {
-                    std::cout << std::setw(9) << "(same)" << std::setw(8) << "(same)" << std::setw(8) << "(same)\n";
+                    std::cout << std::setw(9) << "n/a" << std::setw(8) << "n/a" << std::setw(8) << "n/a\n";
                 }
             };
 
@@ -431,14 +435,14 @@ int main() {
             } else {
                 int kLevel = (sigma <= 40.0f) ? 4 : 5;
                 int S = 1 << kLevel;
-                uint32_t cw = W >> kLevel, ch = H >> kLevel;
+                uint32_t cw = ((W + (1u<<kLevel)-1)>>kLevel), ch = ((H + (1u<<kLevel)-1)>>kLevel);
                 double varRem = (double(sigma) * double(sigma) - (double(S * S - 1) / 12.0) - (double(S * S) / 3.0)) / double(S * S);
                 float resSigma = (varRem > 0.01) ? (float)std::sqrt(varRem) : 0.0f;
                 int resPairs = 0;
                 auto resTaps = makeBilinearGaussian(resSigma, resPairs);
                 id<MTLBuffer> resBuf = [dev newBufferWithBytes:resTaps.data() length:resTaps.size() * sizeof(Float2) options:MTLResourceStorageModeShared];
 
-                // Smol Gaussian
+                // Box chain
                 double smolMs = benchmarkGPU(queue, 30, 150, ^(id<MTLCommandBuffer> cb) {
                     id<MTLComputeCommandEncoder> enc = [cb computeCommandEncoder];
                     [enc setComputePipelineState:psoBoxDown];
@@ -456,7 +460,7 @@ int main() {
                     [enc dispatchThreads:MTLSizeMake(W, H, 1) threadsPerThreadgroup:MTLSizeMake(16, 16, 1)];
                     [enc endEncoding];
                 });
-                printRow("Smol Gaussian (Aras, Oct 2026)", smolMs, dstTex);
+                printRow("Local box chain", smolMs, dstTex);
 
                 auto encodeCore = ^(id<MTLComputeCommandEncoder> enc, uint32_t sparseMode) {
                     BlurParams p = {W, H, cw, ch, sigma, resSigma, resPairs, S, 1.0f, 0, 0, 0, sparseMode};
@@ -533,7 +537,7 @@ int main() {
         {
             float sigma = 32.0f;
             int kLevel = 4, S = 16;
-            uint32_t cw = W >> kLevel, ch = H >> kLevel;
+            uint32_t cw = ((W + (1u<<kLevel)-1)>>kLevel), ch = ((H + (1u<<kLevel)-1)>>kLevel);
             double varRem = (double(sigma) * double(sigma) - (double(S * S - 1) / 12.0) - (double(S * S) / 3.0)) / double(S * S);
             float resSigma = (float)std::sqrt(varRem);
             int resPairs = 0;

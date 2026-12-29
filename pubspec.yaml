@@ -1,9 +1,8 @@
 name: hyperblur
 description: >-
-  Sub-millisecond Gaussian blur and 120Hz Liquid Glass widgets for Flutter,
-  powered by Blue-Noise Rotated Centrosymmetric (BN-RC) and 4-tap Cubic
-  B-Spline Impeller GPU shaders.
-version: 0.2.0
+  Approximate wide-radius blur and frosted glass for Flutter. Share a captured
+  background across cards or batch many panels into one clipped surface.
+version: 0.3.0
 homepage: https://rahiche.github.io/hyperblur/
 repository: https://github.com/Rahiche/hyperblur
 issue_tracker: https://github.com/Rahiche/hyperblur/issues
