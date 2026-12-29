@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HyperBlur — Faster Than Copying Pixels</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Floating Minimal Top Navigation -->
+  <header class="top-nav" id="top-nav">
+    <a href="#hero" class="nav-brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span>HyperBlur</span>
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#story-track">How It Works</a>
+      <a href="#playground">Live Playground</a>
+      <a href="#benchmarks">M3 Benchmarks</a>
+    </nav>
+    <div class="nav-metric" aria-label="Peak performance">
+      <span class="metric-pulse" aria-hidden="true"></span>
+      <span>0.038 ms · 4K</span>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       HERO SECTION (0% Scroll) — Interactive Draggable Liquid Glass
+       ========================================================= -->
+  <section class="hero" id="hero">
+    <canvas id="hero-canvas" class="hero-canvas" aria-label="Interactive Liquid Glass over Tokyo Neon"></canvas>
+
+    <div class="hero-vignette" aria-hidden="true"></div>
+
+    <div class="hero-content">
+      <div class="hero-badge" role="status">
+        <span class="badge-glow" aria-hidden="true"></span>
+        <span>33× faster than Apple MPS</span>
+        <span class="badge-sep" aria-hidden="true">•</span>
+        <span class="badge-accent">0.038 ms at 4K</span>
+      </div>
+
+      <h1 class="hero-title">
+        <span class="title-primary">HyperBlur.</span>
+        <span class="title-gradient">Faster than copying pixels.</span>
+      </h1>
+
+      <p class="hero-subtitle">
+        Zero-copy coarse-lattice GPU blur that fits inside L1 cache.
+      </p>
+    </div>
+
+    <div class="hero-drag-hint" id="hero-drag-hint">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 2V22M2 12H22M12 2L9 5M12 2L15 5M12 22L9 19M12 22L15 19M2 12L5 9M2 12L5 15M22 12L19 9M22 12L19 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>Drag the Liquid Glass lens anywhere</span>
+    </div>
+
+    <a href="#story-track" class="scroll-cue" aria-label="Scroll to see how HyperBlur works">
+      <span>Scroll to see how</span>
+      <span class="scroll-line" aria-hidden="true"></span>
+    </a>
+  </section>
+
+  <!-- =========================================================
+       STICKY SCROLLYTELLING VISUAL JOURNEY (6 Seamless Chapters)
+       ========================================================= -->
+  <section class="story-track" id="story-track" aria-label="Interactive visual explanation of HyperBlur">
+    <div class="story-sticky">
+      <canvas id="story-canvas" class="story-canvas"></canvas>
+
+      <!-- Subtle gradient scrims for guaranteed headline contrast -->
+      <div class="story-scrim-top" aria-hidden="true"></div>
+      <div class="story-scrim-bottom" aria-hidden="true"></div>
+
+      <!-- Minimal Chapter Copy Overlay (1 short headline + 1 crisp line) -->
+      <div class="story-overlay" id="story-overlay">
+        <div class="story-eyebrow" id="story-eyebrow">01 / THE PIXEL GRID</div>
+        <h2 class="story-headline" id="story-headline">Every 4K frame hides 8.3M pixels.</h2>
+        <p class="story-caption" id="story-caption">
+          Zoom into a single glowing neon edge — where every GPU blur begins.
+        </p>
+      </div>
+
+      <!-- Live Telemetry HUD Pill (contextual per chapter) -->
+      <div class="story-hud" id="story-hud" aria-live="polite">
+        <div class="hud-item">
+          <span class="hud-label" id="hud-label-1">MAGNIFICATION</span>
+          <span class="hud-value" id="hud-value-1">1.0×</span>
+        </div>
+        <div class="hud-divider" aria-hidden="true"></div>
+        <div class="hud-item">
+          <span class="hud-label" id="hud-label-2">RESOLUTION</span>
+          <span class="hud-value" id="hud-value-2">3840 × 2160</span>
+        </div>
+      </div>
+
+      <!-- Right-side 6-Chapter Quick Navigation Rail -->
+      <aside class="chapter-rail" id="chapter-rail" aria-label="Story chapters">
+        <button class="rail-dot active" data-chapter="0" aria-label="Chapter 1: Zoom into pixels">
+          <span class="rail-tooltip">01 · Pixels</span>
+        </button>
+        <button class="rail-dot" data-chapter="1" aria-label="Chapter 2: The Memory Wall">
+          <span class="rail-tooltip">02 · Memory Wall</span>
+        </button>
+        <button class="rail-dot" data-chapter="2" aria-label="Chapter 3: Direct Coarse Lattice">
+          <span class="rail-tooltip">03 · 31 KB Lattice</span>
+        </button>
+        <button class="rail-dot" data-chapter="3" aria-label="Chapter 4: Blue-Noise Rotated Centrosymmetric">
+          <span class="rail-tooltip">04 · BN-RC4</span>
+        </button>
+        <button class="rail-dot" data-chapter="4" aria-label="Chapter 5: Golden-Ratio Temporal Stabilization">
+          <span class="rail-tooltip">05 · Temporal φ</span>
+        </button>
+        <button class="rail-dot" data-chapter="5" aria-label="Chapter 6: Zero-Copy Cubic B-Spline">
+          <span class="rail-tooltip">06 · Liquid Glass</span>
+        </button>
+      </aside>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       INTERACTIVE LIVE PLAYGROUND
+       ========================================================= -->
+  <section class="playground-section" id="playground">
+    <div class="section-shell">
+      <div class="section-header">
+        <div class="section-eyebrow">INTERACTIVE LAB</div>
+        <h2 class="section-title">See the lattice in real time.</h2>
+        <p class="section-subtitle">
+          Drag the split divider, adjust blur radius, and enable scroll motion to watch golden-ratio stabilization eliminate shimmer.
+        </p>
+      </div>
+
+      <!-- Controls Toolbar -->
+      <div class="pg-controls" role="region" aria-label="Playground controls">
+        <div class="control-group">
+          <span class="control-label">Scene</span>
+          <div class="segmented" id="scene-toggle" role="radiogroup" aria-label="Scene selection">
+            <button class="seg-btn active" data-scene="tokyo" role="radio" aria-checked="true">Tokyo Neon</button>
+            <button class="seg-btn" data-scene="alpine" role="radio" aria-checked="false">Dolomites Sunrise</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Sampling Mode</span>
+          <div class="segmented" id="mode-toggle" role="radiogroup" aria-label="Blur algorithm mode">
+            <button class="seg-btn" data-mode="static" role="radio" aria-checked="false">Static BN-RC4</button>
+            <button class="seg-btn active" data-mode="temporal" role="radio" aria-checked="true">Temporal T-BN-RC4</button>
+            <button class="seg-btn" data-mode="exact" role="radio" aria-checked="false">Exact</button>
+          </div>
+        </div>
+
+        <div class="control-group control-slider">
+          <div class="slider-head">
+            <span class="control-label">Blur Radius σ</span>
+            <span class="slider-readout" id="sigma-readout">48 px</span>
+          </div>
+          <input type="range" id="sigma-slider" min="14" max="96" value="48" step="2" aria-label="Blur radius sigma" />
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Camera Pan</span>
+          <div class="segmented" id="motion-toggle" role="radiogroup" aria-label="Motion test toggle">
+            <button class="seg-btn" data-motion="still" role="radio" aria-checked="false">Still</button>
+            <button class="seg-btn active" data-motion="drift" role="radio" aria-checked="true">Motion Drift</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Split-Screen Viewport -->
+      <div class="pg-stage" id="pg-stage">
+        <canvas id="pg-canvas" class="pg-canvas"></canvas>
+
+        <!-- Corner Labels -->
+        <div class="pg-tag pg-tag-left">Original Photo</div>
+        <div class="pg-tag pg-tag-right" id="pg-mode-tag">Temporal T-BN-RC4 · σ = 48 px</div>
+
+        <!-- Draggable Split Divider Handle -->
+        <div class="pg-divider" id="pg-divider" role="slider" tabindex="0" aria-label="Before and after split divider" aria-valuemin="5" aria-valuemax="95" aria-valuenow="48">
+          <div class="pg-divider-line"></div>
+          <div class="pg-divider-knob">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M9 18L3 12L9 6M15 6L21 12L15 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Bottom Live Telemetry Strip -->
+        <div class="pg-telemetry">
+          <div class="pg-stat">
+            <span class="pg-stat-k">Coarse Field</span>
+            <span class="pg-stat-v" id="pg-stat-kb">31 KB</span>
+          </div>
+          <div class="pg-stat">
+            <span class="pg-stat-k">Effective Samples</span>
+            <span class="pg-stat-v" id="pg-stat-taps">16–20 (φ-EMA)</span>
+          </div>
+          <div class="pg-stat">
+            <span class="pg-stat-k">4K M3 Cost</span>
+            <span class="pg-stat-v pg-stat-accent" id="pg-stat-ms">0.038 ms</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       VERIFIED APPLE M3 4K GPU BENCHMARKS
+       ========================================================= -->
+  <section class="benchmarks-section" id="benchmarks">
+    <div class="section-shell">
+      <div class="section-header">
+        <div class="section-eyebrow">APPLE M3 · 3840 × 2160 · σ = 48 px</div>
+        <h2 class="section-title">Faster than copying the frame.</h2>
+        <p class="section-subtitle">
+          Verified 4K Metal GPU frame times. Lower is better.
+        </p>
+      </div>
+
+      <div class="bench-card" id="bench-card">
+        <div class="bench-list" id="bench-list">
+          <div class="bench-row" data-ms="2.01" data-max="2.10" data-tier="legacy">
+            <div class="bench-meta">
+              <span class="bench-name">Dual Kawase</span>
+              <span class="bench-note">Multi-pass pyramid</span>
+            </div>
+            <div class="bench-bar-wrap">
+              <div class="bench-bar"></div>
+            </div>
+            <div class="bench-val">2.01 ms</div>
+          </div>
+
+          <div class="bench-row" data-ms="1.27" data-max="2.10" data-tier="baseline">
+            <div class="bench-meta">
+              <span class="bench-name">Apple MPS</span>
+              <span class="bench-note">MPSImageGaussianBlur</span>
+            </div>
+            <div class="bench-bar-wrap">
+              <div class="bench-bar"></div>
+            </div>
+            <div class="bench-val">1.27 ms</div>
+          </div>
+
+          <div class="bench-row" data-ms="1.26" data-max="2.10" data-tier="legacy">
+            <div class="bench-meta">
+              <span class="bench-name">Smol Gaussian</span>
+              <span class="bench-note">Linear-tap separable</span>
+            </div>
+            <div class="bench-bar-wrap">
+              <div class="bench-bar"></div>
+            </div>
+            <div class="bench-val">1.26 ms</div>
+          </div>
+
+          <div class="bench-row bench-row-ref" data-ms="0.84" data-max="2.10" data-tier="memcpy">
+            <div class="bench-meta">
+              <span class="bench-name">Raw memcpy</span>
+              <span class="bench-note">4K texture blit — zero blur</span>
+            </div>
+            <div class="bench-bar-wrap">
+              <div class="bench-bar"></div>
+            </div>
+            <div class="bench-val">0.84 ms</div>
+          </div>
+
+          <div class="bench-row" data-ms="0.40" data-max="2.10" data-tier="hb-exact">
+            <div class="bench-meta">
+              <span class="bench-name">HyperBlur-Exact ZC</span>
+              <span class="bench-note">Exact reduction · 3.2× vs MPS</span>
+            </div>
+            <div class="bench-bar-wrap">
+              <div class="bench-bar"></div>
+            </div>
+            <div class="bench-val">0.40 ms</div>
+          </div>
+
+          <div class="bench-row" data-ms="0.077" data-max="2.10" data-tier="hb-rc8">
+            <div class="bench-meta">
+              <span class="bench-name">HyperBlur BN-RC8 ZC</span>
+              <span class="bench-note">8 rotated taps · 16.5× vs MPS</span>
+            </div>
+            <div class="bench-bar-wrap">
+              <div class="bench-bar"></div>
+            </div>
+            <div class="bench-val">0.077 ms</div>
+          </div>
+
+          <div class="bench-row bench-row-hero" data-ms="0.038" data-max="2.10" data-tier="hb-rc4">
+            <div class="bench-meta">
+              <span class="bench-name">HyperBlur BN-RC4 ZC</span>
+              <span class="bench-note">4 rotated taps · 33× vs MPS · 22× vs memcpy</span>
+            </div>
+            <div class="bench-bar-wrap">
+              <div class="bench-bar"></div>
+            </div>
+            <div class="bench-val">0.038 ms</div>
+          </div>
+        </div>
+
+        <!-- Subtle Reference Summary Trio -->
+        <div class="bench-highlights">
+          <div class="hl-item">
+            <span class="hl-num">33×</span>
+            <span class="hl-label">Faster than Apple MPS</span>
+          </div>
+          <div class="hl-item">
+            <span class="hl-num">22×</span>
+            <span class="hl-label">Faster than 4K memcpy</span>
+          </div>
+          <div class="hl-item">
+            <span class="hl-num">31 KB</span>
+            <span class="hl-label">Total coarse working set</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Architecture Portability Strip -->
+      <div class="portability-strip" aria-label="Supported GPU APIs">
+        <span class="port-caption">Zero vendor lock-in. Runs natively on every modern GPU.</span>
+        <div class="port-pills">
+          <span class="port-pill">Metal 4</span>
+          <span class="port-sep" aria-hidden="true">•</span>
+          <span class="port-pill">Vulkan</span>
+          <span class="port-sep" aria-hidden="true">•</span>
+          <span class="port-pill">DirectX 12</span>
+          <span class="port-sep" aria-hidden="true">•</span>
+          <span class="port-pill">WebGPU</span>
+          <span class="port-sep" aria-hidden="true">•</span>
+          <span class="port-pill">CUDA</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <span>HyperBlur</span>
+    <span aria-hidden="true">·</span>
+    <span>Blue-Noise Rotated Centrosymmetric Zero-Copy GPU Blur</span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

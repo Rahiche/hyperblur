@@ -1,0 +1,33 @@
+12-29 10:08:02.962 10284 10304 I HYPERBLUR_ANDROID_BENCH: ================================================================================
+12-29 10:08:02.963 10284 10304 I HYPERBLUR_ANDROID_BENCH: HYPERBLUR ANDROID OPENGL ES 3.1 COMPUTE BENCHMARK
+12-29 10:08:02.963 10284 10304 I HYPERBLUR_ANDROID_BENCH: Device  : samsung SC-51E (Android API 36)
+12-29 10:08:02.963 10284 10304 I HYPERBLUR_ANDROID_BENCH: Vendor  : Qualcomm
+12-29 10:08:02.963 10284 10304 I HYPERBLUR_ANDROID_BENCH: Renderer: Adreno (TM) 750
+12-29 10:08:02.963 10284 10304 I HYPERBLUR_ANDROID_BENCH: GL Ver  : OpenGL ES 3.2 V@0762.39 (GIT@c81b28e1a5, I5a61fcf667, 1750408231) (Date:06/20/25) (parsed 3.2)
+12-29 10:08:02.963 10284 10304 I HYPERBLUR_ANDROID_BENCH: ================================================================================
+12-29 10:08:03.074 10284 10304 I HYPERBLUR_ANDROID_BENCH: Shader compilation status: ALL 13 PROGRAMS OK
+12-29 10:08:03.099 10284 10304 I HYPERBLUR_ANDROID_BENCH: Loaded tokyo_neon.jpg into immutable GL_RGBA8 texture (1376x768)
+12-29 10:08:03.482 10284 10304 I HYPERBLUR_ANDROID_BENCH: --------------------------------------------------------------------------------
+12-29 10:08:03.482 10284 10304 I HYPERBLUR_ANDROID_BENCH: SUITE 1080p | 1920x1080 | sigma=32 | scale=16x | coarse=120x67 | kawase=4-lvl | GPU=Adreno (TM) 750
+12-29 10:08:03.482 10284 10304 I HYPERBLUR_ANDROID_BENCH: Algorithm                              | Median ms |    Min ms |    P95 ms |  vs Gauss | vs Kawase |  vs Copy
+12-29 10:08:03.482 10284 10304 I HYPERBLUR_ANDROID_BENCH: Raw Copy                               |    0.5051 |    0.4234 |    1.2307 |      9.4x |     1.58x |    1.00x
+12-29 10:08:03.483 10284 10304 I HYPERBLUR_ANDROID_BENCH: Separable Bilinear Gaussian            |    4.7573 |    4.6845 |    4.8914 |      1.0x |     0.17x |    0.11x
+12-29 10:08:03.483 10284 10304 I HYPERBLUR_ANDROID_BENCH: Dual Kawase                            |    0.7961 |    0.6461 |    1.2112 |      6.0x |     1.00x |    0.63x
+12-29 10:08:03.483 10284 10304 I HYPERBLUR_ANDROID_BENCH: Smol Gaussian                          |    1.0906 |    0.5749 |    1.2280 |      4.4x |     0.73x |    0.46x
+12-29 10:08:03.483 10284 10304 I HYPERBLUR_ANDROID_BENCH: HyperBlur-Exact (ZeroCopy)             |    0.3982 |    0.2765 |    0.7792 |     11.9x |     2.00x |    1.27x
+12-29 10:08:03.483 10284 10304 I HYPERBLUR_ANDROID_BENCH: HyperBlur BN-RC4 (Static ZeroCopy)     |    0.2970 |    0.2204 |    0.3592 |     16.0x |     2.68x |    1.70x
+12-29 10:08:03.483 10284 10304 I HYPERBLUR_ANDROID_BENCH: HyperBlur T-BN-RC4 (Temporal ZeroCopy) |    0.3996 |    0.2424 |    0.7961 |     11.9x |     1.99x |    1.26x
+12-29 10:08:05.269 10284 10304 I HYPERBLUR_ANDROID_BENCH: --------------------------------------------------------------------------------
+12-29 10:08:05.269 10284 10304 I HYPERBLUR_ANDROID_BENCH: SUITE 4K_UHD | 3840x2160 | sigma=64 | scale=32x | coarse=120x67 | kawase=5-lvl | GPU=Adreno (TM) 750
+12-29 10:08:05.269 10284 10304 I HYPERBLUR_ANDROID_BENCH: Algorithm                              | Median ms |    Min ms |    P95 ms |  vs Gauss | vs Kawase |  vs Copy
+12-29 10:08:05.269 10284 10304 I HYPERBLUR_ANDROID_BENCH: Raw Copy                               |    0.8421 |    0.7591 |    0.9567 |     47.8x |     2.53x |    1.00x
+12-29 10:08:05.269 10284 10304 I HYPERBLUR_ANDROID_BENCH: Separable Bilinear Gaussian            |   40.2857 |   39.5250 |   41.0542 |      1.0x |     0.05x |    0.02x
+12-29 10:08:05.269 10284 10304 I HYPERBLUR_ANDROID_BENCH: Dual Kawase                            |    2.1320 |    1.9113 |    2.5512 |     18.9x |     1.00x |    0.39x
+12-29 10:08:05.269 10284 10304 I HYPERBLUR_ANDROID_BENCH: Smol Gaussian                          |    1.8340 |    1.3258 |    1.9340 |     22.0x |     1.16x |    0.46x
+12-29 10:08:05.269 10284 10304 I HYPERBLUR_ANDROID_BENCH: HyperBlur-Exact (ZeroCopy)             |    0.6488 |    0.5123 |    1.0716 |     62.1x |     3.29x |    1.30x
+12-29 10:08:05.269 10284 10304 I HYPERBLUR_ANDROID_BENCH: HyperBlur BN-RC4 (Static ZeroCopy)     |    0.4185 |    0.3309 |    0.8630 |     96.3x |     5.09x |    2.01x
+12-29 10:08:05.270 10284 10304 I HYPERBLUR_ANDROID_BENCH: HyperBlur T-BN-RC4 (Temporal ZeroCopy) |    0.5106 |    0.3242 |    0.8729 |     78.9x |     4.18x |    1.65x
+12-29 10:08:05.270 10284 10304 I HYPERBLUR_ANDROID_BENCH: ================================================================================
+12-29 10:08:05.270 10284 10304 I HYPERBLUR_ANDROID_BENCH: SUMMARY_JSON={"gpu":"Adreno (TM) 750","vendor":"Qualcomm","device":"samsung SC-51E","api":36,"coarse":"120x67","1080p_ms":{"copy":0.5051,"gauss":4.7573,"kawase":0.7961,"smol":1.0906,"exact_zc":0.3982,"bnrc4_zc":0.2970,"tbnrc4_zc":0.3996},"4k_ms":{"copy":0.8421,"gauss":40.2857,"kawase":2.1320,"smol":1.8340,"exact_zc":0.6488,"bnrc4_zc":0.4185,"tbnrc4_zc":0.5106},"speedup_1080p_tbnrc4_vs_gauss":11.90,"speedup_1080p_tbnrc4_vs_kawase":1.99,"speedup_4k_tbnrc4_vs_gauss":78.89,"speedup_4k_tbnrc4_vs_kawase":4.18,"speedup_4k_tbnrc4_vs_copy":1.65}
+12-29 10:08:05.270 10284 10304 I HYPERBLUR_ANDROID_BENCH: BENCHMARK_COMPLETE
+12-29 10:08:05.270 10284 10304 I HYPERBLUR_ANDROID_BENCH: ================================================================================

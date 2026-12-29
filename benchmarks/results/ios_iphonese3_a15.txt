@@ -1,0 +1,28 @@
+Dec 29 11:12:11 iPhone HyperBlurIOSBench(Foundation)[678] <Notice>: HYPERBLUR_IOS_BENCH: Loaded tokyo_neon.jpg (1376x768)
+Dec 29 11:12:11 iPhone HyperBlurIOSBench(Foundation)[678] <Notice>: HYPERBLUR_IOS_BENCH: Starting HyperBlur iOS Metal Benchmark Suite on Apple A15 GPU (iOS 18.4, iPhone)
+Dec 29 11:12:11 iPhone HyperBlurIOSBench(Foundation)[678] <Notice>: HYPERBLUR_IOS_BENCH: ================================================================
+Dec 29 11:12:11 iPhone HyperBlurIOSBench(Foundation)[678] <Notice>: HYPERBLUR_IOS_BENCH: Suite 4K (3840x2160, sigma=64.0) on Apple A15 GPU
+Dec 29 11:12:11 iPhone HyperBlurIOSBench(Foundation)[678] <Notice>: HYPERBLUR_IOS_BENCH: Warmup=10, Timed=40 (Hardware cb.gpuEndTime - cb.gpuStartTime)
+Dec 29 11:12:14 iPhone HyperBlurIOSBench(Foundation)[678] <Notice>: HYPERBLUR_IOS_BENCH: [4K] Raw Copy                               |  2.6890 ms |   2.35x vs MPS
+Dec 29 11:12:14 iPhone HyperBlurIOSBench(Foundation)[678] <Notice>: HYPERBLUR_IOS_BENCH: [4K] Apple MPSImageGaussianBlur             |  6.3100 ms |   1.00x vs MPS
+Dec 29 11:12:14 iPhone HyperBlurIOSBench(Foundation)[678] <Notice>: HYPERBLUR_IOS_BENCH: [4K] Dual Kawase                            | 10.7624 ms |   0.59x vs MPS
+Dec 29 11:12:14 iPhone HyperBlurIOSBench(Foundation)[678] <Notice>: HYPERBLUR_IOS_BENCH: [4K] Smol Gaussian                          |  7.8576 ms |   0.80x vs MPS
+Dec 29 11:12:14 iPhone HyperBlurIOSBench(Foundation)[678] <Notice>: HYPERBLUR_IOS_BENCH: [4K] HyperBlur-Exact (ZeroCopy)             |  1.1346 ms |   5.56x vs MPS
+Dec 29 11:12:14 iPhone HyperBlurIOSBench(Foundation)[678] <Notice>: HYPERBLUR_IOS_BENCH: [4K] HyperBlur BN-RC4 (Static ZC)           |  0.1575 ms |  40.05x vs MPS
+Dec 29 11:12:14 iPhone HyperBlurIOSBench(Foundation)[678] <Notice>: HYPERBLUR_IOS_BENCH: [4K] HyperBlur T-BN-RC4 (Temporal ZC)       |  0.1901 ms |  33.19x vs MPS
+Dec 29 11:12:14 iPhone HyperBlurIOSBench(Foundation)[678] <Notice>: HYPERBLUR_IOS_BENCH: [4K] HyperBlur T-BN-RC8 (Temporal ZC)       |  0.3075 ms |  20.52x vs MPS
+Dec 29 11:12:14 iPhone HyperBlurIOSBench(Foundation)[678] <Notice>: HYPERBLUR_IOS_BENCH: [4K] HyperBlur-Matrix (simd8x8 @ sigma=3)   | 12.9621 ms | (sigma=3.0)
+Dec 29 11:12:14 iPhone HyperBlurIOSBench(Foundation)[678] <Notice>: HYPERBLUR_IOS_BENCH: ================================================================
+Dec 29 11:12:14 iPhone HyperBlurIOSBench(Foundation)[678] <Notice>: HYPERBLUR_IOS_BENCH: Suite 1080p (1920x1080, sigma=32.0) on Apple A15 GPU
+Dec 29 11:12:14 iPhone HyperBlurIOSBench(Foundation)[678] <Notice>: HYPERBLUR_IOS_BENCH: Warmup=10, Timed=40 (Hardware cb.gpuEndTime - cb.gpuStartTime)
+Dec 29 11:12:15 iPhone HyperBlurIOSBench(Foundation)[678] <Notice>: HYPERBLUR_IOS_BENCH: [1080p] Raw Copy                               |  0.4024 ms |   3.92x vs MPS
+Dec 29 11:12:15 iPhone HyperBlurIOSBench(Foundation)[678] <Notice>: HYPERBLUR_IOS_BENCH: [1080p] Apple MPSImageGaussianBlur             |  1.5756 ms |   1.00x vs MPS
+Dec 29 11:12:15 iPhone HyperBlurIOSBench(Foundation)[678] <Notice>: HYPERBLUR_IOS_BENCH: [1080p] Dual Kawase                            |  2.7215 ms |   0.58x vs MPS
+Dec 29 11:12:15 iPhone HyperBlurIOSBench(Foundation)[678] <Notice>: HYPERBLUR_IOS_BENCH: [1080p] Smol Gaussian                          |  1.8736 ms |   0.84x vs MPS
+Dec 29 11:12:15 iPhone HyperBlurIOSBench(Foundation)[678] <Notice>: HYPERBLUR_IOS_BENCH: [1080p] HyperBlur-Exact (ZeroCopy)             |  0.3312 ms |   4.76x vs MPS
+Dec 29 11:12:15 iPhone HyperBlurIOSBench(Foundation)[678] <Notice>: HYPERBLUR_IOS_BENCH: [1080p] HyperBlur BN-RC4 (Static ZC)           |  0.1786 ms |   8.82x vs MPS
+Dec 29 11:12:15 iPhone HyperBlurIOSBench(Foundation)[678] <Notice>: HYPERBLUR_IOS_BENCH: [1080p] HyperBlur T-BN-RC4 (Temporal ZC)       |  0.1732 ms |   9.09x vs MPS
+Dec 29 11:12:15 iPhone HyperBlurIOSBench(Foundation)[678] <Notice>: HYPERBLUR_IOS_BENCH: [1080p] HyperBlur T-BN-RC8 (Temporal ZC)       |  0.2299 ms |   6.85x vs MPS
+Dec 29 11:12:15 iPhone HyperBlurIOSBench(Foundation)[678] <Notice>: HYPERBLUR_IOS_BENCH: [1080p] HyperBlur-Matrix (simd8x8 @ sigma=3)   |  5.5046 ms | (sigma=3.0)
+Dec 29 11:12:15 iPhone HyperBlurIOSBench(Foundation)[678] <Notice>: HYPERBLUR_IOS_BENCH: ================================================================
+Dec 29 11:12:15 iPhone HyperBlurIOSBench(Foundation)[678] <Notice>: HYPERBLUR_IOS_BENCH: COMPLETE

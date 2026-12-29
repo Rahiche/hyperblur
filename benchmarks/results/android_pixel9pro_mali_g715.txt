@@ -1,0 +1,33 @@
+12-29 11:06:34.139 19602 19622 I HYPERBLUR_ANDROID_BENCH: ================================================================================
+12-29 11:06:34.139 19602 19622 I HYPERBLUR_ANDROID_BENCH: HYPERBLUR ANDROID OPENGL ES 3.1 COMPUTE BENCHMARK
+12-29 11:06:34.139 19602 19622 I HYPERBLUR_ANDROID_BENCH: Device  : Google Pixel 9 Pro (Android API 35)
+12-29 11:06:34.139 19602 19622 I HYPERBLUR_ANDROID_BENCH: Vendor  : ARM
+12-29 11:06:34.139 19602 19622 I HYPERBLUR_ANDROID_BENCH: Renderer: Mali-G715
+12-29 11:06:34.139 19602 19622 I HYPERBLUR_ANDROID_BENCH: GL Ver  : OpenGL ES 3.2 v1.r51p0-00eac0.4f946ec15fb242f57c674e5b8dda1435 (parsed 3.2)
+12-29 11:06:34.139 19602 19622 I HYPERBLUR_ANDROID_BENCH: ================================================================================
+12-29 11:06:34.247 19602 19622 I HYPERBLUR_ANDROID_BENCH: Shader compilation status: ALL 13 PROGRAMS OK
+12-29 11:06:34.261 19602 19622 I HYPERBLUR_ANDROID_BENCH: Loaded tokyo_neon.jpg into immutable GL_RGBA8 texture (1376x768)
+12-29 11:06:35.312 19602 19622 I HYPERBLUR_ANDROID_BENCH: --------------------------------------------------------------------------------
+12-29 11:06:35.314 19602 19622 I HYPERBLUR_ANDROID_BENCH: SUITE 1080p | 1920x1080 | sigma=32 | scale=16x | coarse=120x67 | kawase=4-lvl | GPU=Mali-G715
+12-29 11:06:35.314 19602 19622 I HYPERBLUR_ANDROID_BENCH: Algorithm                              | Median ms |    Min ms |    P95 ms |  vs Gauss | vs Kawase |  vs Copy
+12-29 11:06:35.315 19602 19622 I HYPERBLUR_ANDROID_BENCH: Raw Copy                               |    1.1135 |    1.0006 |    1.3233 |     15.8x |     2.50x |    1.00x
+12-29 11:06:35.316 19602 19622 I HYPERBLUR_ANDROID_BENCH: Separable Bilinear Gaussian            |   17.5384 |   16.3242 |   18.6089 |      1.0x |     0.16x |    0.06x
+12-29 11:06:35.316 19602 19622 I HYPERBLUR_ANDROID_BENCH: Dual Kawase                            |    2.7846 |    1.7887 |    4.1270 |      6.3x |     1.00x |    0.40x
+12-29 11:06:35.317 19602 19622 I HYPERBLUR_ANDROID_BENCH: Smol Gaussian                          |    1.8293 |    1.5184 |    2.4606 |      9.6x |     1.52x |    0.61x
+12-29 11:06:35.318 19602 19622 I HYPERBLUR_ANDROID_BENCH: HyperBlur-Exact (ZeroCopy)             |    1.2692 |    1.0153 |    2.2531 |     13.8x |     2.19x |    0.88x
+12-29 11:06:35.318 19602 19622 I HYPERBLUR_ANDROID_BENCH: HyperBlur BN-RC4 (Static ZeroCopy)     |    1.5896 |    0.7256 |    2.5498 |     11.0x |     1.75x |    0.70x
+12-29 11:06:35.319 19602 19622 I HYPERBLUR_ANDROID_BENCH: HyperBlur T-BN-RC4 (Temporal ZeroCopy) |    0.6381 |    0.4652 |    0.7655 |     27.5x |     4.36x |    1.74x
+12-29 11:06:40.909 19602 19622 I HYPERBLUR_ANDROID_BENCH: --------------------------------------------------------------------------------
+12-29 11:06:40.911 19602 19622 I HYPERBLUR_ANDROID_BENCH: SUITE 4K_UHD | 3840x2160 | sigma=64 | scale=32x | coarse=120x67 | kawase=5-lvl | GPU=Mali-G715
+12-29 11:06:40.912 19602 19622 I HYPERBLUR_ANDROID_BENCH: Algorithm                              | Median ms |    Min ms |    P95 ms |  vs Gauss | vs Kawase |  vs Copy
+12-29 11:06:40.913 19602 19622 I HYPERBLUR_ANDROID_BENCH: Raw Copy                               |    2.7872 |    2.2371 |    4.2246 |     45.4x |     2.34x |    1.00x
+12-29 11:06:40.914 19602 19622 I HYPERBLUR_ANDROID_BENCH: Separable Bilinear Gaussian            |  126.4583 |  125.5498 |  130.4723 |      1.0x |     0.05x |    0.02x
+12-29 11:06:40.915 19602 19622 I HYPERBLUR_ANDROID_BENCH: Dual Kawase                            |    6.5353 |    5.6230 |    8.4446 |     19.4x |     1.00x |    0.43x
+12-29 11:06:40.916 19602 19622 I HYPERBLUR_ANDROID_BENCH: Smol Gaussian                          |    4.8124 |    3.3536 |    5.6773 |     26.3x |     1.36x |    0.58x
+12-29 11:06:40.918 19602 19622 I HYPERBLUR_ANDROID_BENCH: HyperBlur-Exact (ZeroCopy)             |    2.5426 |    2.0348 |    3.9634 |     49.7x |     2.57x |    1.10x
+12-29 11:06:40.919 19602 19622 I HYPERBLUR_ANDROID_BENCH: HyperBlur BN-RC4 (Static ZeroCopy)     |    0.8433 |    0.7749 |    2.0333 |    150.0x |     7.75x |    3.31x
+12-29 11:06:40.920 19602 19622 I HYPERBLUR_ANDROID_BENCH: HyperBlur T-BN-RC4 (Temporal ZeroCopy) |    0.8587 |    0.6072 |    1.6447 |    147.3x |     7.61x |    3.25x
+12-29 11:06:40.920 19602 19622 I HYPERBLUR_ANDROID_BENCH: ================================================================================
+12-29 11:06:40.925 19602 19622 I HYPERBLUR_ANDROID_BENCH: SUMMARY_JSON={"gpu":"Mali-G715","vendor":"ARM","device":"Google Pixel 9 Pro","api":35,"coarse":"120x67","1080p_ms":{"copy":1.1135,"gauss":17.5384,"kawase":2.7846,"smol":1.8293,"exact_zc":1.2692,"bnrc4_zc":1.5896,"tbnrc4_zc":0.6381},"4k_ms":{"copy":2.7872,"gauss":126.4583,"kawase":6.5353,"smol":4.8124,"exact_zc":2.5426,"bnrc4_zc":0.8433,"tbnrc4_zc":0.8587},"speedup_1080p_tbnrc4_vs_gauss":27.49,"speedup_1080p_tbnrc4_vs_kawase":4.36,"speedup_4k_tbnrc4_vs_gauss":147.27,"speedup_4k_tbnrc4_vs_kawase":7.61,"speedup_4k_tbnrc4_vs_copy":3.25}
+12-29 11:06:40.925 19602 19622 I HYPERBLUR_ANDROID_BENCH: BENCHMARK_COMPLETE
+12-29 11:06:40.925 19602 19622 I HYPERBLUR_ANDROID_BENCH: ================================================================================

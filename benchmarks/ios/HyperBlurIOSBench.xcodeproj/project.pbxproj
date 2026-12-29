@@ -1,0 +1,380 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000010000000000000001 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000001 /* AppDelegate.swift */; };
+		A10000020000000000000001 /* ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000020000000000000001 /* ViewController.swift */; };
+		A10000030000000000000001 /* HyperBlurEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000030000000000000001 /* HyperBlurEngine.swift */; };
+		A10000040000000000000001 /* HyperBlurShaders.metal in Sources */ = {isa = PBXBuildFile; fileRef = B10000040000000000000001 /* HyperBlurShaders.metal */; };
+		A10000050000000000000001 /* tokyo_neon.jpg in Resources */ = {isa = PBXBuildFile; fileRef = B10000050000000000000001 /* tokyo_neon.jpg */; };
+		A10000060000000000000001 /* HyperBlurIOSBenchUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000070000000000000001 /* HyperBlurIOSBenchUITests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		C10000010000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F10000010000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D10000010000000000000001;
+			remoteInfo = HyperBlurIOSBench;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		B10000010000000000000001 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		B10000020000000000000001 /* ViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewController.swift; sourceTree = "<group>"; };
+		B10000030000000000000001 /* HyperBlurEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HyperBlurEngine.swift; sourceTree = "<group>"; };
+		B10000040000000000000001 /* HyperBlurShaders.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = HyperBlurShaders.metal; sourceTree = "<group>"; };
+		B10000050000000000000001 /* tokyo_neon.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = tokyo_neon.jpg; sourceTree = "<group>"; };
+		B10000060000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B10000070000000000000001 /* HyperBlurIOSBenchUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HyperBlurIOSBenchUITests.swift; sourceTree = "<group>"; };
+		B10000080000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B10000100000000000000001 /* HyperBlurIOSBench.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HyperBlurIOSBench.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B10000110000000000000001 /* HyperBlurIOSBenchUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HyperBlurIOSBenchUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		E10000010000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E10000020000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		G10000010000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				G10000020000000000000001 /* HyperBlurIOSBench */,
+				G10000040000000000000001 /* HyperBlurIOSBenchUITests */,
+				G10000050000000000000001 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		G10000020000000000000001 /* HyperBlurIOSBench */ = {
+			isa = PBXGroup;
+			children = (
+				B10000010000000000000001 /* AppDelegate.swift */,
+				B10000020000000000000001 /* ViewController.swift */,
+				B10000030000000000000001 /* HyperBlurEngine.swift */,
+				B10000040000000000000001 /* HyperBlurShaders.metal */,
+				B10000060000000000000001 /* Info.plist */,
+				G10000030000000000000001 /* Resources */,
+			);
+			path = HyperBlurIOSBench;
+			sourceTree = "<group>";
+		};
+		G10000030000000000000001 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				B10000050000000000000001 /* tokyo_neon.jpg */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		G10000040000000000000001 /* HyperBlurIOSBenchUITests */ = {
+			isa = PBXGroup;
+			children = (
+				B10000070000000000000001 /* HyperBlurIOSBenchUITests.swift */,
+				B10000080000000000000001 /* Info.plist */,
+			);
+			path = HyperBlurIOSBenchUITests;
+			sourceTree = "<group>";
+		};
+		G10000050000000000000001 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				B10000100000000000000001 /* HyperBlurIOSBench.app */,
+				B10000110000000000000001 /* HyperBlurIOSBenchUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		D10000010000000000000001 /* HyperBlurIOSBench */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = H10000020000000000000001 /* Build configuration list for PBXNativeTarget "HyperBlurIOSBench" */;
+			buildPhases = (
+				E10000030000000000000001 /* Sources */,
+				E10000010000000000000001 /* Frameworks */,
+				E10000050000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = HyperBlurIOSBench;
+			productName = HyperBlurIOSBench;
+			productReference = B10000100000000000000001 /* HyperBlurIOSBench.app */;
+			productType = "com.apple.product-type.application";
+		};
+		D10000020000000000000001 /* HyperBlurIOSBenchUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = H10000030000000000000001 /* Build configuration list for PBXNativeTarget "HyperBlurIOSBenchUITests" */;
+			buildPhases = (
+				E10000040000000000000001 /* Sources */,
+				E10000020000000000000001 /* Frameworks */,
+				E10000060000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C10000020000000000000001 /* PBXTargetDependency */,
+			);
+			name = HyperBlurIOSBenchUITests;
+			productName = HyperBlurIOSBenchUITests;
+			productReference = B10000110000000000000001 /* HyperBlurIOSBenchUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		F10000010000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1640;
+				LastUpgradeCheck = 1640;
+				TargetAttributes = {
+					D10000010000000000000001 = {
+						CreatedOnToolsVersion = 16.4;
+					};
+					D10000020000000000000001 = {
+						CreatedOnToolsVersion = 16.4;
+						TestTargetID = D10000010000000000000001;
+					};
+				};
+			};
+			buildConfigurationList = H10000010000000000000001 /* Build configuration list for PBXProject "HyperBlurIOSBench" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = G10000010000000000000001;
+			productRefGroup = G10000050000000000000001 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				D10000010000000000000001 /* HyperBlurIOSBench */,
+				D10000020000000000000001 /* HyperBlurIOSBenchUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		E10000050000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000050000000000000001 /* tokyo_neon.jpg in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E10000060000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		E10000030000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000010000000000000001 /* AppDelegate.swift in Sources */,
+				A10000020000000000000001 /* ViewController.swift in Sources */,
+				A10000030000000000000001 /* HyperBlurEngine.swift in Sources */,
+				A10000040000000000000001 /* HyperBlurShaders.metal in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E10000040000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000060000000000000001 /* HyperBlurIOSBenchUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		C10000020000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D10000010000000000000001 /* HyperBlurIOSBench */;
+			targetProxy = C10000010000000000000001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		I10000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_IDENTITY = "";
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_DEBUG_DYLIB = NO;
+				ENABLE_PREVIEWS = NO;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = NO;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		I10000020000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_IDENTITY = "";
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_DEBUG_DYLIB = NO;
+				ENABLE_PREVIEWS = NO;
+				ENABLE_NS_ASSERTIONS = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = NO;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		I10000030000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = HyperBlurIOSBench/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hyperblur.iosbench;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+			};
+			name = Debug;
+		};
+		I10000040000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = HyperBlurIOSBench/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hyperblur.iosbench;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+			};
+			name = Release;
+		};
+		I10000050000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = HyperBlurIOSBenchUITests/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hyperblur.iosbench.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = HyperBlurIOSBench;
+				USES_XCTRUNNER = YES;
+			};
+			name = Debug;
+		};
+		I10000060000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = HyperBlurIOSBenchUITests/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hyperblur.iosbench.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = HyperBlurIOSBench;
+				USES_XCTRUNNER = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		H10000010000000000000001 /* Build configuration list for PBXProject "HyperBlurIOSBench" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				I10000010000000000000001 /* Debug */,
+				I10000020000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		H10000020000000000000001 /* Build configuration list for PBXNativeTarget "HyperBlurIOSBench" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				I10000030000000000000001 /* Debug */,
+				I10000040000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		H10000030000000000000001 /* Build configuration list for PBXNativeTarget "HyperBlurIOSBenchUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				I10000050000000000000001 /* Debug */,
+				I10000060000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = F10000010000000000000001 /* Project object */;
+}
