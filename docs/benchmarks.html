@@ -477,9 +477,9 @@
       </div>
 
       <div class="filter-bar" id="video-filters">
-        <button class="filter-btn active" data-filter="all">All Demos (8)</button>
+        <button class="filter-btn active" data-filter="all">All Demos (9)</button>
         <button class="filter-btn" data-filter="mobile">Native iOS &amp; Android (3)</button>
-        <button class="filter-btn" data-filter="frameworks">Flutter / Web / RN / Metal (4)</button>
+        <button class="filter-btn" data-filter="frameworks">Flutter / Web / RN / Metal / Linux (5)</button>
         <button class="filter-btn" data-filter="3d">3D World (1)</button>
       </div>
 
@@ -656,6 +656,28 @@
             <div class="video-meta">
               <span>1 coarse pass replaces 6-level mip chain</span>
               <span>60 FPS smooth</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- 9. Linux NVIDIA L4 4K 60fps -->
+        <article class="video-card" data-cat="frameworks">
+          <div class="video-shell">
+            <video controls muted playsinline preload="none">
+              <source src="demos/linux_l4_4k_60fps.mp4" type="video/mp4" />
+            </video>
+          </div>
+          <div class="video-body">
+            <div class="badges">
+              <span class="badge cyan">Linux · NVIDIA L4</span>
+              <span class="badge green">4K 3840×2160 · 60 FPS</span>
+              <span class="badge">CUDA · 8K Verified</span>
+            </div>
+            <h3>Linux Cloud GPU (NVIDIA L4) — 4K HDR Liquid Metaball &amp; 1px Grid Test</h3>
+            <p>Rendered directly on Google Cloud NVIDIA L4 (Ada Lovelace) over HDR 2.5× neon beacons &amp; 1px wireframes: <strong>0.013 ms</strong> @ 4K (1,483× vs Gauss) and <strong>0.040 ms</strong> @ 8K (2,125× vs Gauss).</p>
+            <div class="video-meta">
+              <span>0.013 ms (4K) · 0.040 ms (8K)</span>
+              <span>Zero NaNs across 15 edge cases</span>
             </div>
           </div>
         </article>
@@ -1154,6 +1176,33 @@
               <td class="bad">126.458 ms</td>
               <td class="win">150.0× vs Gauss · 7.75× vs Kawase</td>
             </tr>
+            <tr class="highlight">
+              <td><strong>Linux NVIDIA L4</strong> (8K 7680×4320, σ=64)</td>
+              <td>CUDA</td>
+              <td class="win">0.040 ms</td>
+              <td class="num">253 KB</td>
+              <td class="num">7.361 ms (Kawase)</td>
+              <td class="bad">84.880 ms</td>
+              <td class="win">2,125× vs Gauss · 184× vs Kawase</td>
+            </tr>
+            <tr class="highlight">
+              <td><strong>Linux ARM64</strong> (Ampere Altra 8-core, No GPU)</td>
+              <td>Vulkan 1.4</td>
+              <td class="win">1.030 ms</td>
+              <td class="num">63.8 KB</td>
+              <td class="num">181.60 ms (Kawase)</td>
+              <td class="bad">10,253.7 ms</td>
+              <td class="win">9,960× vs Gauss · 176× vs Kawase</td>
+            </tr>
+            <tr class="highlight">
+              <td><strong>Windows Server 2022</strong> (Intel C3, 1080p σ=32)</td>
+              <td>Direct3D 11 HLSL</td>
+              <td class="win">1.395 ms</td>
+              <td class="num">63.8 KB</td>
+              <td class="num">81.83 ms (Kawase)</td>
+              <td class="bad">2,847.8 ms</td>
+              <td class="win">2,042× vs Gauss · 58.7× vs Kawase (0.00 dB parity)</td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -1232,6 +1281,10 @@
         <div class="caveat">
           <h3><span class="badge amber">CAVEAT</span> No Cascading Glass-Over-Glass</h3>
           <p>Sharing one coarse backdrop makes 40 cards O(1), meaning overlapping cards blur the background scene rather than blurring each other (unless you re-capture per Z-layer). Standard CSS/UIBlurEffect cascades naturally at O(N) cost.</p>
+        </div>
+        <div class="caveat">
+          <h3><span class="badge amber">EDGE CASE</span> Small Radius (σ ≤ 3.5) &amp; 1px HDR Lines</h3>
+          <p>Our 15-case Linux/Windows edge-case sweep caught two concrete boundaries: at tiny <code>σ = 2 px</code> (<code>S=1</code>), bypass downsampling and run 1D separable directly (otherwise 0.7×); and on sub-pixel 1px HDR 2.5× wireframes at <code>S ≥ 16</code>, use Tier 2 box-pyramid reduction so zero 1px lines are skipped. All NPOT/odd/portrait/alpha resolutions (<code>1366×768</code>, <code>1921×1081</code>, <code>3440×1440</code>, <code>1080×2400</code>) passed with 0 NaNs.</p>
         </div>
       </div>
     </section>
