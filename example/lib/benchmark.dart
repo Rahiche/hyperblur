@@ -24,6 +24,11 @@ enum _Mode {
   dense,
   batch,
   coverage,
+  spectral,
+  cached,
+  cachedSpectral,
+  fitted,
+  fittedSpectral,
 }
 
 class _Cases extends StatefulWidget {
@@ -34,12 +39,26 @@ class _Cases extends StatefulWidget {
 
 class _CasesState extends State<_Cases> with SingleTickerProviderStateMixin {
   late final AnimationController motion;
+  static const phaseStudy = bool.fromEnvironment('HB_PHASE');
   final cases = [
-    for (final count in [1, 4, 16, 32])
-      for (final overlap in [false, true])
-        for (final mode in _Mode.values)
-          if (!overlap || (count == 16 && mode != _Mode.grouped))
-            (count, mode, overlap),
+    if (phaseStudy)
+      for (int repeat = 0; repeat < 3; repeat++)
+        for (final count in [1, 16])
+          for (final mode in [
+            _Mode.coverage,
+            _Mode.spectral,
+            _Mode.cached,
+            _Mode.cachedSpectral,
+            _Mode.fitted,
+            _Mode.fittedSpectral,
+          ])
+            (count, mode, false)
+    else
+      for (final count in [1, 4, 16, 32])
+        for (final overlap in [false, true])
+          for (final mode in _Mode.values.take(_Mode.coverage.index + 1))
+            if (!overlap || (count == 16 && mode != _Mode.grouped))
+              (count, mode, overlap),
   ]..shuffle(math.Random(42));
   final samples = <ui.FrameTiming>[];
   static const warmup = 30, measured = 90;
@@ -134,7 +153,7 @@ class _CasesState extends State<_Cases> with SingleTickerProviderStateMixin {
               Radius.zero,
             ),
         ];
-        if (mode == _Mode.batch || mode == _Mode.coverage) {
+        if (mode == _Mode.batch || mode == _Mode.coverage || phaseStudy) {
           return HyperBlurPanelGroup(regions: regions);
         }
         if (mode == _Mode.sharedFilter) {
@@ -184,7 +203,20 @@ class _CasesState extends State<_Cases> with SingleTickerProviderStateMixin {
               sigma: sigma,
               tier: tier,
               updateEveryFrame: true,
-              sampleFullImage: mode == _Mode.coverage,
+              sampleFullImage: mode == _Mode.coverage || phaseStudy,
+              sampling:
+                  mode == _Mode.spectral ||
+                      mode == _Mode.cachedSpectral ||
+                      mode == _Mode.fittedSpectral
+                  ? HyperBlurSampling.spectral
+                  : HyperBlurSampling.complementary,
+              reconstruction: switch (mode) {
+                _Mode.cached ||
+                _Mode.cachedSpectral => HyperBlurReconstruction.cached,
+                _Mode.fitted ||
+                _Mode.fittedSpectral => HyperBlurReconstruction.fitted,
+                _ => HyperBlurReconstruction.cubic,
+              },
               background: background,
               overlay: panels,
             )

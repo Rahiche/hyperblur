@@ -42,6 +42,7 @@ benchmarks/video/render
 benchmarks/video/*.air
 benchmarks/video/*.metallib
 **/__pycache__/
+benchmarks/metal/phase_study
 *.app/
 .env
 .env.*

@@ -67,6 +67,8 @@ class HyperBlurScope extends StatefulWidget {
     this.updateEveryFrame = false,
     this.captureStride = 1,
     this.sampleFullImage = false,
+    this.sampling = HyperBlurSampling.complementary,
+    this.reconstruction = HyperBlurReconstruction.cubic,
     this.controller,
   });
 
@@ -74,6 +76,13 @@ class HyperBlurScope extends StatefulWidget {
   /// pipeline's sampler. Costs a full-size capture. At scale 32, balanced
   /// and temporal sample sixteen 2×2 footprints in each source tile.
   final bool sampleFullImage;
+
+  /// Placement for full-resolution balanced and temporal images at scale 32.
+  final HyperBlurSampling sampling;
+
+  /// Display strategy at scale 32. Cached modes add a pass and memory
+  /// per update. Profile on the target device.
+  final HyperBlurReconstruction reconstruction;
 
   /// Live background layer (feed, photo, video, map, or 3D scene) to blur.
   final Widget background;
@@ -175,7 +184,9 @@ class _HyperBlurScopeState extends State<HyperBlurScope>
     if (oldWidget.updateEveryFrame != widget.updateEveryFrame) {
       _syncTicker();
     }
-    if (oldWidget.sampleFullImage != widget.sampleFullImage ||
+    if (oldWidget.reconstruction != widget.reconstruction ||
+        oldWidget.sampling != widget.sampling ||
+        oldWidget.sampleFullImage != widget.sampleFullImage ||
         oldWidget.background != widget.background ||
         oldWidget.sigma != widget.sigma ||
         oldWidget.controller != widget.controller ||
@@ -259,6 +270,8 @@ class _HyperBlurScopeState extends State<HyperBlurScope>
               sigma: physicalSigma,
               tier: widget.tier,
               preserveEdges: true,
+              sampling: widget.sampling,
+              reconstruction: widget.reconstruction,
               linearLight: false,
               shiftPixels: shift * dpr,
             )
@@ -268,6 +281,7 @@ class _HyperBlurScopeState extends State<HyperBlurScope>
               sigma: physicalSigma,
               grid: grid,
               captureScale: captureScale,
+              reconstruction: widget.reconstruction,
               useTemporal: widget.tier == HyperBlurTier.temporal,
               shiftPixels: shift * dpr,
             );
@@ -534,15 +548,43 @@ class _HyperBlurCardPainter extends CustomPainter {
       vSpan = field.grid.uvScaleY;
     }
 
-    if (field.guard != 0) {
-      final sx = field.grid.width / field.image.width;
-      final sy = field.grid.height / field.image.height;
-      u0 = u0 * sx + field.guard / field.image.width;
-      v0 = v0 * sy + field.guard / field.image.height;
-      uSpan *= sx;
-      vSpan *= sy;
-      crossX *= sx;
-      crossY *= sy;
+    final w = field.image.width, h = field.image.height;
+    final sx = field.grid.width * field.subdivisions / w;
+    final sy = field.grid.height * field.subdivisions / h;
+    u0 = u0 * sx + field.textureOrigin / w;
+    v0 = v0 * sy + field.textureOrigin / h;
+    uSpan *= sx;
+    vSpan *= sy;
+    crossX *= sx;
+    crossY *= sy;
+
+    // A plain, axis-aligned region can sample the cached field directly.
+    // Draw the entire texture through the clip to retain neighboring texels.
+    if (field.subdivisions > 1 &&
+        crossX == 0 &&
+        crossY == 0 &&
+        u0 >= 0 &&
+        v0 >= 0 &&
+        uSpan > 0 &&
+        vSpan > 0 &&
+        u0 + uSpan <= 1 &&
+        v0 + vSpan <= 1 &&
+        !field.linearLight &&
+        !dither &&
+        tintStrength * tintColor.a == 0 &&
+        saturationBoost == 0 &&
+        specularStrength == 0) {
+      canvas.save();
+      canvas.clipRect(Offset.zero & size);
+      canvas.translate(-u0 * size.width / uSpan, -v0 * size.height / vSpan);
+      canvas.scale(size.width / (uSpan * w), size.height / (vSpan * h));
+      canvas.drawImage(
+        field.image,
+        Offset.zero,
+        Paint()..filterQuality = FilterQuality.low,
+      );
+      canvas.restore();
+      return;
     }
 
     s.setFloat(0, size.width);
@@ -567,6 +609,7 @@ class _HyperBlurCardPainter extends CustomPainter {
 
     s.setFloat(16, crossX);
     s.setFloat(17, crossY);
+    s.setFloat(18, field.subdivisions > 1 ? 1 : 0);
     s.setImageSampler(0, field.image);
 
     canvas.drawRect(

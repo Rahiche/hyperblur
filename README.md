@@ -6,7 +6,7 @@ Approximate wide-radius blur and frosted glass for Flutter. Capture one backgrou
 
 ## Try HyperBlur
 
-The repository version is 0.3.0. To try this code from GitHub, add the following dependency and run `flutter pub get`. Pin a commit for reproducible builds.
+The repository version is 0.4.0. To try this code from GitHub, add the following dependency and run `flutter pub get`. Pin a commit for reproducible builds.
 
 ```yaml
 dependencies:
@@ -45,10 +45,14 @@ Give the scope bounded space. The scope captures the named background after pain
 
 The complementary sampler covers every row and column of a 32×32 tile using sixteen 2×2 footprints. It integrates cubic polynomials exactly on a complete tile. A matched residual filter cancels the repeating phase pattern for a restricted class of periodic inputs. **Sparse sampling can still miss isolated points and alias detailed textures.** The [benchmark guide](https://github.com/Rahiche/hyperblur/blob/main/RESULTS.md) gives the proof, a counterexample, and an error budget.
 
+Version 0.4 adds two independent options for scale 32. Use `sampling: HyperBlurSampling.spectral` with full capture to try the alternative layout. Use `reconstruction: HyperBlurReconstruction.fitted` to preserve local average brightness with a smaller intermediate texture than the 4× cache. Both are opt-in. See the [sampling guide](doc/USAGE.md#sampling-and-reconstruction) and [motion tests](https://github.com/Rahiche/hyperblur/blob/main/RESULTS.md#73-motion-and-smoothness).
+
 ## What we measured
 
 * On one M3 Flutter profile run with 32 non-overlapping panels, median raster duration was 1.53 ms for a balanced batch, 1.50 ms for a full-capture batch, 1.64 ms for grouped Flutter filters and 9.98 ms for separate balanced cards. Simpler Flutter alternatives won some smaller cases.
 * In a separate native M3 test, reconstructing a 3840×2160 image at σ=64 took 0.966 ms for the guarded complementary method, 1.266 ms for guarded dense and 1.534 ms for Apple MPS. The dense path and MPS scored higher on image quality. Generating only the proposed method's coarse field took 0.150 ms.
+* A follow-up native Metal run at 4K measured 0.510 ms with fitted spectral reconstruction, 0.503 ms with fitted bit reversal, 0.761 ms with fitted dense reduction and 1.116 ms with MPS. Session timings varied. The fitted layout had smaller frame-to-frame changes on our moving interface than some sparse alternatives, while dense reduction was steadier.
+* A [standalone CPU prototype](https://github.com/Rahiche/hyperblur/tree/main/benchmarks/cpu) on one M3 thread took 2.13 ms at 4K versus 6.48 ms with direct cubic drawing. Flutter does not use this prototype.
 
 These are workload-specific measurements. They do not establish phone frame rates or power savings. See the [method, raw data and limitations](doc/BENCHMARKS.md). The Flutter package uses Dart and runtime shaders. The native labs are separate implementations.
 

@@ -53,6 +53,26 @@ A reduced raster may lose hairlines before the filter runs. The mathematical sam
 
 For fine text, point highlights or repeated textures try dense reduction first. This still uses a box model, finite residual and cubic reconstruction. The scope operates on premultiplied display-space samples. It does not promise HDR preservation. The explicit image route can perform sRGB decoding and re-encoding. The two color treatments can differ visibly.
 
+## Sampling and reconstruction
+
+At stride 32, these two options can be used separately in a scope or in `processImage`.
+
+```dart
+HyperBlurScope(
+  sigma: 32, // 64 physical pixels at DPR 2
+  sampleFullImage: true,
+  sampling: HyperBlurSampling.spectral,
+  reconstruction: HyperBlurReconstruction.fitted,
+  background: background,
+  overlay: panels,
+)
+```
+
+* The default `complementary` placement and optional `spectral` placement apply to balanced and temporal full images. The second one keeps the same sample count. Changing the placement resets history. Both can alias textures deliberately aligned to their samples.
+* The default `cubic` mode draws from the original field. The `cached` mode stores a four-times finer cubic grid along each axis. The `fitted` mode stores two curvature-corrected knots per cell plus a final endpoint along each axis. The latter two modes use bilinear display. They require extra storage and one extra pass after temporal blending. Small cards may cost more. Other grid scales fall back to cubic.
+* For a field with guard included and size W×H, the cached texture is 4W×4H and the fitted texture is (2W+1)×(2H+1). `HyperBlurImage.fromField` applies the correct mapping. If you paint a custom texture, multiply a physical source coordinate by `field.subdivisions / field.grid.scale` and add `field.textureOrigin` before normalizing by the actual image dimensions.
+* The fitted method preserves aligned 16-pixel segment means before rounding at stride 32. Resizing, subpixel translations, display encoding and quantization change that comparison. Measure on your own target and use dense reduction for thin repeated structures.
+
 ## Refresh and motion
 
 Static scopes refresh when the background widget is replaced, size, DPR or filtering properties change, or a scroll notification arrives. A child repaint without a widget replacement may need `controller.markNeedsCapture()`. A capture reads a repaint boundary after paint and appears on a subsequent frame. An initial tint can be visible while assets load. Platform views and external textures may be absent from a Flutter capture.

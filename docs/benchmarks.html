@@ -35,16 +35,43 @@
 </head>
 <body>
 <main>
-<nav aria-label="Main"><a href="index.html">◉ HyperBlur</a><a href="#metal">Metal</a><a href="#cuda">CUDA</a><a href="#flutter">Flutter</a><a href="demos.html">Video gallery</a></nav>
+<nav aria-label="Main"><a href="index.html">◉ HyperBlur</a><a href="#cpu">CPU</a><a href="#metal">Metal</a><a href="#cuda">CUDA</a><a href="#flutter">Flutter</a><a href="demos.html">Video gallery</a></nav>
 <header>
-<div class="kicker">Performance measurements · 0.3</div>
+<div class="kicker">Performance measurements · 0.4</div>
 <h1>What does a blur cost?</h1>
 <p>Producing a small texture, writing a full image and drawing an app frame answer different questions. We timed each one separately.</p>
 <nav><a href="https://github.com/Rahiche/hyperblur/blob/main/RESULTS.md">Explore the results ↗</a><a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/results/comparisons">Raw samples</a><a href="https://github.com/Rahiche/hyperblur/blob/main/doc/BENCHMARKS.md">Repeat the experiments</a></nav>
 </header>
+<section id="cpu">
+<div class="kicker">Apple M3 · Single CPU thread · σ 64</div>
+<h2>Drawing the blur in 16-pixel segments</h2>
+<p>With the same sampler, a short linear ramp reduced 4K time from 6.48 to 2.13 ms. Adjusting the endpoints preserves the average brightness of the cubic curve before rounding. The adjustment lowered average 4K RMS disagreement from 0.218 to 0.191 color levels. Both ramp versions stayed within one level at every tested RGB pixel.</p>
+<div class="data" tabindex="0"><table aria-label="CPU image processing measurements">
+<thead><tr><th>CPU method</th><th>1080p ms</th><th>4K ms</th></tr></thead>
+<tbody>
+<tr><td>Direct cubic</td><td>1.572</td><td>6.477</td></tr>
+<tr class="focus"><td>Corrected ramp</td><td>0.441</td><td>2.130</td></tr>
+</tbody></table></div>
+<p>This is a <a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/cpu">standalone CPU prototype</a>. Flutter uses runtime shaders. Error against cubic drawing excludes differences introduced by sparse sampling.</p>
+</section>
+<section id="phase">
+<div class="kicker">Follow-up · Metal · 3840 × 2160 · σ 64</div>
+<h2>How much smoothness can we keep?</h2>
+<p>The fitted version stores a corrected value every 16 pixels along each axis. At 4K it stayed within one color level of direct cubic drawing on the same six inputs. Three interleaved runs included the full output write.</p>
+<div class="data" tabindex="0"><table aria-label="Fitted reconstruction comparison"><thead>
+<tr><th>Method</th><th>Full ms</th><th>p95 ms</th><th>Moving UI RMS</th></tr></thead>
+<tbody>
+<tr><td>Spectral · cubic</td><td>0.562</td><td>0.977</td><td>0.522</td></tr>
+<tr class="focus"><td>Spectral · fitted</td><td>0.510</td><td>0.643</td><td>0.522</td></tr>
+<tr><td>Bit reversal · fitted</td><td>0.503</td><td>0.644</td><td>0.679</td></tr>
+<tr><td>Dense · fitted</td><td>0.761</td><td>0.913</td><td>0.407</td></tr>
+<tr><td>Apple MPS</td><td>1.116</td><td>1.494</td><td>0.154</td></tr>
+</tbody></table></div>
+<p>Motion RMS measures how much a color changes after compensating for translation on a separate 1024² scene. Lower means steadier. Dense reduction also handles the specially aligned texture that turns spectral sampling white. The simpler reversal method retains better still-photo scores. <a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/results/phase">Inspect the raw runs.</a></p>
+</section>
 <section id="metal">
 <div class="kicker">Apple M3 · Metal · 3840 × 2160 · σ 64</div>
-<h2>Full output and field generation</h2>
+<h2>Earlier run · full output and field generation</h2>
 <p>Each row uses the same input and target width. Guarded methods extend the source at the edges. Full GPU time includes reconstruction. The field column stops before it. Lower milliseconds and higher PSNR are desirable.</p>
 <div class="data" tabindex="0"><table aria-label="Metal measurements">
 <thead><tr><th>Method</th><th>Field ms</th><th>Full ms</th><th>Full p95 ms</th><th>Mean dB</th></tr></thead>
@@ -91,8 +118,8 @@
 <p>A shared scope reads a previously captured background. Backdrop filters act on preceding content. The simpler controls won some cases. Small differences in a single session are inconclusive. The analysis includes overlap tests and caveats.</p>
 </section>
 <section id="demos">
-<div class="kicker">Sampler 0.3 · 4K and 1080p</div>
-<h2><a href="demos.html">Explore 26 video comparisons →</a></h2>
+<div class="kicker">Sampler 0.4 · 4K and 1080p</div>
+<h2><a href="demos.html">Explore 32 video comparisons →</a></h2>
 <p>See Flutter widget captures, native Metal comparisons and high-contrast stress tests. Switch resolution at the same timestamp, slow playback or step through individual frames.</p>
 <div class="clips">
 <a href="demos.html?clip=tokyo-glass"><img style="width:100%;border-radius:14px" loading="lazy" alt="Tokyo after dark" src="demos/comparisons/tokyo-glass.jpg">Moving glass</a>

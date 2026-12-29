@@ -16,6 +16,12 @@ CLIPS = [
     ('flutter-batch','32 glass panels','One HyperBlurPanelGroup clips 32 rounded shapes over a full-capture background.'),
     ('flutter-temporal','Scroll history','The temporal tier reprojects the captured field by 2.5 logical pixels per frame on a scrolling tile grid.'),
     ('flutter-overlap','Layered panels','Six overlapping rounded regions share one union clip. Their intersections receive the same blur once.'),
+    ('flutter-original','Moving lines · Original','Full capture using the original complementary layout. Compare the next two clips at the same frame and resolution.'),
+    ('flutter-spectral','Moving lines · Spectral','Same moving lines and glass cards with the spectral layout. Watch the brightness inside the cards.'),
+    ('flutter-cache','Moving lines · Cached','Spectral sampling, with a shared intermediate texture for cubic reconstruction. Compare against the previous clip.'),
+    ('flutter-grid-cache','Panel grid · Cached','Same 32 moving panels as clip 24, using spectral sampling and cached cubic reconstruction.'),
+    ('flutter-fitted','Moving lines · Fitted','Same scene as clips 27–29, with spectral sampling and curvature-corrected knots. Compare the brightness and movement of the lines behind the glass.'),
+    ('flutter-grid-fit','Panel grid · Fitted','Compare the 32 moving panels against clips 24 and 30. The fitted grid has about one quarter as many texels as the 4× cache.'),
 ]
 
 

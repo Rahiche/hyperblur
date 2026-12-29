@@ -5,6 +5,7 @@
 uniform vec2 u_srcSize;
 uniform vec4 u_params; // block width, number of sparse permutations, decode, edge flags
 uniform float u_guard;
+uniform float u_spectral;
 uniform sampler2D u_srcTex;
 out vec4 frag_color;
 
@@ -31,9 +32,16 @@ void main() {
     vec4 bits = vec4(1.0, 2.0, 4.0, 8.0);
     float phase = mod(cell.x, 4.0) * 4.0 + mod(cell.y, 4.0);
     vec4 shift = mod(floor(phase / bits), 2.0);
+    // Columns of A over GF(2), least significant bit first: 11,7,9,1.
+    if (u_spectral > 0.5) {
+      shift = vec4(dot(shift, vec4(1.0)), shift.x + shift.y,
+                   shift.y, shift.x + shift.z);
+    }
     for (int k = 0; k < 16; ++k) {
       vec4 b = mod(floor(float(k) / bits), 2.0);
-      vec4 mask = mod(b.wzyx + dot(b, vec4(1.0)) + shift, 2.0);
+      // Adding parity gives F columns 11,14,7,13 or 7,11,13,14.
+      vec4 perm = u_spectral > 0.5 ? b.ywxz : b.wzyx;
+      vec4 mask = mod(perm + dot(b, vec4(1.0)) + shift, 2.0);
       float x = dot(bits, mask);
       vec2 p = origin + 2.0 * vec2(x, float(k));
       sum += fetchSource(p) + fetchSource(p + vec2(1,0))

@@ -340,6 +340,84 @@ window.hyperBlurVideos = {
         "1080p": 6749027,
         "4k": 17826635
       }
+    },
+    {
+      "id": "flutter-original",
+      "title": "Moving lines · Original",
+      "number": 27,
+      "category": "Flutter",
+      "renderer": "Flutter",
+      "source": "Widget capture",
+      "description": "Full capture using the original complementary layout. Compare the next two clips at the same frame and resolution.",
+      "bytes": {
+        "1080p": 9891593,
+        "4k": 28611464
+      }
+    },
+    {
+      "id": "flutter-spectral",
+      "title": "Moving lines · Spectral",
+      "number": 28,
+      "category": "Flutter",
+      "renderer": "Flutter",
+      "source": "Widget capture",
+      "description": "Same moving lines and glass cards with the spectral layout. Watch the brightness inside the cards.",
+      "bytes": {
+        "1080p": 10100731,
+        "4k": 28968732
+      }
+    },
+    {
+      "id": "flutter-cache",
+      "title": "Moving lines · Cached",
+      "number": 29,
+      "category": "Flutter",
+      "renderer": "Flutter",
+      "source": "Widget capture",
+      "description": "Spectral sampling, with a shared intermediate texture for cubic reconstruction. Compare against the previous clip.",
+      "bytes": {
+        "1080p": 10042078,
+        "4k": 28965763
+      }
+    },
+    {
+      "id": "flutter-grid-cache",
+      "title": "Panel grid · Cached",
+      "number": 30,
+      "category": "Flutter",
+      "renderer": "Flutter",
+      "source": "Widget capture",
+      "description": "Same 32 moving panels as clip 24, using spectral sampling and cached cubic reconstruction.",
+      "bytes": {
+        "1080p": 6599398,
+        "4k": 16723929
+      }
+    },
+    {
+      "id": "flutter-fitted",
+      "title": "Moving lines · Fitted",
+      "number": 31,
+      "category": "Flutter",
+      "renderer": "Flutter",
+      "source": "Widget capture",
+      "description": "Same scene as clips 27–29, with spectral sampling and curvature-corrected knots. Compare the brightness and movement of the lines behind the glass.",
+      "bytes": {
+        "1080p": 9979495,
+        "4k": 28855315
+      }
+    },
+    {
+      "id": "flutter-grid-fit",
+      "title": "Panel grid · Fitted",
+      "number": 32,
+      "category": "Flutter",
+      "renderer": "Flutter",
+      "source": "Widget capture",
+      "description": "Compare the 32 moving panels against clips 24 and 30. The fitted grid has about one quarter as many texels as the 4× cache.",
+      "bytes": {
+        "1080p": 6587325,
+        "4k": 16736814
+      }
     }
   ]
 };

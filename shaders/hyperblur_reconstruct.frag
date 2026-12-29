@@ -13,6 +13,7 @@ uniform vec4 u_uvRect;
 uniform vec4 u_tint;
 uniform vec4 u_glass;
 uniform vec2 u_cross; // rotated or skewed card axes
+uniform float u_cached; // -1 fit knots, 0 cubic, 1 bilinear
 uniform sampler2D u_coarseTex;
 
 out vec4 frag_color;
@@ -32,6 +33,13 @@ vec4 bsplineWeights(float f) {
   );
 }
 
+// A second derivative correction makes each 16-pixel ramp have the
+// same mean as the cubic it replaces on the aligned scale-32 pixel grid.
+vec4 knotWeights(float f) {
+  const float c = 1.0 / 48.0 + 1.0 / (24.0 * 32.0 * 32.0);
+  return bsplineWeights(f) - c * vec4(1.0-f, 3.0*f-2.0, 1.0-3.0*f, f);
+}
+
 void main() {
   vec2 fragCoord = FlutterFragCoord().xy;
   vec2 safeSize = max(u_size, vec2(1.0));
@@ -42,26 +50,33 @@ void main() {
   vec2 coarseSz = max(u_coarseSize, vec2(1.0));
   vec2 invCoarse = vec2(1.0) / coarseSz;
   vec2 texPos = scopeUv * coarseSz - vec2(0.5);
+  if (u_cached < -0.5) texPos = (fragCoord-0.5)*0.5-0.5;
   vec2 baseIdx = floor(texPos);
   vec2 frac = texPos - baseIdx;
 
-  vec4 wx = bsplineWeights(frac.x);
-  vec4 wy = bsplineWeights(frac.y);
-
   vec2 minUv = 0.5 * invCoarse;
   vec2 maxUv = vec2(1.0) - minUv;
-
   vec4 col = vec4(0.0);
-  for (int dy = 0; dy < 4; dy++) {
-    float wyv = dy == 0 ? wy.x : (dy == 1 ? wy.y : (dy == 2 ? wy.z : wy.w));
-    float yCoord = clamp((baseIdx.y + float(dy) - 0.5) * invCoarse.y, minUv.y, maxUv.y);
-    vec4 rowAcc = vec4(0.0);
-    for (int dx = 0; dx < 4; dx++) {
-      float wxv = dx == 0 ? wx.x : (dx == 1 ? wx.y : (dx == 2 ? wx.z : wx.w));
-      float xCoord = clamp((baseIdx.x + float(dx) - 0.5) * invCoarse.x, minUv.x, maxUv.x);
-      rowAcc += texture(u_coarseTex, vec2(xCoord, yCoord)) * wxv;
+  if (u_cached > 0.5) {
+    // Explicit bilinear interpolation also works with nearest-only samplers.
+    vec2 lo = clamp((baseIdx+0.5)*invCoarse, minUv, maxUv);
+    vec2 hi = clamp((baseIdx+1.5)*invCoarse, minUv, maxUv);
+    col = mix(mix(texture(u_coarseTex, lo), texture(u_coarseTex, vec2(hi.x,lo.y)), frac.x),
+              mix(texture(u_coarseTex, vec2(lo.x,hi.y)), texture(u_coarseTex, hi), frac.x), frac.y);
+  } else {
+    vec4 wx = u_cached < -0.5 ? knotWeights(frac.x) : bsplineWeights(frac.x);
+    vec4 wy = u_cached < -0.5 ? knotWeights(frac.y) : bsplineWeights(frac.y);
+    for (int dy = 0; dy < 4; dy++) {
+      float wyv = dy == 0 ? wy.x : (dy == 1 ? wy.y : (dy == 2 ? wy.z : wy.w));
+      float yCoord = clamp((baseIdx.y + float(dy) - 0.5) * invCoarse.y, minUv.y, maxUv.y);
+      vec4 rowAcc = vec4(0.0);
+      for (int dx = 0; dx < 4; dx++) {
+        float wxv = dx == 0 ? wx.x : (dx == 1 ? wx.y : (dx == 2 ? wx.z : wx.w));
+        float xCoord = clamp((baseIdx.x + float(dx) - 0.5) * invCoarse.x, minUv.x, maxUv.x);
+        rowAcc += texture(u_coarseTex, vec2(xCoord, yCoord)) * wxv;
+      }
+      col += rowAcc * wyv;
     }
-    col += rowAcc * wyv;
   }
 
   // Unpremultiply safely before linear encode & Liquid Glass grading

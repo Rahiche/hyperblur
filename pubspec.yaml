@@ -2,7 +2,7 @@ name: hyperblur
 description: >-
   Approximate wide-radius blur and frosted glass for Flutter. Share a captured
   background across cards or batch many panels into one clipped surface.
-version: 0.3.0
+version: 0.4.0
 homepage: https://rahiche.github.io/hyperblur/
 repository: https://github.com/Rahiche/hyperblur
 issue_tracker: https://github.com/Rahiche/hyperblur/issues

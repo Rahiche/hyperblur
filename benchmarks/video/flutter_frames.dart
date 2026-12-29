@@ -17,6 +17,12 @@ const _titles = [
   '32 glass panels',
   'Scroll history',
   'Layered panels',
+  'Moving lines · Original',
+  'Moving lines · Spectral',
+  'Moving lines · Cached',
+  'Panel grid · Cached',
+  'Moving lines · Fitted',
+  'Panel grid · Fitted',
 ];
 const _details = [
   'Full capture   /   Complementary 16',
@@ -25,6 +31,12 @@ const _details = [
   'Full capture   /   One union clip',
   'Temporal   /   Fractional shift',
   'Overlapping regions   /   One union clip',
+  'Full capture   /   Complementary 16   /   Cubic',
+  'Full capture   /   Spectral 16   /   Cubic',
+  'Full capture   /   Spectral 16   /   Cached cubic',
+  '32 panels   /   Spectral 16   /   Cached cubic',
+  'Full capture   /   Spectral 16   /   Fitted knots',
+  '32 panels   /   Spectral 16   /   Fitted knots',
 ];
 
 Future<void> main() async {
@@ -66,6 +78,14 @@ Future<void> main() async {
                   sigma: 64 / ratio,
                   tier: tier,
                   sampleFullImage: _case != 1,
+                  sampling: _case >= 7
+                      ? HyperBlurSampling.spectral
+                      : HyperBlurSampling.complementary,
+                  reconstruction: _case >= 10
+                      ? HyperBlurReconstruction.fitted
+                      : _case >= 8
+                      ? HyperBlurReconstruction.cached
+                      : HyperBlurReconstruction.cubic,
                   background: background,
                   overlay: ValueListenableBuilder<double>(
                     valueListenable: time,
@@ -135,7 +155,7 @@ Widget _surfaces(double t) {
   final center = Offset(480 + 150 * math.sin(a), 276 + 38 * math.cos(a));
   const radius = Radius.circular(14);
   final panels = <RRect>[];
-  if (_case == 3) {
+  if (_case == 3 || _case == 9 || _case == 11) {
     for (int n = 0; n < 32; n++) {
       final left = 35 + (n % 8) * 112 + 10 * math.sin(a);
       final top = 90 + (n ~/ 8) * 96 + 12 * math.sin(a + (n % 8) * .7);
@@ -371,7 +391,7 @@ class _Scene extends CustomPainter {
       63,
       ink,
     );
-    if (_case == 1 || _case == 2) {
+    if (_case == 1 || _case == 2 || (_case >= 6 && _case <= 8) || _case == 10) {
       ink.color = const Color(0xbfffffff);
       for (int y = 0; y < 560; y += 8) {
         final pos = y - 8.0 * (time.value * 10 % 1);

@@ -1,6 +1,6 @@
 # Experiment index
 
-Start with the [measurement protocol](../doc/BENCHMARKS.md). [The analysis](../RESULTS.md) uses only the [measured results](results/comparisons) and the explicit numerical models.
+Start with the [measurement protocol](../doc/BENCHMARKS.md). [The analysis](../RESULTS.md) uses the [measured results](results/comparisons), [layout and reconstruction study](results/phase), [CPU study](cpu/README.md), [live particle runs](live/README.md) and the numerical models.
 
 | Question from the [0.2 review](validation/CHECKS.md) | Current evidence or change |
 |---|---|

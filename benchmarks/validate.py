@@ -13,10 +13,10 @@ def footprint(i, phase):
     return reverse ^ (15 if i.bit_count() % 2 else 0) ^ phase
 
 
-def check_rule():
+def check_rule(rule=footprint):
     points = set()
     for phase in range(16):
-        columns = [footprint(i, phase) for i in range(16)]
+        columns = [rule(i, phase) for i in range(16)]
         assert sorted(columns) == list(range(16))
         tile = {(2*j+x, 2*i+y) for i, j in enumerate(columns)
                 for x in range(2) for y in range(2)}

@@ -73,3 +73,29 @@ The modes cover separate and grouped backdrop filters, a second copy of the anim
 The earlier device logs directly under `benchmarks/results`, the standalone macOS demo, the Android and iOS showcase apps, legacy CUDA main, and the other Metal harnesses exercise different methods or protocols. They are not inputs to the updated implementation tables. The historical reproduction guide extracts commit `e6255619ad9223e720b7356070129715821a7b85`. The supplementary Metal suite now advances temporal history and no longer predicts card timings by multiplication. Its scenarios use other references and crops. The old videos retain historical on-screen counters.
 
 The current work has no controlled mobile power or presentation trace. To extend the results, record actual frame presentation and energy over repeated sustained runs on each phone, include thermal state and capture stride, and score the same content against a reference. The mobile projects can be built without making any claims about their runtime behavior.
+
+## Layout and reconstruction follow-up
+
+Run the numerical checks with Python 3.10 or later. The CPU implementation and error analysis have [separate instructions](https://github.com/Rahiche/hyperblur/tree/main/benchmarks/cpu). The phase study uses the same macOS toolchain as the main Metal benchmark.
+
+```sh
+python3 -B benchmarks/phase_search.py
+python3 -B benchmarks/knots.py
+python3 -B benchmarks/phase_report.py
+python3 -B benchmarks/profile_macos.py /tmp/flutter-phase.jsonl --phase
+cd benchmarks/metal
+xcrun -sdk macosx metal -std=metal3.2 -c phase_study.metal -o phase_study.air
+xcrun -sdk macosx metallib phase_study.air -o phase_study.metallib
+clang++ -O3 -std=c++17 -fobjc-arc -framework Foundation -framework Metal \
+  -framework MetalPerformanceShaders -framework CoreGraphics -framework ImageIO \
+  -framework AppKit phase_study.mm -o phase_study
+for i in 1 2 3; do ./phase_study time "$i" > "/tmp/m3-$i.csv"; done
+./phase_study quality > /tmp/quality.csv
+./phase_study motion > /tmp/motion.csv
+```
+
+The [raw files](https://github.com/Rahiche/hyperblur/tree/main/benchmarks/results/phase) use the names printed by the harness. The original, spectral and shifted reverse rows are `old`, `joint` and `reverse_a`. Suffixes `linear`, `x2`, `x4`, `plain` and `fit` select direct linear, centered cubic caches and aligned half-cell knots without or with correction. An unsuffixed reduction uses direct cubic. The quality reference is the same discrete Gaussian used above. The last two columns compare every RGB pixel with direct spectral cubic. Readback converts UNORM to floats and can report 1.0000075 for a one-code difference.
+
+The motion sweep uses 32 translations per scene. Scenes 0–2 are the moving interface, Tokyo and Alpine. Scenes 3–7 are vertical, horizontal and diagonal combs, slanted stripes and a checkerboard. Scenes 8–10 are masks targeting the original, spectral and reverse layouts. Frame zero has no predecessor and is excluded from temporal RMS. All frames contribute to the spatial second difference. The 36-case Flutter profile uses a DPR 2 display and compares only full-capture batched surfaces.
+
+See the [native particle study](https://github.com/Rahiche/hyperblur/tree/main/benchmarks/live) for real-time macOS app runs and timestamped captures.

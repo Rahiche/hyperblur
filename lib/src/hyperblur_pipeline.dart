@@ -14,12 +14,28 @@ class HyperBlurCoarseField {
     required this.sigma,
     required this.linearLight,
     this.guard = 0,
+    this.reconstruction = HyperBlurReconstruction.cubic,
   });
 
   /// Extra coarse cells per side in [image]. The grid describes the interior.
   final int guard;
 
-  /// Filtered texture with dimensions (grid.width + 2*guard, grid.height + 2*guard).
+  /// Actual display mode after checking grid scale.
+  final HyperBlurReconstruction reconstruction;
+
+  /// Samples per coarse cell along each axis, including guard cells.
+  int get subdivisions => switch (reconstruction) {
+    HyperBlurReconstruction.cubic => 1,
+    HyperBlurReconstruction.cached => 4,
+    HyperBlurReconstruction.fitted => 2,
+  };
+
+  /// Origin in stored texel units. The fitted grid includes both endpoints.
+  double get textureOrigin =>
+      guard * subdivisions +
+      (reconstruction == HyperBlurReconstruction.fitted ? 0.5 : 0.0);
+
+  /// Texture with guard cells and any additional endpoint knots.
   final ui.Image image;
 
   /// Exact coarse grid dimensions and physical UV scale.
@@ -47,10 +63,11 @@ class HyperBlurPipeline {
   ui.FragmentShader? _residualShaderH;
   ui.FragmentShader? _residualShaderV;
   ui.FragmentShader? _temporalShader;
+  ui.FragmentShader? _cacheShader;
   ui.Image? _historyImage;
   int _historyW = 0;
   int _historyH = 0;
-  (ui.Size, int, double, bool, int, int)? _historyKey;
+  (ui.Size, int, double, bool, int, int, HyperBlurSampling)? _historyKey;
   bool _disposed = false;
 
   /// Ensures shader handles are initialized from [HyperBlurShaders].
@@ -74,13 +91,16 @@ class HyperBlurPipeline {
   /// Reduces an existing image, filters it, then optionally blends history.
   /// Dispose the returned field when finished. The caller owns the input.
   /// [preserveEdges] includes two extra clamped cells per side at scale 32.
-  /// Add [HyperBlurCoarseField.guard] to each coarse sampling coordinate.
+  /// Multiply each coarse sampling coordinate by [HyperBlurCoarseField.subdivisions]
+  /// and add [HyperBlurCoarseField.textureOrigin], or use HyperBlurImage.fromField.
   HyperBlurCoarseField? processImage(
     ui.Image sourceImage, {
     required double sigma,
     HyperBlurTier tier = HyperBlurTier.balanced,
     bool linearLight = true,
     bool preserveEdges = false,
+    HyperBlurSampling sampling = HyperBlurSampling.complementary,
+    HyperBlurReconstruction reconstruction = HyperBlurReconstruction.cubic,
     ui.Offset shiftPixels = ui.Offset.zero,
     double temporalAlpha = 0.22,
     double temporalClampGamma = 1.25,
@@ -97,6 +117,8 @@ class HyperBlurPipeline {
       grid,
       target,
       captureScale: 1,
+      sampling: sampling,
+      reconstruction: reconstruction,
       guard: preserveEdges && grid.scale == 32 ? 2 : 0,
       linearLight: linearLight,
       permutations: switch (tier) {
@@ -120,6 +142,7 @@ class HyperBlurPipeline {
     required double sigma,
     required HyperBlurCoarseGrid grid,
     int? captureScale,
+    HyperBlurReconstruction reconstruction = HyperBlurReconstruction.cubic,
     bool useTemporal = false,
     ui.Offset shiftPixels = ui.Offset.zero,
     double temporalAlpha = 0.22,
@@ -130,6 +153,7 @@ class HyperBlurPipeline {
     grid,
     sigma.clamp(0.5, 512.0),
     captureScale: captureScale ?? grid.scale,
+    reconstruction: reconstruction,
     linearLight: false,
     permutations: 0,
     useTemporal: useTemporal,
@@ -145,6 +169,8 @@ class HyperBlurPipeline {
     double sigma, {
     required int captureScale,
     int guard = 0,
+    HyperBlurSampling sampling = HyperBlurSampling.complementary,
+    required HyperBlurReconstruction reconstruction,
     required bool linearLight,
     required int permutations,
     required bool useTemporal,
@@ -153,6 +179,11 @@ class HyperBlurPipeline {
     required double temporalClampGamma,
   }) {
     if (!ensureShadersReady()) return null;
+    if (reconstruction != HyperBlurReconstruction.cubic &&
+        grid.scale == 32 &&
+        HyperBlurShaders.reconstructProgram == null) {
+      return null;
+    }
     if (captureScale < 1 ||
         grid.scale % captureScale != 0 ||
         (grid.scale & (grid.scale - 1)) != 0 ||
@@ -162,7 +193,15 @@ class HyperBlurPipeline {
         'Capture dimensions must match the physical size and power-of-two scale',
       );
     }
-    final key = (size, grid.scale, sigma, linearLight, captureScale, guard);
+    final key = (
+      size,
+      grid.scale,
+      sigma,
+      linearLight,
+      captureScale,
+      guard,
+      sampling,
+    );
     if (!useTemporal || _historyKey != key) resetHistory();
     if (useTemporal) _historyKey = key;
 
@@ -199,6 +238,10 @@ class HyperBlurPipeline {
             pass == 0 ? (clipX ? 1.0 : 0.0) + (clipY ? 2.0 : 0.0) : 0.0,
           )
           ..setFloat(6, pad.toDouble())
+          ..setFloat(
+            7,
+            sampling == HyperBlurSampling.spectral && grid.scale == 32 ? 1 : 0,
+          )
           ..setImageSampler(0, current);
         final next = _renderShaderSync(
           shader,
@@ -226,8 +269,14 @@ class HyperBlurPipeline {
         temporalAlpha: temporalAlpha,
         temporalClampGamma: temporalClampGamma,
       );
+      final mode = grid.scale == 32
+          ? reconstruction
+          : HyperBlurReconstruction.cubic;
       return HyperBlurCoarseField(
-        image: filtered,
+        image: mode == HyperBlurReconstruction.cubic
+            ? filtered
+            : _cacheCubic(filtered, mode),
+        reconstruction: mode,
         guard: guard,
         grid: grid,
         sourceSize: size,
@@ -236,6 +285,31 @@ class HyperBlurPipeline {
       );
     } finally {
       if (!identical(current, input)) current.dispose();
+    }
+  }
+
+  // Cache after temporal blending. History stays on the original grid.
+  ui.Image _cacheCubic(ui.Image field, HyperBlurReconstruction mode) {
+    try {
+      final shader = _cacheShader ??= HyperBlurShaders.reconstructProgram!
+          .fragmentShader();
+      final fitted = mode == HyperBlurReconstruction.fitted;
+      int length(int cells) => fitted ? cells * 2 + 1 : cells * 4;
+      final width = length(field.width), height = length(field.height);
+      shader
+        ..setFloat(0, width.toDouble())
+        ..setFloat(1, height.toDouble())
+        ..setFloat(2, field.width.toDouble())
+        ..setFloat(3, field.height.toDouble());
+      // Full UV range, no grading or encoding, cubic reconstruction.
+      for (var i = 4; i < 18; i++) {
+        shader.setFloat(i, (i == 6 || i == 7) ? 1 : 0);
+      }
+      shader.setFloat(18, fitted ? -1 : 0);
+      shader.setImageSampler(0, field);
+      return _renderShaderSync(shader, width, height);
+    } finally {
+      field.dispose();
     }
   }
 
@@ -338,6 +412,7 @@ class HyperBlurPipeline {
     _reducers.clear();
     _residualShaderH?.dispose();
     _residualShaderV?.dispose();
+    _cacheShader?.dispose();
     _temporalShader?.dispose();
     _residualShaderH = null;
     _residualShaderV = null;

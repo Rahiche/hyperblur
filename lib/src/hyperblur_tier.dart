@@ -20,6 +20,30 @@ enum HyperBlurTier {
   exact,
 }
 
+/// Placement of 16 sparse footprints in a 32-pixel tile. Applies only to
+/// balanced and temporal tiers when reducing full-resolution images at scale 32.
+enum HyperBlurSampling {
+  /// Original complementary layout.
+  complementary,
+
+  /// Alternative row and tile maps selected using filtered alias energy.
+  /// Retains cubic moments and the 4×4 partition. See RESULTS.md for limits.
+  spectral,
+}
+
+/// How to display a filtered field at scale 32. Other scales use [cubic].
+enum HyperBlurReconstruction {
+  /// Evaluate a cubic B-spline at each output pixel.
+  cubic,
+
+  /// Cache a centered 4× finer cubic field and use bilinear interpolation.
+  cached,
+
+  /// Use a 2× finer grid with corrected knots at cell centers and edges.
+  /// Preserves 16×16 block means on the aligned grid before rounding.
+  fitted,
+}
+
 /// Exact coarse grid dimensions and physical UV registration scale.
 class HyperBlurCoarseGrid {
   /// Creates a coarse grid descriptor for [width] × [height] at [scale].

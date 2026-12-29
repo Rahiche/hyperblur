@@ -1,3 +1,9 @@
+## 0.4.0
+
+* Added optional `HyperBlurSampling.spectral` for balanced and temporal full images at stride 32. The new layout retains the row, column and cubic guarantees.
+* Added `HyperBlurReconstruction.fitted` and `.cached` at stride 32, with corrected texture coordinates in scopes and `HyperBlurImage.fromField`. Both use an extra pass. Existing defaults remain unchanged.
+* Added a CPU prototype, motion sweeps, numerical checks and native macOS particle comparisons.
+
 ## 0.3.0
 
 * Added `HyperBlurPanelGroup` to draw a union of rounded regions from one shared field.

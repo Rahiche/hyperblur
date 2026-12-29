@@ -293,63 +293,142 @@ void main() {
     final key = GlobalKey();
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    for (final dpr in [1.0, 1.5, 2.0, 3.0]) {
-      tester.view.devicePixelRatio = dpr;
-      tester.view.physicalSize = Size(603, 231) * dpr;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: HyperBlurScope(
-            sigma: 64 / dpr,
-            sampleFullImage: true,
-            background: const Row(
-              children: [
-                Expanded(
-                  child: ColoredBox(
-                    color: Colors.red,
-                    child: SizedBox.expand(),
+    for (final mode in HyperBlurReconstruction.values) {
+      for (final dpr in [1.0, 1.5, 2.0, 3.0]) {
+        tester.view.devicePixelRatio = dpr;
+        tester.view.physicalSize = Size(603, 231) * dpr;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: HyperBlurScope(
+              sigma: 64 / dpr,
+              sampling: mode != HyperBlurReconstruction.cubic
+                  ? HyperBlurSampling.spectral
+                  : HyperBlurSampling.complementary,
+              reconstruction: mode,
+              sampleFullImage: true,
+              background: const Row(
+                children: [
+                  Expanded(
+                    child: ColoredBox(
+                      color: Colors.red,
+                      child: SizedBox.expand(),
+                    ),
                   ),
-                ),
-                Expanded(
-                  child: ColoredBox(
-                    color: Colors.blue,
-                    child: SizedBox.expand(),
-                  ),
-                ),
-              ],
-            ),
-            overlay: RepaintBoundary(
-              key: key,
-              child: HyperBlurPanelGroup(
-                regions: [
-                  RRect.fromRectAndRadius(
-                    const Rect.fromLTWH(5, 5, 380, 130),
-                    Radius.zero,
-                  ),
-                  RRect.fromRectAndRadius(
-                    const Rect.fromLTWH(250, 5, 345, 130),
-                    Radius.zero,
+                  Expanded(
+                    child: ColoredBox(
+                      color: Colors.blue,
+                      child: SizedBox.expand(),
+                    ),
                   ),
                 ],
               ),
+              overlay: RepaintBoundary(
+                key: key,
+                child: HyperBlurPanelGroup(
+                  regions: [
+                    RRect.fromRectAndRadius(
+                      const Rect.fromLTWH(5, 5, 380, 130),
+                      Radius.zero,
+                    ),
+                    RRect.fromRectAndRadius(
+                      const Rect.fromLTWH(250, 5, 345, 130),
+                      Radius.zero,
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.runAsync(() async {
-        final render =
-            key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-        final image = await render.toImage();
-        final b = (await image.toByteData())!;
-        int channel(int x, int y, int i) =>
-            b.getUint8((image.width * y + x) * 4 + i);
-        expect(channel(28, 20, 0), greaterThan(210));
-        expect(channel(570, 20, 2), greaterThan(210));
-        expect(channel(300, 20, 3), 255);
-        expect(channel(300, 160, 3), 0);
-        image.dispose();
-      });
+        );
+        await tester.pumpAndSettle();
+        await tester.runAsync(() async {
+          final render =
+              key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+          final image = await render.toImage();
+          final b = (await image.toByteData())!;
+          int channel(int x, int y, int i) =>
+              b.getUint8((image.width * y + x) * 4 + i);
+          expect(channel(28, 20, 0), greaterThan(210));
+          expect(channel(570, 20, 2), greaterThan(210));
+          expect(channel(300, 20, 3), 255);
+          expect(channel(300, 160, 3), 0);
+          image.dispose();
+        });
+      }
     }
+  });
+
+  testWidgets('Spectral footprints neutralize the aligned original mask', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await HyperBlurShaders.warmUp(strict: true);
+      final pipe = HyperBlurPipeline();
+      final scene = ui.PictureRecorder();
+      final canvas = Canvas(scene)..drawColor(Colors.black, BlendMode.src);
+      final paint = Paint()..color = Colors.white;
+      const layout = [0, 7, 11, 12, 13, 10, 6, 1, 14, 9, 5, 2, 3, 4, 8, 15];
+      for (var x = 0; x < 20; x++) {
+        for (var y = 0; y < 20; y++) {
+          final phase = (x % 4) * 4 + (y % 4);
+          for (var row = 0; row < 16; row++) {
+            final column = layout[row] ^ phase;
+            canvas.drawRect(
+              Rect.fromLTWH(32.0 * x + 2 * column, 32.0 * y + 2 * row, 2, 2),
+              paint,
+            );
+          }
+        }
+      }
+      final picture = scene.endRecording();
+      final input = await picture.toImage(640, 640);
+      for (final sampling in HyperBlurSampling.values) {
+        for (final mode in HyperBlurReconstruction.values) {
+          final field = pipe.processImage(
+            input,
+            sigma: 64,
+            linearLight: false,
+            tier: HyperBlurTier.temporal,
+            sampling: sampling,
+            preserveEdges: true,
+            reconstruction: mode,
+          )!;
+          final view = HyperBlurImage.fromField(field);
+          expect(view.cachedCubic, mode != HyperBlurReconstruction.cubic);
+          final fitted = mode == HyperBlurReconstruction.fitted;
+          expect(
+            view.uvOrigin,
+            fitted
+                ? const Offset(4.5 / 49, 4.5 / 49)
+                : const Offset(2 / 24, 2 / 24),
+          );
+          expect(
+            view.uvScale,
+            fitted
+                ? const Offset(40 / 49, 40 / 49)
+                : const Offset(20 / 24, 20 / 24),
+          );
+          final n = field.subdivisions;
+          expect(field.image.width, 24 * n + (fitted ? 1 : 0));
+          final data = (await field.image.toByteData())!;
+          for (var i = 10 * n; i < 14 * n; i++) {
+            for (var j = 10 * n; j < 14 * n; j++) {
+              final target = sampling == HyperBlurSampling.spectral
+                  ? 255 / 16
+                  : 255.0;
+              expect(
+                data.getUint8(4 * (i * field.image.width + j)),
+                closeTo(target, 2),
+              );
+            }
+          }
+          field.dispose();
+        }
+      }
+      input.dispose();
+      picture.dispose();
+      pipe.dispose();
+    });
   });
 
   testWidgets(

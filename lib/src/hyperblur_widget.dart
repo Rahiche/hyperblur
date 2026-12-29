@@ -409,6 +409,7 @@ class HyperBlurImage extends StatefulWidget {
     required this.coarseImage,
     this.uvScale = const Offset(1.0, 1.0),
     this.uvOrigin = Offset.zero,
+    this.cachedCubic = false,
     this.tintColor = Colors.transparent,
     this.tintStrength = 0.0,
     this.specularStrength = 0.0,
@@ -429,15 +430,19 @@ class HyperBlurImage extends StatefulWidget {
     return HyperBlurImage(
       key: key,
       coarseImage: field.image,
-      uvOrigin: Offset(field.guard / w, field.guard / h),
+      cachedCubic: field.subdivisions > 1,
+      uvOrigin: Offset(field.textureOrigin / w, field.textureOrigin / h),
       uvScale: Offset(
-        field.grid.uvScaleX * field.grid.width / w,
-        field.grid.uvScaleY * field.grid.height / h,
+        field.grid.uvScaleX * field.grid.width * field.subdivisions / w,
+        field.grid.uvScaleY * field.grid.height * field.subdivisions / h,
       ),
       linearLight: field.linearLight,
       child: child,
     );
   }
+
+  /// Display a precomputed cubic field using bilinear interpolation.
+  final bool cachedCubic;
 
   /// Normalized texture coordinate at the top left of the visible region.
   final Offset uvOrigin;
@@ -502,6 +507,7 @@ class _HyperBlurImageState extends State<HyperBlurImage> {
       painter: _HyperBlurImagePainter(
         shader: _shader,
         coarseImage: widget.coarseImage,
+        cachedCubic: widget.cachedCubic,
         uvScale: widget.uvScale,
         uvOrigin: widget.uvOrigin,
         tintColor: widget.tintColor,
@@ -520,6 +526,7 @@ class _HyperBlurImagePainter extends CustomPainter {
   const _HyperBlurImagePainter({
     required this.shader,
     required this.coarseImage,
+    required this.cachedCubic,
     required this.uvScale,
     required this.uvOrigin,
     required this.tintColor,
@@ -531,6 +538,7 @@ class _HyperBlurImagePainter extends CustomPainter {
   });
 
   final ui.FragmentShader? shader;
+  final bool cachedCubic;
   final ui.Image coarseImage;
   final Offset uvScale;
   final Offset uvOrigin;
@@ -587,6 +595,7 @@ class _HyperBlurImagePainter extends CustomPainter {
 
     s.setFloat(16, 0);
     s.setFloat(17, 0);
+    s.setFloat(18, cachedCubic ? 1 : 0);
     s.setImageSampler(0, coarseImage);
 
     canvas.drawRect(
@@ -601,6 +610,7 @@ class _HyperBlurImagePainter extends CustomPainter {
   bool shouldRepaint(covariant _HyperBlurImagePainter oldDelegate) {
     return oldDelegate.shader != shader ||
         oldDelegate.coarseImage != coarseImage ||
+        oldDelegate.cachedCubic != cachedCubic ||
         oldDelegate.uvScale != uvScale ||
         oldDelegate.uvOrigin != uvOrigin ||
         oldDelegate.tintColor != tintColor ||
