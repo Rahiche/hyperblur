@@ -1,6 +1,6 @@
 # Review gallery
 
-The [gallery](https://rahiche.github.io/hyperblur/demos.html) contains offline renders. Clips 1–26 use revision 7ef31f1. Clips 27–32 compare the original layout with spectral sampling, cached cubic reconstruction and fitted knots on the same scenes. Each silent H.264 file has 240 frames at 30 fps. Both 1920×1080 and 3840×2160 are rendered directly. Two 1376×768 photographs are scaled as scene inputs. Compression and display scaling can hide or introduce artifacts. Use the numerical benchmarks for quality and performance claims.
+The [gallery](https://rahiche.github.io/hyperblur/demos.html) contains offline renders and [timestamped native app recordings](../live/README.md). Clips 1–26 use revision 7ef31f1. Clips 27–32 compare the original layout with spectral sampling, cached cubic reconstruction and fitted knots on the same scenes. The first 32 silent H.264 pairs have 240 frames at 30 fps. Pairs 33–36 use 480 playback slots with real-time frame holds. Run the [macOS recorder](../live/README.md) to regenerate those pairs. Both 1920×1080 and 3840×2160 are rendered directly. Two 1376×768 photographs are scaled as scene inputs. Compression and display scaling can hide or introduce artifacts. Use the numerical benchmarks for quality and performance claims.
 
 On macOS with Xcode, the Metal toolchain, Flutter, Python 3, FFmpeg (libx264 and drawtext) and ffprobe, run from the repository root.
 

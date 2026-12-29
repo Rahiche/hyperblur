@@ -1,14 +1,16 @@
 (() => {
   'use strict';
-  const {clips, fps, seconds} = window.hyperBlurVideos;
+  const {clips, fps: defaultFps, seconds} = window.hyperBlurVideos;
   const folder = 'demos/comparisons/';
   const $ = id => document.getElementById(id);
   const video = document.querySelector('video');
-  const totalFrames = seconds * fps;
+  let fps = defaultFps;
+  let totalFrames = seconds * fps;
   const key = 'hyperblur-reviewed-v1';
   const query = new URLSearchParams(location.search);
   let resolution = query.get('quality') === '4k' ? '4k' : '1080p';
-  let active = clips.find(c => c.id === query.get('clip')) || clips[0];
+  let active = clips.find(c => c.id === query.get('clip')) ||
+    clips.find(c => c.id === 'live-orbit-full') || clips[0];
   let category = 'All';
   let reviewed = new Set();
   let pendingTime = 0;
@@ -20,7 +22,8 @@
   }
   const buttons = new Map();
   const items = new Map();
-  const categories = ['All', ...new Set(clips.map(c => c.category))];
+  const tags = [...new Set(clips.map(c => c.category))];
+  const categories = ['All', 'Live macOS', ...tags.filter(t => t !== 'Live macOS')];
   $('summary').textContent = clips.length + ' scenes · 4K and 1080p · ' + seconds + ' seconds each';
   function visible() {
     return clips.filter(c => category === 'All' || c.category === category);
@@ -58,6 +61,8 @@
     resume = keep && (video.readyState ? !video.paused : resume);
     pendingTime = keep ? (video.readyState ? video.currentTime : pendingTime) : 0;
     active = clip;
+    fps = clip.fps || defaultFps;
+    totalFrames = seconds * fps;
     resolution = quality;
     video.pause();
     $('error').hidden = true;
@@ -67,6 +72,19 @@
     $('title').textContent = clip.title;
     $('meta').textContent = [String(clip.number).padStart(2,'0'), clip.renderer, clip.source].join('   /   ');
     $('description').textContent = clip.description;
+    $('timing').hidden = !clip.timing;
+    if (clip.timing) {
+      const t = clip.timing[quality];
+      $('raster').textContent = (t.rasterUs / 1000).toFixed(2) + ' ms';
+      $('build').textContent = (t.uiUs / 1000).toFixed(2) + ' ms';
+      $('cadence').textContent = t.cadence.toFixed(1) + ' fps';
+    }
+    $('capture').hidden = !clip.captured;
+    if (clip.captured) {
+      $('capture').textContent = clip.captured[quality] + ' source frames used in ' + seconds +
+        ' seconds at ' + (quality === '4k' ? '4K' : '1080p') +
+        '. The video holds frames to keep real time. Recording adds overhead.';
+    }
     $('warning').hidden = clip.category !== 'Stress tests';
     $('download').href = path;
     $('download').textContent = 'Download ' + (quality === '4k' ? '4K' : '1080p') + ' · ' +

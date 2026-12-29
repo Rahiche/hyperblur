@@ -45,3 +45,6 @@ jobs:
       - run: node --check docs/app.js
       - run: node --check docs/demos.js
       - run: node --check docs/demos/comparisons/catalog.js
+      - name: Verify the particle timing and capture records
+        if: matrix.flutter == '3.47.5'
+        run: python3 -B benchmarks/live/report.py

@@ -418,6 +418,126 @@ window.hyperBlurVideos = {
         "1080p": 6587325,
         "4k": 16736814
       }
+    },
+    {
+      "id": "live-orbit-full",
+      "title": "Liquid orbit",
+      "number": 33,
+      "category": "Live macOS",
+      "renderer": "macOS",
+      "fps": 60,
+      "source": "Full-resolution input",
+      "description": "17 liquid drops stretch, merge and separate above a neon skyline. A single changing outline clips the shared HyperBlur field.",
+      "captured": {
+        "1080p": 472,
+        "4k": 161
+      },
+      "timing": {
+        "1080p": {
+          "rasterUs": 739.5,
+          "uiUs": 3550.0,
+          "cadence": 60.0
+        },
+        "4k": {
+          "rasterUs": 717.0,
+          "uiUs": 3302.5,
+          "cadence": 60.0
+        }
+      },
+      "bytes": {
+        "1080p": 8313040,
+        "4k": 19811222
+      }
+    },
+    {
+      "id": "live-tide-full",
+      "title": "Photon tide",
+      "number": 34,
+      "category": "Live macOS",
+      "renderer": "macOS",
+      "fps": 60,
+      "source": "Full-resolution input",
+      "description": "40 liquid lenses merge along two waves over a procedural field of light. The package refreshes the background every frame.",
+      "captured": {
+        "1080p": 470,
+        "4k": 152
+      },
+      "timing": {
+        "1080p": {
+          "rasterUs": 785.5,
+          "uiUs": 4374.0,
+          "cadence": 60.0
+        },
+        "4k": {
+          "rasterUs": 838.0,
+          "uiUs": 4564.5,
+          "cadence": 60.0
+        }
+      },
+      "bytes": {
+        "1080p": 8339761,
+        "4k": 19715214
+      }
+    },
+    {
+      "id": "live-drift-full",
+      "title": "Alpine drift",
+      "number": 35,
+      "category": "Live macOS",
+      "renderer": "macOS",
+      "fps": 60,
+      "source": "Full-resolution input",
+      "description": "64 drifting droplets and their particles share a single blurred field. Compare the next clip for the same scene with separate filters.",
+      "captured": {
+        "1080p": 477,
+        "4k": 114
+      },
+      "timing": {
+        "1080p": {
+          "rasterUs": 809.5,
+          "uiUs": 4024.5,
+          "cadence": 60.0
+        },
+        "4k": {
+          "rasterUs": 697.0,
+          "uiUs": 4070.5,
+          "cadence": 60.0
+        }
+      },
+      "bytes": {
+        "1080p": 8321550,
+        "4k": 19473268
+      }
+    },
+    {
+      "id": "live-drift-individual",
+      "title": "Alpine drift · Separate filters",
+      "number": 36,
+      "category": "Live macOS",
+      "renderer": "macOS",
+      "fps": 60,
+      "source": "Full-resolution input",
+      "description": "Flutter applies a BackdropFilter to each of the 64 particle regions. Overlaps can receive more than one blur. Both recordings use the same moving contours and highlights.",
+      "captured": {
+        "1080p": 151,
+        "4k": 65
+      },
+      "timing": {
+        "1080p": {
+          "rasterUs": 25408.5,
+          "uiUs": 3576.5,
+          "cadence": 38.2
+        },
+        "4k": {
+          "rasterUs": 38387.0,
+          "uiUs": 3710.0,
+          "cadence": 25.3
+        }
+      },
+      "bytes": {
+        "1080p": 8180021,
+        "4k": 19148005
+      }
     }
   ]
 };

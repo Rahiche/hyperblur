@@ -2,12 +2,20 @@
 import argparse
 import json
 import subprocess
+from statistics import median
 
 from record import CASES, DURATION, FPS, OUT, SIZE
 from record_flutter import CLIPS
 
 CATEGORIES = ('Glass', 'Comparisons', 'Stress tests', 'Flutter')
 MANIFEST = OUT/'catalog.js'
+LIVE = (
+    ('orbit-full','Liquid orbit','17 liquid drops stretch, merge and separate above a neon skyline. A single changing outline clips the shared HyperBlur field.'),
+    ('tide-full','Photon tide','40 liquid lenses merge along two waves over a procedural field of light. The package refreshes the background every frame.'),
+    ('drift-full','Alpine drift','64 drifting droplets and their particles share a single blurred field. Compare the next clip for the same scene with separate filters.'),
+    ('drift-individual','Alpine drift · Separate filters','Flutter applies a BackdropFilter to each of the 64 particle regions. Overlaps can receive more than one blur. Both recordings use the same moving contours and highlights.'),
+)
+
 
 
 def scenes():
@@ -20,8 +28,29 @@ def scenes():
         yield dict(id=slug, title=title, number=n, category='Flutter', renderer='Flutter',
                    source='Widget capture', description=description)
 
+    for n,(name,title,description) in enumerate(LIVE, len(CASES)+len(CLIPS)+1):
+        slug='live-'+name
+        captured={}
+        timing={}
+        for key in SIZE:
+            record=OUT.parents[2]/'benchmarks/results/live'/f'{slug}-{key}.json'
+            data=json.loads(record.read_text())
+            assert (data['sourceWidth'],data['sourceHeight']) == (SIZE[key],SIZE[key]*9//16)
+            assert data['morph'] and data['minLoops'] < data['maxLoops']
+            assert data['width']==SIZE[key] and data['seconds']==DURATION
+            captured[key]=data['used']
+            trials=[json.loads(line) for line in (record.parent/f'{key}.jsonl').read_text().splitlines()]
+            trials=[r for r in trials if r['scene']==data['scene'] and r['method']==data['method']]
+            assert len(trials)==3 and all(r['sourceWidth']==SIZE[key] for r in trials)
+            timing[key]=dict(
+                rasterUs=median(median(r['rasterUs']) for r in trials),
+                uiUs=median(median(r['uiUs']) for r in trials),
+                cadence=round(median(79e6/(r['vsyncUs'][-1]-r['vsyncUs'][0]) for r in trials),1))
+        yield dict(id=slug, title=title,number=n,category='Live macOS',renderer='macOS',fps=60,
+                   source='Full-resolution input',description=description,captured=captured,timing=timing)
 
-def verify(path, width, decode):
+
+def verify(path, width, decode, fps=FPS):
     info = json.loads(subprocess.check_output(
         ['ffprobe', '-v', 'error', '-show_streams', '-of', 'json', path]))
     streams = info['streams']
@@ -29,8 +58,8 @@ def verify(path, width, decode):
     track = streams[0]
     assert (track['width'], track['height']) == (width, width*9//16), path
     assert track['codec_name'] == 'h264' and track['pix_fmt'] == 'yuv420p', path
-    assert track['avg_frame_rate'] == f'{FPS}/1', path
-    assert int(track['nb_frames']) == FPS*DURATION, path
+    assert track['avg_frame_rate'] == f'{fps}/1', path
+    assert int(track['nb_frames']) == fps*DURATION, path
     assert abs(float(track['duration']) - DURATION) < 1e-5, path
     if decode:
         # Decode every frame and check motion in the picture, excluding titles,
@@ -40,7 +69,7 @@ def verify(path, width, decode):
             '-vf', 'select=not(mod(n\\,15)),crop=iw:ih*0.75,scale=160:90,format=gray',
             '-fps_mode', 'passthrough', '-f', 'rawvideo', 'pipe:1'])
         area = 160*90
-        assert len(raw) == area*DURATION*FPS//15, path
+        assert len(raw) == area*DURATION*fps//15, path
         assert len(set(raw[i:i+area] for i in range(0,len(raw),area))) > 1, path
     return path.stat().st_size
 
@@ -51,7 +80,7 @@ def build(decode):
     for clip in clips:
         slug = clip['id']
         assert (OUT/f'{slug}.jpg').stat().st_size > 0, slug
-        clip['bytes'] = {key: verify(OUT/f'{slug}-{key}.mp4', width, decode)
+        clip['bytes'] = {key: verify(OUT/f'{slug}-{key}.mp4', width, decode, clip.get('fps', FPS))
                          for key, width in SIZE.items()}
         print(f"Verified {slug}", flush=True)
     contents = dict(fps=FPS, seconds=DURATION, clips=clips)

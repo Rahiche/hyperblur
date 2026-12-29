@@ -82,3 +82,12 @@ aside {display:flex;flex-direction:column;background:#0c1625;border:1px solid va
   .meta {font-size:11px;letter-spacing:.06em}
 }
 [hidden] {display:none !important}
+
+#capture {font-size:14px;line-height:1.55;color:var(--aqua);margin:.65em 0}
+
+.measurement {display:flex;align-items:center;flex-wrap:wrap;gap:12px 30px;padding:15px 18px;margin:15px 0;background:#0b1e2b;border:1px solid #1c3b4a;border-radius:13px}
+.measurement small,.measurement strong {display:block;font-variant-numeric:tabular-nums}
+.measurement small {font-size:12px}
+.measurement strong {font-size:19px;line-height:1.45}
+.measurement a {font-size:13px;color:var(--aqua)}
+@media(max-width:490px){.measurement{gap:12px 16px;padding:12px}.measurement strong{font-size:16px}}

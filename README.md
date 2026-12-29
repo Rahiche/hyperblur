@@ -4,6 +4,8 @@ Approximate wide-radius blur and frosted glass for Flutter. Capture one backgrou
 
 [Usage](doc/USAGE.md) · [Performance results](https://github.com/Rahiche/hyperblur/blob/main/RESULTS.md) · [Measurements](doc/BENCHMARKS.md) · [4K and 1080p recordings](https://rahiche.github.io/hyperblur/demos.html) · [WebGL preview](https://rahiche.github.io/hyperblur/) · [Changelog](CHANGELOG.md)
 
+[Watch the morphing glass demo on macOS](https://rahiche.github.io/hyperblur/demos.html?clip=live-orbit-full) · [Compare native app timings](https://rahiche.github.io/hyperblur/benchmarks.html#particles) · [Run it locally](https://github.com/Rahiche/hyperblur/tree/main/benchmarks/live)
+
 ## Try HyperBlur
 
 The repository version is 0.4.0. To try this code from GitHub, add the following dependency and run `flutter pub get`. Pin a commit for reproducible builds.
@@ -49,6 +51,7 @@ Version 0.4 adds two independent options for scale 32. Use `sampling: HyperBlurS
 
 ## What we measured
 
+* In the [morphing glass app](https://rahiche.github.io/hyperblur/benchmarks.html#particles), every method used the current full-resolution image. On one M3 at 4K, the package's spectral sampler with cubic reconstruction used 45–48% less median raster time than a single shared Flutter blur across three scenes. Both reached about 60 app frames/s. The UI stage took longer than rasterization. Fitted reconstruction was slower in this app.
 * On one M3 Flutter profile run with 32 non-overlapping panels, median raster duration was 1.53 ms for a balanced batch, 1.50 ms for a full-capture batch, 1.64 ms for grouped Flutter filters and 9.98 ms for separate balanced cards. Simpler Flutter alternatives won some smaller cases.
 * In a separate native M3 test, reconstructing a 3840×2160 image at σ=64 took 0.966 ms for the guarded complementary method, 1.266 ms for guarded dense and 1.534 ms for Apple MPS. The dense path and MPS scored higher on image quality. Generating only the proposed method's coarse field took 0.150 ms.
 * A follow-up native Metal run at 4K measured 0.510 ms with fitted spectral reconstruction, 0.503 ms with fitted bit reversal, 0.761 ms with fitted dense reduction and 1.116 ms with MPS. Session timings varied. The fitted layout had smaller frame-to-frame changes on our moving interface than some sparse alternatives, while dense reduction was steadier.

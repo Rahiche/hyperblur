@@ -35,13 +35,35 @@
 </head>
 <body>
 <main>
-<nav aria-label="Main"><a href="index.html">◉ HyperBlur</a><a href="#cpu">CPU</a><a href="#metal">Metal</a><a href="#cuda">CUDA</a><a href="#flutter">Flutter</a><a href="demos.html">Video gallery</a></nav>
+<nav aria-label="Main"><a href="index.html">◉ HyperBlur</a><a href="#particles">Particles</a><a href="#cpu">CPU</a><a href="#metal">Metal</a><a href="#cuda">CUDA</a><a href="#flutter">Flutter</a><a href="demos.html">Video gallery</a></nav>
 <header>
 <div class="kicker">Performance measurements · 0.4</div>
 <h1>What does a blur cost?</h1>
 <p>Producing a small texture, writing a full image and drawing an app frame answer different questions. We timed each one separately.</p>
 <nav><a href="https://github.com/Rahiche/hyperblur/blob/main/RESULTS.md">Explore the results ↗</a><a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/results/comparisons">Raw samples</a><a href="https://github.com/Rahiche/hyperblur/blob/main/doc/BENCHMARKS.md">Repeat the experiments</a></nav>
 </header>
+<section id="particles">
+<div class="kicker">Native macOS · M3 · Full-resolution backgrounds</div>
+<h2>Moving glass over a full-size image</h2>
+<p>At 4K with 64 merging droplets, HyperBlur used <strong>0.70 ms</strong> of raster time versus <strong>1.33 ms</strong> for one shared Flutter blur. Both reached about 60 app frames/s. Separate filters reached 25.3. Calculating the animated shapes took more time than rasterizing either shared version.</p>
+<div class="clips">
+<a href="demos.html?clip=live-orbit-full"><img style="width:100%;border-radius:14px" alt="Glass merging above a neon skyline" src="demos/comparisons/live-orbit-full.jpg">17 · Liquid orbit</a>
+<a href="demos.html?clip=live-tide-full"><img style="width:100%;border-radius:14px" alt="Merging particle waves in a colored field" src="demos/comparisons/live-tide-full.jpg">40 · Photon tide</a>
+<a href="demos.html?clip=live-drift-full"><img style="width:100%;border-radius:14px" alt="Droplets above a mountain landscape" src="demos/comparisons/live-drift-full.jpg">64 · Alpine drift</a>
+</div>
+<div class="data" tabindex="0"><table aria-label="Morphing droplet timings and Flutter frame cadence">
+<thead><tr><th>Size · drops</th><th>HyperBlur ms</th><th>Shared ms</th><th>Separate ms</th><th>Frames/s in same order</th></tr></thead>
+<tbody>
+<tr><td>1080p · 17</td><td>0.74</td><td>0.87</td><td>9.11</td><td>60.0 / 60.0 / 60.0</td></tr>
+<tr><td>1080p · 40</td><td>0.79</td><td>0.93</td><td>16.62</td><td>60.0 / 60.0 / 57.1</td></tr>
+<tr><td>1080p · 64</td><td>0.81</td><td>0.92</td><td>25.41</td><td>60.0 / 60.0 / 38.2</td></tr>
+<tr><td>4K · 17</td><td>0.72</td><td>1.39</td><td>8.81</td><td>60.0 / 60.0 / 60.0</td></tr>
+<tr><td>4K · 40</td><td>0.84</td><td>1.54</td><td>22.38</td><td>60.0 / 60.0 / 42.7</td></tr>
+<tr><td>4K · 64</td><td>0.70</td><td>1.33</td><td>38.39</td><td>60.0 / 60.0 / 25.3</td></tr>
+</tbody></table></div>
+<p>The app generates the visible background at the full output resolution. HyperBlur reads that same full-size frame and builds a smaller field for the blur. Shared Flutter uses a single BackdropFilter through the same clip. Separate filters can apply blur more than once at overlaps.</p>
+<p>Median of three runs per case, with 80 frames after 20 warmups. Timings are Flutter raster durations and app cadence from vsync timestamps. Recording was off. The 4K surface exceeds the physical display. Display scanout was not measured. <a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/live">Run the app</a> or <a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/results/live">inspect the samples</a>.</p>
+</section>
 <section id="cpu">
 <div class="kicker">Apple M3 · Single CPU thread · σ 64</div>
 <h2>Drawing the blur in 16-pixel segments</h2>
@@ -119,7 +141,7 @@
 </section>
 <section id="demos">
 <div class="kicker">Sampler 0.4 · 4K and 1080p</div>
-<h2><a href="demos.html">Explore 32 video comparisons →</a></h2>
+<h2><a href="demos.html">Explore 36 video comparisons →</a></h2>
 <p>See Flutter widget captures, native Metal comparisons and high-contrast stress tests. Switch resolution at the same timestamp, slow playback or step through individual frames.</p>
 <div class="clips">
 <a href="demos.html?clip=tokyo-glass"><img style="width:100%;border-radius:14px" loading="lazy" alt="Tokyo after dark" src="demos/comparisons/tokyo-glass.jpg">Moving glass</a>

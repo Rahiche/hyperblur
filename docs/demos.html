@@ -46,6 +46,13 @@
         <div class="meta" id="meta"></div>
         <h2 id="title"></h2>
         <p id="description"></p>
+        <section class="measurement" id="timing" hidden aria-label="Separate profile run">
+          <div><small>M3 · Raster</small><strong id="raster"></strong></div>
+          <div><small>UI thread</small><strong id="build"></strong></div>
+          <div><small>App cadence</small><strong id="cadence"></strong></div>
+          <a href="benchmarks.html#particles">Recording off · <u>Compare methods</u></a>
+        </section>
+        <p id="capture" hidden></p>
         <p id="warning" hidden>Contains high-contrast patterns that can flicker. Playback starts only when you press play.</p>
         <p id="error" role="alert" hidden>Playback failed. Try 1080p or download the MP4 below.</p>
         <div class="actions">
@@ -66,7 +73,7 @@
     <h2>How to read these clips</h2>
     <div>
       <p>Each scene was rendered separately at 3840 × 2160 and 1920 × 1080. Both use σ = 64 physical pixels. A blur therefore appears wider relative to the frame in the smaller version. Switch resolution to compare the same instant.</p>
-      <p>Metal clips use the same GPU kernels as the benchmarks. Flutter clips show the package after each capture has reached the screen layer. The 30 fps playback rate was set during export. It gives no information about device speed or latency.</p>
+      <p>Metal clips use the same GPU kernels as the benchmarks. The native particle scenes generate the background at the full video dimensions before applying any blur. The first 32 clips are offline renders at 30 fps. Clips 33–36 use timestamped app frames on a 60 fps playback timeline. Missed frames are held. The two live recordings can differ slightly in timing. See the <a href="benchmarks.html#particles">unrecorded macOS performance tests</a> for frame timings.</p>
       <p>Photo clips pan across resampled 1376 × 768 images. Procedural scenes render directly at the chosen resolution. The videos are silent, compressed H.264 files. Use the <a href="benchmarks.html">uncompressed measurement results</a> for exact error comparisons.</p>
     </div>
   </section>
