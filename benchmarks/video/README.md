@@ -1,0 +1,16 @@
+# Review gallery
+
+The [gallery](https://rahiche.github.io/hyperblur/demos.html) contains offline renders of the algorithms in revision 7ef31f1. Each silent H.264 file has 240 frames at 30 fps. Both 1920×1080 and 3840×2160 are rendered directly. Two 1376×768 photographs are scaled as scene inputs. Compression and display scaling can hide or introduce artifacts. Use the numerical benchmarks for quality and performance claims.
+
+On macOS with Xcode, the Metal toolchain, Flutter, Python 3, FFmpeg (libx264 and drawtext) and ffprobe, run from the repository root.
+
+```sh
+python3 benchmarks/video/record.py
+python3 benchmarks/video/record_flutter.py
+python3 benchmarks/video/catalog.py
+python3 benchmarks/video/catalog.py --check --decode
+```
+
+The first command builds the offscreen Metal renderer. The second builds a temporary macOS profile app and captures the package widgets on a 960×540 logical canvas at pixel ratios 2 and 4. Keep the app visible during capture. Both scripts support `--skip-existing`, `--size` and `--case`. See `--help` for choices. Render the 1080p copy to refresh each poster. The catalog check probes dimensions, timing and frame counts. The optional decode pass checks every stream for errors and checks for motion.
+
+Review marks are stored in the viewer's browser. For reliable seeking, serve the docs directory with HTTP byte ranges enabled.

@@ -2,7 +2,7 @@
 
 Approximate wide-radius blur and frosted glass for Flutter. Capture one background, filter it at a reduced resolution and draw the result behind several panels. For many shapes with the same style, `HyperBlurPanelGroup` clips a single draw to their union.
 
-[Usage](doc/USAGE.md) · [Performance results](https://github.com/Rahiche/hyperblur/blob/main/RESULTS.md) · [Measurements](doc/BENCHMARKS.md) · [WebGL preview](https://rahiche.github.io/hyperblur/) · [Changelog](CHANGELOG.md)
+[Usage](doc/USAGE.md) · [Performance results](https://github.com/Rahiche/hyperblur/blob/main/RESULTS.md) · [Measurements](doc/BENCHMARKS.md) · [4K and 1080p recordings](https://rahiche.github.io/hyperblur/demos.html) · [WebGL preview](https://rahiche.github.io/hyperblur/) · [Changelog](CHANGELOG.md)
 
 ## Try HyperBlur
 

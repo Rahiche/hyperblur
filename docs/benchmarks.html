@@ -35,7 +35,7 @@
 </head>
 <body>
 <main>
-<nav aria-label="Main"><a href="index.html">◉ HyperBlur</a><a href="#metal">Metal</a><a href="#cuda">CUDA</a><a href="#flutter">Flutter</a><a href="#demos">Videos</a></nav>
+<nav aria-label="Main"><a href="index.html">◉ HyperBlur</a><a href="#metal">Metal</a><a href="#cuda">CUDA</a><a href="#flutter">Flutter</a><a href="demos.html">Video gallery</a></nav>
 <header>
 <div class="kicker">Performance measurements · 0.3</div>
 <h1>What does a blur cost?</h1>
@@ -91,6 +91,16 @@
 <p>A shared scope reads a previously captured background. Backdrop filters act on preceding content. The simpler controls won some cases. Small differences in a single session are inconclusive. The analysis includes overlap tests and caveats.</p>
 </section>
 <section id="demos">
+<div class="kicker">Sampler 0.3 · 4K and 1080p</div>
+<h2><a href="demos.html">Explore 26 video comparisons →</a></h2>
+<p>See Flutter widget captures, native Metal comparisons and high-contrast stress tests. Switch resolution at the same timestamp, slow playback or step through individual frames.</p>
+<div class="clips">
+<a href="demos.html?clip=tokyo-glass"><img style="width:100%;border-radius:14px" loading="lazy" alt="Tokyo after dark" src="demos/comparisons/tokyo-glass.jpg">Moving glass</a>
+<a href="demos.html?clip=flutter-batch"><img style="width:100%;border-radius:14px" loading="lazy" alt="Batched Flutter panels" src="demos/comparisons/flutter-batch.jpg">32 Flutter panels</a>
+<a href="demos.html?clip=neon-error"><img style="width:100%;border-radius:14px" loading="lazy" alt="Comparing complementary and dense sampling" src="demos/comparisons/neon-error.jpg">Amplified differences</a>
+</div>
+</section>
+<section id="archive">
 <div class="kicker">Archive · older experiments</div>
 <h2>Demonstrations</h2>
 <p>These recordings predate the revised sampler. Their original overlays may show estimates, draw callbacks or submission times. They are visual demonstrations and cannot establish current speed, battery use or screen refresh rates.</p>

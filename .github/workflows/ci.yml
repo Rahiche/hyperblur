@@ -36,3 +36,5 @@ jobs:
           flutter test --no-pub
       - run: python3 benchmarks/validate.py
       - run: node --check docs/app.js
+      - run: node --check docs/demos.js
+      - run: node --check docs/demos/comparisons/catalog.js

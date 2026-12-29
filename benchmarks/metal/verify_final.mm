@@ -164,6 +164,7 @@ void copyPrivateToShared(id<MTLCommandQueue> queue, id<MTLTexture> privTex, id<M
     [blit endEncoding]; [cb commit]; [cb waitUntilCompleted];
 }
 
+#ifndef HYPERBLUR_RENDER_LIBRARY
 int main(int argc, char **argv) {
     @autoreleasepool {
         id<MTLDevice> dev = MTLCreateSystemDefaultDevice();
@@ -368,3 +369,4 @@ int main(int argc, char **argv) {
     }
     return 0;
 }
+#endif
