@@ -8,6 +8,9 @@ Clone the repository for these commands. The package archive omits the native la
 
 ```sh
 python3 -B benchmarks/validate.py
+python3 -B benchmarks/ports/report.py
+python3 -B benchmarks/cpu/summarize.py linux
+python3 -B benchmarks/cpu/summarize.py windows
 python3 -B benchmarks/frequency.py > /tmp/hyperblur-frequencies.csv
 ```
 
@@ -99,3 +102,7 @@ The [raw files](https://github.com/Rahiche/hyperblur/tree/main/benchmarks/result
 The motion sweep uses 32 translations per scene. Scenes 0–2 are the moving interface, Tokyo and Alpine. Scenes 3–7 are vertical, horizontal and diagonal combs, slanted stripes and a checkerboard. Scenes 8–10 are masks targeting the original, spectral and reverse layouts. Frame zero has no predecessor and is excluded from temporal RMS. All frames contribute to the spatial second difference. The 36-case Flutter profile uses a DPR 2 display and compares only full-capture batched surfaces.
 
 See the [native particle study](https://github.com/Rahiche/hyperblur/tree/main/benchmarks/live) for real-time macOS app runs and timestamped captures.
+
+## Cross-platform replication
+
+The [export harness](https://github.com/Rahiche/hyperblur/tree/main/benchmarks/ports) builds a single fixture set for the Mac, iOS Simulator, Android and Chrome. Use the documented commands to run the native SwiftUI, Core Image, RenderEffect and Canvas 2D controls and the Flutter pairs. The same directory describes the second L4 study with 100 samples per method. See the [CPU lab](https://github.com/Rahiche/hyperblur/tree/main/benchmarks/cpu) for the Linux and Windows builds and the [raw export records](https://github.com/Rahiche/hyperblur/tree/main/benchmarks/results/ports) for calibration profiles. Physical mobile data here come from Pixel 9 Pro only.

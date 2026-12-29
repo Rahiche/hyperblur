@@ -35,9 +35,9 @@
 </head>
 <body>
 <main>
-<nav aria-label="Main"><a href="index.html">◉ HyperBlur</a><a href="#particles">Particles</a><a href="#cpu">CPU</a><a href="#metal">Metal</a><a href="#cuda">CUDA</a><a href="#flutter">Flutter</a><a href="demos.html">Video gallery</a></nav>
+<nav aria-label="Main"><a href="index.html">◉ HyperBlur</a><a href="#particles">Particles</a><a href="#exports">Image exports</a><a href="#cpu">CPU</a><a href="#metal">Metal</a><a href="#cuda">CUDA</a><a href="#flutter">Flutter</a><a href="demos.html">Video gallery</a></nav>
 <header>
-<div class="kicker">Performance measurements · 0.4</div>
+<div class="kicker">Performance measurements · 0.5</div>
 <h1>What does a blur cost?</h1>
 <p>Producing a small texture, writing a full image and drawing an app frame answer different questions. We timed each one separately.</p>
 <nav><a href="https://github.com/Rahiche/hyperblur/blob/main/RESULTS.md">Explore the results ↗</a><a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/results/comparisons">Raw samples</a><a href="https://github.com/Rahiche/hyperblur/blob/main/doc/BENCHMARKS.md">Repeat the experiments</a></nav>
@@ -64,15 +64,55 @@
 <p>The app generates the visible background at the full output resolution. HyperBlur reads that same full-size frame and builds a smaller field for the blur. Shared Flutter uses a single BackdropFilter through the same clip. Separate filters can apply blur more than once at overlaps.</p>
 <p>Median of three runs per case, with 80 frames after 20 warmups. Timings are Flutter raster durations and app cadence from vsync timestamps. Recording was off. The 4K surface exceeds the physical display. Display scanout was not measured. <a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/live">Run the app</a> or <a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/results/live">inspect the samples</a>.</p>
 </section>
+<section id="exports">
+<div class="kicker">Matched blur width · Full-size sources · CPU-readable output</div>
+<h2>Which filter finishes an image first?</h2>
+<p>Flutter’s built-in image filter finished first in every paired export test on the Mac and Pixel. HyperBlur’s advantage in the live Mac demo above applies to raster time. Exporting an image adds synchronization and a copy back to CPU memory.</p>
+<p>Each renderer received the same three backgrounds and liquid masks, frozen at 2.5 seconds. The same numerical blur setting spread a sharp edge across 96 to 164 pixels. After calibration, all measured transitions were 158 to 164 pixels wide. That checks strength. Motion and perceived smoothness need separate tests.</p>
+<h3>Apple M3 · macOS</h3>
+<div class="data" tabindex="0"><table aria-label="Mac image export time in milliseconds">
+<thead><tr><th>Renderer</th><th>1080p ms</th><th>4K ms</th></tr></thead>
+<tbody>
+<tr><td>SwiftUI ImageRenderer</td><td>3.98</td><td>10.79</td></tr>
+<tr><td>Core Image</td><td>6.99</td><td>16.02</td></tr>
+<tr><td>Chrome Canvas 2D</td><td>11.80</td><td>29.50</td></tr>
+<tr><td>Flutter · A</td><td>2.71</td><td>8.55</td></tr>
+<tr class="focus"><td>HyperBlur cubic · A</td><td>4.88</td><td>14.59</td></tr>
+<tr><td>Flutter · B</td><td>3.65</td><td>9.66</td></tr>
+<tr class="focus"><td>HyperBlur fitted · B</td><td>6.16</td><td>17.25</td></tr>
+</tbody></table></div>
+<h3>Physical Pixel 9 Pro · Android 15</h3>
+<div class="data" tabindex="0"><table aria-label="Pixel image export time in milliseconds">
+<thead><tr><th>Renderer</th><th>1080p ms</th><th>4K ms</th></tr></thead>
+<tbody>
+<tr><td>Android RenderEffect</td><td>14.11</td><td>75.35</td></tr>
+<tr><td>Flutter · A</td><td>12.45</td><td>54.12</td></tr>
+<tr class="focus"><td>HyperBlur cubic · A</td><td>17.05</td><td>69.88</td></tr>
+<tr><td>Flutter · B</td><td>10.61</td><td>72.90</td></tr>
+<tr class="focus"><td>HyperBlur fitted · B</td><td>15.33</td><td>83.12</td></tr>
+</tbody></table></div>
+<p>Compare A with A and B with B. Each pair alternated methods in one session. Native Android and Chrome ran separately. Timings include composing the masked blur and returning the pixels. Each value is the median of three scene medians, with ten timed exports per scene after two warmups. Test Lab may assign different phones of the same model. These figures cannot predict display frame rates.</p>
+<details><summary>iOS Simulator on M3 · no physical iPhone measurement</summary>
+<p>On the iOS 18.5 simulator, SwiftUI took 5.57 ms at 1080p and 13.88 ms at 4K. Core Image took 52.07 and 105.07 ms. The simulator uses the Mac’s resources. Firebase could not sign the builds for the physical iPhone 16 Pro.</p></details>
+<p><a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/ports">Native apps and test protocol ↗</a> · <a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/results/ports">Timings, input hashes and pixel samples ↗</a></p>
+</section>
 <section id="cpu">
-<div class="kicker">Apple M3 · Single CPU thread · σ 64</div>
+<div class="kicker">Single CPU thread · σ 64</div>
 <h2>Drawing the blur in 16-pixel segments</h2>
-<p>With the same sampler, a short linear ramp reduced 4K time from 6.48 to 2.13 ms. Adjusting the endpoints preserves the average brightness of the cubic curve before rounding. The adjustment lowered average 4K RMS disagreement from 0.218 to 0.191 color levels. Both ramp versions stayed within one level at every tested RGB pixel.</p>
+<p>On Apple M3 with the same sampler, a short linear ramp reduced 4K time from 6.48 to 2.13 ms. Adjusting the endpoints preserves the average brightness of the cubic curve before rounding. The adjustment lowered average 4K RMS disagreement from 0.218 to 0.191 color levels. Both ramp versions stayed within one level at every tested RGB pixel.</p>
 <div class="data" tabindex="0"><table aria-label="CPU image processing measurements">
 <thead><tr><th>CPU method</th><th>1080p ms</th><th>4K ms</th></tr></thead>
 <tbody>
 <tr><td>Direct cubic</td><td>1.572</td><td>6.477</td></tr>
 <tr class="focus"><td>Corrected ramp</td><td>0.441</td><td>2.130</td></tr>
+</tbody></table></div>
+<h3>Linux and Windows · Intel Cascade Lake</h3>
+<p>Using one CPU thread on each cloud VM, corrected ramps ran about 3.1 times as fast as direct cubic drawing at 4K. Plain ramps ran at similar speed. The correction improved agreement with cubic. These two machines used the same four synthetic inputs. The M3 set included photographs.</p>
+<div class="data" tabindex="0"><table aria-label="4K CPU replication in milliseconds">
+<thead><tr><th>4K · ms</th><th>Cubic</th><th>Plain</th><th>Corrected</th></tr></thead>
+<tbody>
+<tr><td>Debian 12</td><td>21.630</td><td>6.832</td><td>6.849</td></tr>
+<tr><td>Windows Server 2022</td><td>22.930</td><td>7.359</td><td>7.306</td></tr>
 </tbody></table></div>
 <p>This is a <a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/cpu">standalone CPU prototype</a>. Flutter uses runtime shaders. Error against cubic drawing excludes differences introduced by sparse sampling.</p>
 </section>
@@ -112,7 +152,20 @@
 </section>
 <section id="cuda">
 <div class="kicker">NVIDIA L4 · CUDA · 3840 × 2160 · σ 64</div>
-<h2>A second GPU</h2>
+<h2>Full 4K output on NVIDIA</h2>
+<p>With spectral sampling, fitted drawing reduced median GPU time by 46% compared with direct cubic. Plain interpolation was equally fast. Correcting the knots reduced mean absolute error against cubic by 61%. On these four inputs the largest difference fell from two color levels to one.</p>
+<div class="data" tabindex="0"><table aria-label="NVIDIA L4 full output with different reconstruction methods">
+<thead><tr><th>Sampler and drawing</th><th>Full ms</th><th>p95 ms</th><th>Mean dB</th></tr></thead>
+<tbody>
+<tr><td>Spectral cubic</td><td>0.330</td><td>0.339</td><td>53.57</td></tr>
+<tr><td>Spectral plain</td><td>0.175</td><td>0.184</td><td>53.34</td></tr>
+<tr class="focus"><td>Spectral fitted</td><td>0.177</td><td>0.187</td><td>53.55</td></tr>
+<tr><td>Shifted reversal fitted</td><td>0.178</td><td>0.188</td><td>53.92</td></tr>
+<tr><td>Original fitted</td><td>0.170</td><td>0.180</td><td>53.51</td></tr>
+<tr><td>Dense fitted</td><td>0.326</td><td>0.334</td><td>55.32</td></tr>
+</tbody></table></div>
+<p>One hundred shuffled samples per method after sixteen warmups. GPU time includes writing the output texture and excludes CPU readback. PSNR compares with the full CUDA reference. Reversal scored higher than spectral at similar cost. <a href="https://github.com/Rahiche/hyperblur/blob/main/benchmarks/results/ports/l4.txt">All twelve methods ↗</a></p>
+<h3>Earlier CUDA sampler study</h3>
 <p>This run tested the complementary sampling pattern with the original residual and no edge guard. The CUDA scene and RGBA8 reference differ from Metal. Compare within each table.</p>
 <div class="data" tabindex="0"><table aria-label="CUDA measurements">
 <thead><tr><th>Method</th><th>Field ms</th><th>Full ms</th><th>Full p95 ms</th><th>Mean dB</th></tr></thead>

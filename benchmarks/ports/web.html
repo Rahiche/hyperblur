@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>HyperBlur · Canvas 2D replay</title>
+<style>
+body {background:#151a24;color:white;font:18px system-ui;margin:4vw}
+canvas {display:block;max-width:95%;height:auto;margin-top:2rem}
+</style>
+<h1>Native Canvas 2D blur</h1>
+<p id="status">Loading fixtures…</p>
+<canvas></canvas>
+<script type="module">
+const status = document.querySelector('#status');
+const output = document.querySelector('canvas');
+const rows = [];
+async function replay(w) {
+  const h = w*9/16;
+  const layer = document.createElement("canvas");
+  output.width = layer.width = w;
+  output.height = layer.height = h;
+  const dest = output.getContext("2d");
+  const blur = layer.getContext("2d");
+  if (!("filter" in blur)) throw Error("Canvas 2D filter unavailable");
+  const calibration = [];
+  let radius = 64;
+  for (const scene of ["edge","orbit","tide","drift"]) {
+    status.textContent = scene + " · " + w + " × " + h;
+    const load = async suffix => {
+      const image = new Image();
+      image.src = "fixtures/" + w + "-" + scene + suffix + ".png";
+      await image.decode();
+      if (image.naturalWidth !== w || image.naturalHeight !== h) throw Error("Size mismatch");
+      return image;
+    };
+    const [image,mask] = await Promise.all([load(""),load("-mask")]);
+    function draw(r) {
+      const t = performance.now();
+      dest.drawImage(image,0,0);
+      blur.clearRect(0,0,w,h);
+      blur.filter = "blur(" + r + "px)";
+      blur.drawImage(image,0,0);
+      blur.filter = "none";
+      blur.globalCompositeOperation = "destination-in";
+      blur.drawImage(mask,0,0);
+      blur.globalCompositeOperation = "source-over";
+      dest.drawImage(layer,0,0);
+      const data = dest.getImageData(0,0,w,h).data;
+      const us = Math.round(1000*(performance.now()-t));
+      if (data.length !== w*h*4) throw Error("Invalid readback");
+      return {us,red:(x,y)=>data[(y*w+x)*4]};
+    }
+    if (scene === "edge") {
+      let best = Infinity, trial = 64;
+      for (let i=0; i<4; ++i) {
+        const {red} = draw(trial);
+        let width = 0;
+        for (let x=-256; x<=256; ++x) {
+          const v = red(w/2+x,h/2);
+          width += v>=26 && v<=229 ? 1 : 0;
+        }
+        calibration.push([trial,width]);
+        if (width<2 || width>=510) throw Error("No measurable blur");
+        if (Math.abs(width-162)<best) {
+          best = Math.abs(width-162);
+          radius = trial;
+        }
+        if (best<=4) break;
+        trial = Math.min(192,Math.max(8,trial*162/width));
+      }
+    }
+    const row = {width:w,scene,method:"Canvas2D",radius,us:[],red:[]};
+    if (scene==="edge") row.calibration = calibration;
+    for (let i=-2; i<10; ++i) {
+      const {us,red} = draw(radius);
+      if (i>=0) row.us.push(us);
+      if (i===9) {
+        if (scene==="edge") {
+          for (let x=-256; x<=256; x+=2) row.red.push(red(w/2+x,h/2));
+        } else {
+          for (let y=0; y<18; ++y) for (let x=0; x<32; ++x)
+            row.red.push(red((2*x+1)*w/64,(2*y+1)*h/36));
+        }
+        if (dest.getContextAttributes().willReadFrequently) throw Error("Unexpected canvas mode");
+      }
+      await new Promise(resolve=>setTimeout(resolve,1));
+    }
+    rows.push(row);
+  }
+}
+try {
+  await replay(1920);
+  await replay(3840);
+  status.textContent = "Finished";
+  await fetch("/result",{method:"POST",body:JSON.stringify(rows)});
+} catch (error) {
+  status.textContent = error.toString();
+  await fetch("/result",{method:"POST",body:JSON.stringify({error:error.toString()})});
+}
+</script>
+</html>

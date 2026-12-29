@@ -42,6 +42,11 @@ jobs:
           python3 -B benchmarks/knots.py
           python3 -B benchmarks/phase_report.py
           python3 -B benchmarks/cpu/summarize.py
+          for os in linux windows; do
+            python3 -B benchmarks/cpu/summarize.py "$os"
+            python3 -B benchmarks/cpu/certificate.py "$os"
+          done
+          python3 -B benchmarks/ports/report.py
       - run: node --check docs/app.js
       - run: node --check docs/demos.js
       - run: node --check docs/demos/comparisons/catalog.js
