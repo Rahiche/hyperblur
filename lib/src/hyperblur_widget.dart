@@ -1,13 +1,17 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 
+import 'hyperblur_scope.dart';
 import 'hyperblur_shaders.dart';
 import 'hyperblur_tier.dart';
 
-/// A drop-in real-time backdrop blur widget powered by HyperBlur's Blue-Noise
-/// Rotated Centrosymmetric (`BN-RC`) GPU shader.
+/// A drop-in real-time backdrop blur widget powered by HyperBlur v0.2.0's
+/// linear-light separable hardware-bilinear GPU shader (`ImageFilter.compose`).
+///
+/// For dashboards or screens with multiple simultaneous glass cards, prefer
+/// [HyperBlurScope] + [HyperBlurCard] to share a single 31 KB coarse texture
+/// with zero [BackdropFilter] save-layer overhead.
 ///
 /// Automatically falls back to Flutter's built-in [ui.ImageFilter.blur] while
 /// shaders are warming up or on renderers where `ImageFilter.shader` is
@@ -24,7 +28,10 @@ class HyperBlur extends StatefulWidget {
     this.tintStrength = 0.0,
     this.specularStrength = 0.0,
     this.saturationBoost = 0.0,
-    this.dither = true,
+    this.linearLight = true,
+    this.separable = false,
+    this.allowStochasticSinglePass = false,
+    this.dither = false,
     this.enabled = true,
     this.blendMode = BlendMode.srcOver,
   });
@@ -35,7 +42,7 @@ class HyperBlur extends StatefulWidget {
   /// Gaussian blur radius (`sigma`) in logical pixels.
   final double sigma;
 
-  /// Sampling tier controlling speed vs. single-frame quality.
+  /// Sampling tier controlling speed vs. Gaussian tail precision.
   final HyperBlurTier tier;
 
   /// Clip radius applied around the blurred backdrop.
@@ -53,7 +60,21 @@ class HyperBlur extends StatefulWidget {
   /// Optional vibrancy boost in `[-1.0, 1.0]` for glass surfaces.
   final double saturationBoost;
 
-  /// Enables Interleaved Gradient Noise (IGN) debanding on 8-bit displays.
+  /// Blurs in gamma-2.0 linear light to preserve bright neon highlights and
+  /// prevent muddy sRGB darkening.
+  final bool linearLight;
+
+  /// Uses 2-pass separable hardware-bilinear Gaussian (`ImageFilter.compose`)
+  /// when outside a [HyperBlurScope].
+  final bool separable;
+
+  /// Permits single-pass stochastic Vogel-disk sampling at `sigma > 6` when
+  /// used outside a [HyperBlurScope]. Defaults to `false` to prevent visible
+  /// sampling grain at large radii; wrap multiple panels in [HyperBlurScope]
+  /// for both zero noise and shared 31 KB coarse-lattice acceleration.
+  final bool allowStochasticSinglePass;
+
+  /// Enables subtle triangular IGN debanding on 8-bit displays.
   final bool dither;
 
   /// Disables the blur pass completely when `false`.
@@ -66,93 +87,112 @@ class HyperBlur extends StatefulWidget {
   State<HyperBlur> createState() => _HyperBlurState();
 }
 
-class _HyperBlurState extends State<HyperBlur>
-    with SingleTickerProviderStateMixin {
+class _HyperBlurState extends State<HyperBlur> {
   ui.FragmentProgram? _program;
-  ui.FragmentShader? _shader;
-  Ticker? _ticker;
-  int _frameIndex = 0;
+  ui.FragmentShader? _shaderH;
+  ui.FragmentShader? _shaderV;
 
   @override
   void initState() {
     super.initState();
     _program = HyperBlurShaders.bnrcProgram;
     if (_program != null) {
-      _shader = _program!.fragmentShader();
+      _initShaders(_program!);
     } else {
       HyperBlurShaders.loadBnrc().then((program) {
         if (!mounted || program == null) return;
         setState(() {
           _program = program;
-          _shader = program.fragmentShader();
+          _initShaders(program);
         });
       });
     }
-    _syncTicker();
   }
 
-  @override
-  void didUpdateWidget(covariant HyperBlur oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.tier != widget.tier || oldWidget.enabled != widget.enabled) {
-      _syncTicker();
-    }
-  }
-
-  void _syncTicker() {
-    final shouldTick = widget.enabled && widget.tier == HyperBlurTier.temporal;
-    if (shouldTick && _ticker == null) {
-      _ticker = createTicker((_) {
-        setState(() {
-          _frameIndex = (_frameIndex + 1) & 0xFFFF;
-        });
-      })..start();
-    } else if (!shouldTick && _ticker != null) {
-      _ticker!.dispose();
-      _ticker = null;
-    }
+  void _initShaders(ui.FragmentProgram program) {
+    _shaderH?.dispose();
+    _shaderV?.dispose();
+    _shaderH = program.fragmentShader();
+    _shaderV = program.fragmentShader();
   }
 
   @override
   void dispose() {
-    _ticker?.dispose();
-    _shader?.dispose();
+    _shaderH?.dispose();
+    _shaderV?.dispose();
     super.dispose();
   }
 
   ui.ImageFilter _buildFilter(double devicePixelRatio) {
     final sigma = widget.sigma.clamp(0.0, 256.0);
-    final shader = _shader;
-    if (shader != null && HyperBlurShaders.isShaderFilterSupported) {
-      final rings = switch (widget.tier) {
+    final sh = _shaderH;
+    final sv = _shaderV;
+
+    if (sh != null && sv != null && HyperBlurShaders.isShaderFilterSupported) {
+      final tierVal = switch (widget.tier) {
         HyperBlurTier.fast => 1.0,
-        HyperBlurTier.temporal => 1.0,
+        HyperBlurTier.temporal => 1.5,
         HyperBlurTier.balanced => 2.0,
         HyperBlurTier.exact => 3.0,
       };
-      final phase = widget.tier == HyperBlurTier.temporal
-          ? HyperBlurMath.temporalPhase(_frameIndex)
-          : 0.0;
-
-      // Slots 0, 1 are reserved for u_size (injected by ImageFilter.shader).
-      shader.setFloat(2, sigma * devicePixelRatio);
-      shader.setFloat(3, rings);
-      shader.setFloat(4, phase);
-      shader.setFloat(5, widget.dither ? 1.0 : 0.0);
-
+      final physicalSigma = sigma * devicePixelRatio;
       final tintAlpha =
           (widget.tintStrength * widget.tintColor.a).clamp(0.0, 1.0);
-      shader.setFloat(6, widget.tintColor.r);
-      shader.setFloat(7, widget.tintColor.g);
-      shader.setFloat(8, widget.tintColor.b);
-      shader.setFloat(9, tintAlpha);
 
-      shader.setFloat(10, widget.specularStrength.clamp(0.0, 1.0));
-      shader.setFloat(11, widget.saturationBoost.clamp(-1.0, 1.0));
-      shader.setFloat(12, 0.0);
-      shader.setFloat(13, 0.0);
+      if (widget.separable) {
+        // Pass 1 (Horizontal): optional linear-light decode, no grading yet
+        sh.setFloat(2, physicalSigma);
+        sh.setFloat(3, tierVal);
+        sh.setFloat(4, 1.0); // dirX
+        sh.setFloat(5, 0.0); // dirY
+        sh.setFloat(6, 0.0);
+        sh.setFloat(7, 0.0);
+        sh.setFloat(8, 0.0);
+        sh.setFloat(9, 0.0);
+        sh.setFloat(10, 0.0);
+        sh.setFloat(11, 0.0);
+        sh.setFloat(12, widget.linearLight ? 1.0 : 0.0); // decode linear
+        sh.setFloat(13, -1.0); // intermediate pass
 
-      return ui.ImageFilter.shader(shader);
+        // Pass 2 (Vertical): linear-light encode + tint + specular + IGN dither
+        sv.setFloat(2, physicalSigma);
+        sv.setFloat(3, tierVal);
+        sv.setFloat(4, 0.0); // dirX
+        sv.setFloat(5, 1.0); // dirY
+        sv.setFloat(6, widget.tintColor.r);
+        sv.setFloat(7, widget.tintColor.g);
+        sv.setFloat(8, widget.tintColor.b);
+        sv.setFloat(9, tintAlpha);
+        sv.setFloat(10, widget.specularStrength.clamp(0.0, 1.0));
+        sv.setFloat(11, widget.saturationBoost.clamp(-1.0, 1.0));
+        sv.setFloat(12, widget.linearLight ? 2.0 : 0.0); // encode sRGB
+        sv.setFloat(13, widget.dither ? 1.0 : 0.0); // final pass
+
+        return ui.ImageFilter.compose(
+          outer: ui.ImageFilter.shader(sv),
+          inner: ui.ImageFilter.shader(sh),
+        );
+      }
+
+      // Small radii (sigma <= 6): exact deterministic 5x5 Gaussian (zero noise).
+      // Large radii outside HyperBlurScope: use noise-free hardware ImageFilter.blur
+      // unless allowStochasticSinglePass is explicitly opted into.
+      if (sigma <= 6.0 || widget.allowStochasticSinglePass) {
+        sh.setFloat(2, physicalSigma);
+        sh.setFloat(3, tierVal);
+        sh.setFloat(4, 0.0);
+        sh.setFloat(5, 0.0);
+        sh.setFloat(6, widget.tintColor.r);
+        sh.setFloat(7, widget.tintColor.g);
+        sh.setFloat(8, widget.tintColor.b);
+        sh.setFloat(9, tintAlpha);
+        sh.setFloat(10, widget.specularStrength.clamp(0.0, 1.0));
+        sh.setFloat(11, widget.saturationBoost.clamp(-1.0, 1.0));
+        sh.setFloat(12, widget.linearLight ? 3.0 : 0.0); // decode + encode
+        sh.setFloat(13, widget.dither ? 1.0 : 0.0);
+
+        return ui.ImageFilter.shader(sh);
+      }
     }
 
     return ui.ImageFilter.blur(
@@ -168,11 +208,57 @@ class _HyperBlurState extends State<HyperBlur>
       return widget.child;
     }
 
+    // Automatically upgrade to zero-noise shared coarse-lattice reconstruction
+    // whenever an ancestor HyperBlurScope is active!
+    if (HyperBlurScope.hasScope(context)) {
+      return HyperBlurCard(
+        borderRadius: widget.borderRadius,
+        tintColor: widget.tintColor,
+        tintStrength: widget.tintStrength,
+        specularStrength: widget.specularStrength,
+        saturationBoost: widget.saturationBoost,
+        borderWidth: 0.0,
+        padding: EdgeInsets.zero,
+        dither: widget.dither,
+        child: widget.child,
+      );
+    }
+
     final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0;
+    final usesFallbackBlur = !widget.separable &&
+        !widget.allowStochasticSinglePass &&
+        widget.sigma > 6.0;
+    final tintAlpha =
+        (widget.tintStrength * widget.tintColor.a).clamp(0.0, 1.0);
+
+    Widget content = widget.child;
+    if (usesFallbackBlur && (tintAlpha > 0.001 || widget.specularStrength > 0.001)) {
+      content = DecoratedBox(
+        decoration: BoxDecoration(
+          color: tintAlpha > 0.001
+              ? widget.tintColor.withValues(alpha: tintAlpha)
+              : null,
+          gradient: widget.specularStrength > 0.001
+              ? LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.white.withValues(
+                        alpha: (widget.specularStrength * 0.14).clamp(0.0, 0.25)),
+                    Colors.transparent,
+                  ],
+                  stops: const [0.0, 0.35],
+                )
+              : null,
+        ),
+        child: content,
+      );
+    }
+
     final filtered = BackdropFilter(
       filter: _buildFilter(dpr),
       blendMode: widget.blendMode,
-      child: widget.child,
+      child: content,
     );
 
     if (widget.borderRadius == BorderRadius.zero) {
@@ -202,7 +288,8 @@ class HyperBlurGlass extends StatelessWidget {
     this.borderColor = const Color(0x55FFFFFF),
     this.borderWidth = 1.0,
     this.padding = const EdgeInsets.all(20),
-    this.dither = true,
+    this.linearLight = true,
+    this.dither = false,
   });
 
   /// Content rendered inside the glass panel.
@@ -238,6 +325,9 @@ class HyperBlurGlass extends StatelessWidget {
   /// Inner padding around [child].
   final EdgeInsetsGeometry padding;
 
+  /// Enables linear-light energy-preserving blur.
+  final bool linearLight;
+
   /// Enables IGN debanding on 8-bit displays.
   final bool dither;
 
@@ -251,6 +341,7 @@ class HyperBlurGlass extends StatelessWidget {
       tintStrength: tintStrength,
       specularStrength: specularStrength,
       saturationBoost: saturationBoost,
+      linearLight: linearLight,
       dither: dither,
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -272,8 +363,8 @@ class HyperBlurGlass extends StatelessWidget {
 /// tiny coarse [ui.Image] using Sigg & Hadwiger's 4-tap hardware Cubic B-Spline
 /// shader with exact `ceil(H/S)` UV registration.
 ///
-/// Ideal when sharing one tiny L2-resident coarse blurred backdrop across many
-/// translucent cards or panels with zero full-resolution copy overhead.
+/// Reuses a single cached [ui.FragmentShader] instance across frames to avoid
+/// per-frame native handle allocation churn.
 class HyperBlurImage extends StatefulWidget {
   /// Creates a zero-copy 4-tap Cubic B-Spline viewer for [coarseImage].
   const HyperBlurImage({
@@ -283,6 +374,9 @@ class HyperBlurImage extends StatefulWidget {
     this.tintColor = Colors.transparent,
     this.tintStrength = 0.0,
     this.specularStrength = 0.0,
+    this.saturationBoost = 0.0,
+    this.linearLight = false,
+    this.dither = false,
     this.child,
   });
 
@@ -301,6 +395,15 @@ class HyperBlurImage extends StatefulWidget {
   /// Optional top-edge specular sheen strength in `[0.0, 1.0]`.
   final double specularStrength;
 
+  /// Optional vibrancy boost in `[-1.0, 1.0]`.
+  final double saturationBoost;
+
+  /// Set `true` if [coarseImage] stores linear-light RGB values.
+  final bool linearLight;
+
+  /// Enables triangular IGN debanding.
+  final bool dither;
+
   /// Optional child overlaid on top of the reconstructed surface.
   final Widget? child;
 
@@ -309,30 +412,41 @@ class HyperBlurImage extends StatefulWidget {
 }
 
 class _HyperBlurImageState extends State<HyperBlurImage> {
-  ui.FragmentProgram? _program;
+  ui.FragmentShader? _shader;
 
   @override
   void initState() {
     super.initState();
-    _program = HyperBlurShaders.reconstructProgram;
-    if (_program == null) {
-      HyperBlurShaders.loadReconstruct().then((program) {
-        if (!mounted || program == null) return;
-        setState(() => _program = program);
+    final program = HyperBlurShaders.reconstructProgram;
+    if (program != null) {
+      _shader = program.fragmentShader();
+    } else {
+      HyperBlurShaders.loadReconstruct().then((p) {
+        if (!mounted || p == null) return;
+        setState(() => _shader = p.fragmentShader());
       });
     }
+  }
+
+  @override
+  void dispose() {
+    _shader?.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return CustomPaint(
       painter: _HyperBlurImagePainter(
-        program: _program,
+        shader: _shader,
         coarseImage: widget.coarseImage,
         uvScale: widget.uvScale,
         tintColor: widget.tintColor,
         tintStrength: widget.tintStrength,
         specularStrength: widget.specularStrength,
+        saturationBoost: widget.saturationBoost,
+        linearLight: widget.linearLight,
+        dither: widget.dither,
       ),
       child: widget.child,
     );
@@ -341,26 +455,32 @@ class _HyperBlurImageState extends State<HyperBlurImage> {
 
 class _HyperBlurImagePainter extends CustomPainter {
   const _HyperBlurImagePainter({
-    required this.program,
+    required this.shader,
     required this.coarseImage,
     required this.uvScale,
     required this.tintColor,
     required this.tintStrength,
     required this.specularStrength,
+    required this.saturationBoost,
+    required this.linearLight,
+    required this.dither,
   });
 
-  final ui.FragmentProgram? program;
+  final ui.FragmentShader? shader;
   final ui.Image coarseImage;
   final Offset uvScale;
   final Color tintColor;
   final double tintStrength;
   final double specularStrength;
+  final double saturationBoost;
+  final bool linearLight;
+  final bool dither;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
-    final p = program;
-    if (p == null) {
+    final s = shader;
+    if (s == null) {
       paintImage(
         canvas: canvas,
         rect: Offset.zero & size,
@@ -371,42 +491,46 @@ class _HyperBlurImagePainter extends CustomPainter {
       return;
     }
 
-    final shader = p.fragmentShader();
-    try {
-      shader.setFloat(0, size.width);
-      shader.setFloat(1, size.height);
-      shader.setFloat(2, coarseImage.width.toDouble());
-      shader.setFloat(3, coarseImage.height.toDouble());
-      shader.setFloat(4, uvScale.dx);
-      shader.setFloat(5, uvScale.dy);
+    s.setFloat(0, size.width);
+    s.setFloat(1, size.height);
+    s.setFloat(2, coarseImage.width.toDouble());
+    s.setFloat(3, coarseImage.height.toDouble());
+    s.setFloat(4, 0.0);
+    s.setFloat(5, 0.0);
+    s.setFloat(6, uvScale.dx);
+    s.setFloat(7, uvScale.dy);
 
-      final alpha = (tintStrength * tintColor.a).clamp(0.0, 1.0);
-      shader.setFloat(6, tintColor.r);
-      shader.setFloat(7, tintColor.g);
-      shader.setFloat(8, tintColor.b);
-      shader.setFloat(9, alpha);
+    final alpha = (tintStrength * tintColor.a).clamp(0.0, 1.0);
+    s.setFloat(8, tintColor.r);
+    s.setFloat(9, tintColor.g);
+    s.setFloat(10, tintColor.b);
+    s.setFloat(11, alpha);
 
-      shader.setFloat(10, specularStrength.clamp(0.0, 1.0));
-      shader.setFloat(11, 0.0);
-      shader.setFloat(12, 0.0);
-      shader.setFloat(13, 0.0);
+    s.setFloat(12, specularStrength.clamp(0.0, 1.0));
+    s.setFloat(13, saturationBoost.clamp(-1.0, 1.0));
+    s.setFloat(14, linearLight ? 1.0 : 0.0);
+    s.setFloat(15, dither ? 1.0 : 0.0);
 
-      shader.setImageSampler(0, coarseImage);
+    s.setImageSampler(0, coarseImage);
 
-      final paint = Paint()..shader = shader;
-      canvas.drawRect(Offset.zero & size, paint);
-    } finally {
-      shader.dispose();
-    }
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = s
+        ..filterQuality = FilterQuality.low,
+    );
   }
 
   @override
   bool shouldRepaint(covariant _HyperBlurImagePainter oldDelegate) {
-    return oldDelegate.program != program ||
+    return oldDelegate.shader != shader ||
         oldDelegate.coarseImage != coarseImage ||
         oldDelegate.uvScale != uvScale ||
         oldDelegate.tintColor != tintColor ||
         oldDelegate.tintStrength != tintStrength ||
-        oldDelegate.specularStrength != specularStrength;
+        oldDelegate.specularStrength != specularStrength ||
+        oldDelegate.saturationBoost != saturationBoost ||
+        oldDelegate.linearLight != linearLight ||
+        oldDelegate.dither != dither;
   }
 }

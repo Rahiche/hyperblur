@@ -10,7 +10,16 @@ void main() {
       expect(HyperBlurMath.scaleForSigma(16.0), 8);
       expect(HyperBlurMath.scaleForSigma(32.0), 16);
       expect(HyperBlurMath.scaleForSigma(64.0), 32);
-      expect(HyperBlurMath.scaleForSigma(256.0), greaterThanOrEqualTo(64));
+      expect(HyperBlurMath.scaleForSigma(128.0), 64);
+      expect(HyperBlurMath.scaleForSigma(256.0), 128);
+    });
+
+    test('keeps residual sigma within 13-texel kernel support up to 512px', () {
+      for (final sigma in [4.0, 8.0, 12.0, 16.0, 24.0, 32.0, 48.0, 64.0, 96.0, 128.0, 192.0, 256.0, 512.0]) {
+        final s = HyperBlurMath.scaleForSigma(sigma);
+        final sr = HyperBlurMath.residualSigma(sigma, s);
+        expect(sr, lessThanOrEqualTo(2.05), reason: 'sigma=$sigma scale=$s sr=$sr');
+      }
     });
 
     test('conserves Gaussian variance across downsampling and B-spline', () {
@@ -21,11 +30,12 @@ void main() {
       expect(sigmaRes4, closeTo(0.7672, 0.001));
     });
 
-    test('computes ceil(H/S) exact UV registration for 4K UHD', () {
+    test('computes ceil(H/S) exact UV registration and memory bytes for 4K UHD', () {
       final grid = HyperBlurMath.coarseGrid(const Size(3840, 2160), 64.0);
       expect(grid.scale, 32);
       expect(grid.width, 120);
       expect(grid.height, 68);
+      expect(grid.memoryBytes, 120 * 68 * 4);
       expect(grid.uvScaleX, closeTo(1.0, 1e-6));
       expect(grid.uvScaleY, closeTo(2160.0 / (68.0 * 32.0), 1e-6));
     });
@@ -102,6 +112,41 @@ void main() {
       );
 
       expect(find.text('Sharp'), findsOneWidget);
+      expect(find.byType(BackdropFilter), findsNothing);
+    });
+
+    testWidgets('HyperBlurScope shares coarse field with multiple HyperBlurCards', (
+      tester,
+    ) async {
+      final controller = HyperBlurScopeController();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: HyperBlurScope(
+              sigma: 32,
+              controller: controller,
+              background: const ColoredBox(color: Colors.deepPurple),
+              overlay: const Column(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  HyperBlurCard(child: Text('Card A')),
+                  HyperBlurCard(child: Text('Card B')),
+                  HyperBlurCard(child: Text('Card C')),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      controller.markNeedsCapture(const Offset(0, 12));
+      await tester.pump();
+
+      expect(find.text('Card A'), findsOneWidget);
+      expect(find.text('Card B'), findsOneWidget);
+      expect(find.text('Card C'), findsOneWidget);
       expect(find.byType(BackdropFilter), findsNothing);
     });
   });

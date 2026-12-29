@@ -1,24 +1,32 @@
 import 'dart:math' as math;
 import 'dart:ui' show Size;
 
-/// Quality and performance tier for [HyperBlur] and [HyperBlurGlass].
+/// Quality and performance tier for [HyperBlur], [HyperBlurGlass], and
+/// [HyperBlurScope].
 enum HyperBlurTier {
-  /// Ultra-fast 4-tap Blue-Noise Rotated Centrosymmetric (`BN-RC4`) pass.
+  /// Ultra-fast 4-tap Blue-Noise Rotated Centrosymmetric (`BN-RC4`) coarse
+  /// lattice (or 5-pair separable bilinear in standalone mode).
   ///
-  /// Best for large-radius UI backdrops, animations, and frosted glass panels.
+  /// Best for large-radius UI backdrops, 120 Hz animations, and many stacked
+  /// frosted glass panels.
   fast,
 
-  /// Temporally stratified `T-BN-RC4` using golden-ratio and plastic-constant
-  /// phase offsets to eliminate static pattern locking during motion.
+  /// Temporally stratified `T-BN-RC4` using golden-ratio phase offsets and
+  /// 3×3 neighborhood variance-clamped EMA on the coarse grid.
+  ///
+  /// Eliminates shimmer during smooth camera pans and feed scrolling with zero
+  /// ghosting.
   temporal,
 
-  /// Balanced 8-tap dual-ring `BN-RC8` with antipodal orthogonal symmetry.
+  /// Balanced 8-tap dual-ring `BN-RC8` (or 8-pair separable bilinear in
+  /// standalone mode).
   ///
-  /// Higher single-frame fidelity over photos and rich gradients while staying
+  /// High single-frame fidelity over photos and rich gradients while staying
   /// well under a 120 Hz frame budget.
   balanced,
 
-  /// High-fidelity 12-tap three-ring centrosymmetric Gaussian pass.
+  /// High-fidelity 12-tap three-ring centrosymmetric pass (or 12-pair
+  /// separable bilinear in standalone mode).
   ///
   /// Best for crisp 1px UI typography, wireframes, and high-contrast HDR edges.
   exact,
@@ -41,7 +49,7 @@ class HyperBlurCoarseGrid {
   /// Coarse buffer height (`ceil(sourceHeight / scale)`).
   final int height;
 
-  /// Power-of-two decimation factor (`1, 4, 8, 16, 32, ...`).
+  /// Power-of-two decimation factor (`1, 4, 8, 16, 32, 64, ...`).
   final int scale;
 
   /// Horizontal physical UV scale (`sourceWidth / (width * scale)`).
@@ -54,6 +62,9 @@ class HyperBlurCoarseGrid {
 
   /// Coarse grid dimensions as a Flutter [Size].
   Size get size => Size(width.toDouble(), height.toDouble());
+
+  /// Approximate RGBA8 GPU texture footprint in bytes (`width * height * 4`).
+  int get memoryBytes => width * height * 4;
 }
 
 /// Analytical variance conservation, coarse grid sizing, and temporal lag math
@@ -67,15 +78,19 @@ abstract final class HyperBlurMath {
 
   /// Selects the optimal power-of-two decimation scale `S` for a Gaussian
   /// standard deviation [sigma] in physical pixels.
+  ///
+  /// Keeps `sigmaRes <= 1.90` across all `sigma` up to 512+ px so the
+  /// separable 13-texel coarse residual preserves >99.7% of Gaussian tail
+  /// energy without box truncation.
   static int scaleForSigma(double sigma) {
     if (sigma <= 3.5) return 1;
-    if (sigma <= 10.0) return 4;
-    if (sigma <= 20.0) return 8;
-    if (sigma <= 42.0) return 16;
-    if (sigma <= 128.0) return 32;
-    // Dynamic power-of-two scaling for arbitrarily wide radii (sigma > 128).
-    final exp = (math.log(sigma / 1.3) / math.ln2).floor();
-    return 1 << math.max(5, exp);
+    if (sigma <= 8.5) return 4;
+    if (sigma <= 17.0) return 8;
+    if (sigma <= 34.0) return 16;
+    if (sigma <= 68.0) return 32;
+    if (sigma <= 136.0) return 64;
+    final exp = (math.log(sigma / 2.125) / math.ln2).ceil();
+    return 1 << math.max(7, exp);
   }
 
   /// Computes the variance-conserving coarse residual standard deviation

@@ -40,27 +40,40 @@ Hardware-verified across NVIDIA L4, Apple M3, iPhone 16 Pro, iPhone SE 3, Samsun
 
 ```yaml
 dependencies:
-  hyperblur: ^0.1.0
+  hyperblur: ^0.2.0
 ```
+
+### Multi-Card Zero-Copy Liquid Glass (`HyperBlurScope` — Recommended)
+
+Share one tiny (`4–31 KB`) noise-free coarse blur field across any number of glass cards, navbars, or sheets with **zero per-card `BackdropFilter` copies** and **zero widget rebuilds**:
 
 ```dart
 import 'package:hyperblur/hyperblur.dart';
 
+HyperBlurScope(
+  sigma: 32,
+  tier: HyperBlurTier.balanced,
+  updateEveryFrame: true, // or use HyperBlurScopeController for scroll-driven updates
+  background: MyLiveFeedOrMap(),
+  overlay: GridView.count(
+    crossAxisCount: 2,
+    children: [
+      HyperBlurCard(child: const Text('Card 1')),
+      HyperBlurCard(child: const Text('Card 2')),
+    ],
+  ),
+);
+```
+
+### Standalone Drop-In Glass (`HyperBlurGlass` / `HyperBlur`)
+
+When placed inside a `HyperBlurScope`, `HyperBlurGlass` and `HyperBlur` automatically upgrade to the shared zero-copy coarse lattice. Outside a scope, they render noise-free Liquid Glass automatically:
+
+```dart
 HyperBlurGlass(
   sigma: 28,
   tier: HyperBlurTier.balanced,
   child: const Text('Liquid Glass'),
-);
-```
-
-Or wrap any custom widget with `HyperBlur`:
-
-```dart
-HyperBlur(
-  sigma: 32,
-  tier: HyperBlurTier.fast,
-  borderRadius: BorderRadius.circular(24),
-  child: myOverlayWidget,
 );
 ```
 

@@ -3,7 +3,7 @@ description: >-
   Sub-millisecond Gaussian blur and 120Hz Liquid Glass widgets for Flutter,
   powered by Blue-Noise Rotated Centrosymmetric (BN-RC) and 4-tap Cubic
   B-Spline Impeller GPU shaders.
-version: 0.1.0
+version: 0.2.0
 homepage: https://rahiche.github.io/hyperblur/
 repository: https://github.com/Rahiche/hyperblur
 issue_tracker: https://github.com/Rahiche/hyperblur/issues
@@ -30,5 +30,7 @@ dev_dependencies:
 flutter:
   shaders:
     - shaders/hyperblur_bnrc.frag
+    - shaders/hyperblur_downsample.frag
     - shaders/hyperblur_reconstruct.frag
     - shaders/hyperblur_residual.frag
+    - shaders/hyperblur_temporal.frag
