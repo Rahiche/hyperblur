@@ -107,3 +107,29 @@ Widget showField(HyperBlurCoarseField field) =>
 Import `dart:ui` as `ui` along with Material and the package. The caller owns the input and the returned field. Dispose the old field after its final paint, reset history on scene cuts and dispose the pipeline when it is no longer needed. The optional edge guard changes the returned texture dimensions. `fromField` accounts for the guard, fractional end tile and color encoding. `shiftPixels` for this API is in physical pixels.
 
 `warmUp(strict: true)` reports missing shader assets. Ordinary loading permits fallback and retries failed loads. The pipeline returns null if required shader programs are unavailable or the pipeline was disposed. The scope can fall back to engine backdrop blur if loading fails. A fallback can have different tint, clipping and performance. Validate on each target backend.
+
+## Several strengths on the same image
+
+Use `HyperBlurAtlasPipeline` with a caller-owned full-size `ui.Image`. Filter once for each new background. Retain the resulting atlas while only the glass moves. Widths are standard deviations in **physical source pixels**, from 48 through 104 inclusive. Supply one to eight values. The example opts into all-pixel reduction to protect repeating textures.
+
+```dart
+final levels = HyperBlurAtlasPipeline([48, 64, 88, 104], dense: true);
+
+// After initializing the Flutter binding, before painting
+await HyperBlurShaders.warmUp(strict: true);
+final atlas = levels.processImage(source)!;
+
+// In a CustomPainter, with the unfiltered background already drawn
+final whole = ui.Offset.zero & size;
+canvas.save();
+canvas.clipPath(outlines);
+atlas.drawRegions(canvas, whole, [
+  (level: 0, bounds: leftPanel),
+  (level: 3, bounds: rightPanel),
+]);
+canvas.restore();
+```
+
+Here `outlines` is the union of the panels. Give each panel a disjoint bounding rectangle in canvas coordinates. Keep the destination equal to the entire background. For intersecting bounds, clip each object separately and call `drawLevel(canvas, level, whole)` in paint order. With an opaque background and strictly increasing strengths, `drawOpaqueRegions` takes records such as `(sigma: 70.0, bounds: leftPanel)` and interpolates neighboring levels by variance. That option uses up to two draws. It is independent of the fixed-level benchmark.
+
+The atlas uses premultiplied display-space color, bilinear reconstruction and a 32-pixel grid. The default sparse mode can flash on detail aligned to its sampling pattern. Use `dense: true` for text, fine structure or unknown inputs and measure it on the target device. Both modes use a full-size source. The pipeline owns its shaders, the caller owns the source and returned atlas. Dispose each after its last use. Loading failure or a disposed pipeline returns null. See the [runnable example](../benchmarks/focus).

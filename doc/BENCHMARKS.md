@@ -106,3 +106,7 @@ See the [native particle study](https://github.com/Rahiche/hyperblur/tree/main/b
 ## Cross-platform replication
 
 The [export harness](https://github.com/Rahiche/hyperblur/tree/main/benchmarks/ports) builds a single fixture set for the Mac, iOS Simulator, Android and Chrome. Use the documented commands to run the native SwiftUI, Core Image, RenderEffect and Canvas 2D controls and the Flutter pairs. The same directory describes the second L4 study with 100 samples per method. See the [CPU lab](https://github.com/Rahiche/hyperblur/tree/main/benchmarks/cpu) for the Linux and Windows builds and the [raw export records](https://github.com/Rahiche/hyperblur/tree/main/benchmarks/results/ports) for calibration profiles. Physical mobile data here come from Pixel 9 Pro only.
+
+## Live motion and eight blur strengths
+
+[Depth in motion](../benchmarks/focus) includes a full-size moving source, 100 merging droplets, calibrated width and texture probes, a lighting sweep, and paired blur-on and blur-off trials on macOS and two physical Android models. Run `python3 -B benchmarks/focus/report.py` to validate the raw measurements with Python 3.10 or later. The [recordings](https://rahiche.github.io/hyperblur/demos.html?clip=live-depth) are separate from the performance runs.

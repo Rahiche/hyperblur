@@ -538,6 +538,36 @@ window.hyperBlurVideos = {
         "1080p": 8180021,
         "4k": 19148005
       }
+    },
+    {
+      "id": "live-depth",
+      "title": "Depth in motion",
+      "number": 37,
+      "category": "Live macOS",
+      "renderer": "macOS",
+      "fps": 60,
+      "source": "Full-resolution input",
+      "description": "100 droplets form liquid bridges and separate over a moving skyline. Fifty pairs draw from eight blur strengths packed into one texture. This recording uses the sparse atlas. Start with 1080p for motion.",
+      "captured": {
+        "1080p": 475,
+        "4k": 171
+      },
+      "timing": {
+        "1080p": {
+          "rasterUs": 1689.0,
+          "uiUs": 1933.0,
+          "cadence": 60.0
+        },
+        "4k": {
+          "rasterUs": 2362.0,
+          "uiUs": 1587.5,
+          "cadence": 60.0
+        }
+      },
+      "bytes": {
+        "1080p": 3966238,
+        "4k": 8969706
+      }
     }
   ]
 };

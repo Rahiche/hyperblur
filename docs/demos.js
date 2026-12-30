@@ -10,7 +10,7 @@
   const query = new URLSearchParams(location.search);
   let resolution = query.get('quality') === '4k' ? '4k' : '1080p';
   let active = clips.find(c => c.id === query.get('clip')) ||
-    clips.find(c => c.id === 'live-orbit-full') || clips[0];
+    clips.find(c => c.id === 'live-depth') || clips[0];
   let category = 'All';
   let reviewed = new Set();
   let pendingTime = 0;
@@ -74,6 +74,7 @@
     $('description').textContent = clip.description;
     $('timing').hidden = !clip.timing;
     if (clip.timing) {
+      $('compare').href = 'benchmarks.html#' + (clip.id === 'live-depth' ? 'focus' : 'particles');
       const t = clip.timing[quality];
       $('raster').textContent = (t.rasterUs / 1000).toFixed(2) + ' ms';
       $('build').textContent = (t.uiUs / 1000).toFixed(2) + ' ms';

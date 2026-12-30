@@ -50,6 +50,31 @@ def scenes():
                    source='Full-resolution input',description=description,captured=captured,timing=timing)
 
 
+    slug = 'live-depth'
+    root = OUT.parents[2]/'benchmarks/results/focus'
+    captured, timing = {}, {}
+    for key, width in SIZE.items():
+        data = json.loads((root/f'{slug}-{key}.json').read_text())
+        assert data['width'] == data['sourceWidth'] == width
+        assert data['height'] == data['sourceHeight'] == width*9//16
+        assert data['seconds'] == DURATION and data['minRings'] < data['maxRings']
+        captured[key] = data['used']
+        trials = [r for r in json.loads((root/f'mac-{width}.json').read_text())['runs']
+                  if r['count'] == 8 and r['method'] == 'atlas']
+        assert len(trials) == 3 and all(r['width'] == width for r in trials)
+        timing[key] = dict(
+            rasterUs=median(median(r['raster']) for r in trials),
+            uiUs=median(median(r['ui']) for r in trials),
+            cadence=round(median((len(r['vsync'])-1)*1e6/(r['vsync'][-1]-r['vsync'][0])
+                                 for r in trials), 1))
+    yield dict(id=slug, title='Depth in motion', number=len(CASES)+len(CLIPS)+len(LIVE)+1,
+               category='Live macOS', renderer='macOS', fps=60, source='Full-resolution input',
+               description='100 droplets form liquid bridges and separate over a moving skyline. '
+                           'Fifty pairs draw from eight blur strengths packed into one texture. '
+                           'This recording uses the sparse atlas. Start with 1080p for motion.',
+               captured=captured, timing=timing)
+
+
 def verify(path, width, decode, fps=FPS):
     info = json.loads(subprocess.check_output(
         ['ffprobe', '-v', 'error', '-show_streams', '-of', 'json', path]))

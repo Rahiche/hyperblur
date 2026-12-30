@@ -37,19 +37,60 @@
     table {font-size:15px}
     th,td {padding:12px 8px}
     th {font-size:13px}
+    #focus th,#focus td {padding:11px 6px;font-size:clamp(12px,3.7vw,15px)}
     #exports th:first-child,#exports td:first-child {white-space:normal;overflow-wrap:anywhere}
   }
 </style>
 </head>
 <body>
 <main>
-<nav aria-label="Main"><a href="index.html">◉ HyperBlur</a><a href="#particles">Particles</a><a href="#exports">Image exports</a><a href="#cpu">CPU</a><a href="#metal">Metal</a><a href="#cuda">CUDA</a><a href="#flutter">Flutter</a><a href="demos.html">Video gallery</a></nav>
+<nav aria-label="Main"><a href="index.html">◉ HyperBlur</a><a href="#focus">Android live</a><a href="#particles">Particles</a><a href="#exports">Image exports</a><a href="#cpu">CPU</a><a href="#metal">Metal</a><a href="#cuda">CUDA</a><a href="#flutter">Flutter</a><a href="demos.html">Video gallery</a></nav>
 <header>
-<div class="kicker">Performance measurements · 0.5</div>
+<div class="kicker">Performance measurements · 0.6</div>
 <h1>What does a blur cost?</h1>
 <p>Producing a small texture, writing a full image and drawing an app frame answer different questions. We timed each one separately.</p>
 <nav><a href="https://github.com/Rahiche/hyperblur/blob/main/RESULTS.md">Explore the results ↗</a><a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/results/comparisons">Raw samples</a><a href="https://github.com/Rahiche/hyperblur/blob/main/doc/BENCHMARKS.md">Repeat the experiments</a></nav>
 </header>
+<section id="focus">
+<div class="kicker">Live Flutter · Physical Android devices and macOS</div>
+<h2>100 droplets, eight blur strengths</h2>
+<p>On a Galaxy A14 5G the spectral atlas reached <strong>50.8 app frames/s</strong> with a moving, full-size background. Applying Flutter image filters to the original reached 28. Giving Flutter the same small working grid and shared draw brought it to 48.7. Much of the gain comes from how the app shares work.</p>
+<div class="clips">
+<a href="demos.html?clip=live-depth"><img style="width:100%;border-radius:14px" alt="Pairs of liquid glass droplets joining over a city at dusk" src="demos/comparisons/live-depth.jpg">Watch the Mac recording · 1080p or 4K →</a>
+<div><h3>When the display is already at its limit</h3>
+<p>Every method came close to 120 app frames/s on the Pixel. With blur switched on and off, the dense atlas added 0.24 ms to Flutter’s raster stage, about 3% of the 8.33 ms frame budget. Ordinary image filters added 1.29 ms, about 15%. These are estimates of extra work in that stage. Flutter can overlap work across frames.</p>
+</div>
+</div>
+<h3>Live app frames per second</h3>
+<div class="data"><table>
+<thead><tr><th>Method</th><th>Galaxy</th><th>Pixel</th><th>M3</th></tr></thead>
+<tbody>
+<tr class="focus"><td>Spectral atlas</td><td>50.8</td><td>120.0</td><td>60.0</td></tr>
+<tr><td>Dense atlas</td><td>49.4</td><td>120.0</td><td>60.0</td></tr>
+<tr><td>Image filters</td><td>28.0</td><td>120.0</td><td>60.0</td></tr>
+<tr><td>Shared grid</td><td>48.7</td><td>119.8</td><td>60.0</td></tr>
+<tr><td>Eighth scale</td><td>38.0</td><td>119.8</td><td>60.0</td></tr>
+</tbody></table></div>
+<p>Three rounds of 450 measured frames. All methods start with the same fresh full-size image. The Galaxy viewport measured 2343 × 1080, the Pixel 9 Pro 2142 × 960 and the M3 3840 × 2160. The engine settings were calibrated against eight edge widths, with up to 7.3% deviation. These rates track Flutter frame starts. Physical presentation and energy use remain unmeasured.</p>
+<details><summary>What did blur add to each frame?</summary>
+<h3>Change in median raster time · ms</h3>
+<div class="data"><table>
+<thead><tr><th>Method</th><th>Galaxy</th><th>Pixel</th><th>M3</th></tr></thead>
+<tbody>
+<tr><td>Spectral atlas</td><td>0.421</td><td>0.291</td><td>0.175</td></tr>
+<tr class="focus"><td>Dense atlas</td><td>0.298</td><td>0.237</td><td>3.550</td></tr>
+<tr><td>Image filters</td><td>26.286</td><td>1.290</td><td>0.159</td></tr>
+<tr><td>Shared grid</td><td>−1.869</td><td>0.064</td><td>6.427</td></tr>
+<tr><td>Eighth scale</td><td>−1.045</td><td>0.352</td><td>−0.510</td></tr>
+</tbody></table></div>
+<p>Separate session with four 200-frame pairs per method, alternating which ran first. The scene keeps its movement, contours and reflections. Turning off blur removes its preparation, clipping and fill. Negative values illustrate how scheduling and queued work can affect the difference. For example, the Galaxy’s shared-grid frame rate fell when blur was enabled even though median raster time fell too. These numbers cannot isolate GPU execution time.</p>
+</details>
+<details><summary>Extra load, slow frames and visible artifacts</summary>
+<p>Adding eight animated lighting layers brought the Pixel to 82.3 app frames/s for spectral, 80.8 for dense, 79.0 for ordinary filters and 69.9 for eighth scale. With four layers the ordinary filters beat dense. In the longer session without added lights, the Pixel’s 95th percentile Flutter frame span was 8.28 ms for dense and 11.37 ms for the shared grid.</p>
+<p>The dense atlas and shared-grid method kept the two translated pattern averages within one 8-bit code of their expected values. The spectral method preserved one-pixel vertical stripes but flashed from 0 to 255 on a deliberately aligned pattern. Use dense reduction for unknown textures. The video shows the spectral version. Recording was off during measurement.</p>
+</details>
+<p><a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/focus">Reproduce these tests</a> · <a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/results/focus">Raw frame timings and probes</a></p>
+</section>
 <section id="particles">
 <div class="kicker">Native macOS · M3 · Full-resolution backgrounds</div>
 <h2>Moving glass over a full-size image</h2>
@@ -202,7 +243,7 @@
 </section>
 <section id="demos">
 <div class="kicker">Sampler 0.4 · 4K and 1080p</div>
-<h2><a href="demos.html">Explore 36 video comparisons →</a></h2>
+<h2><a href="demos.html">Explore 37 video comparisons →</a></h2>
 <p>See Flutter widget captures, native Metal comparisons and high-contrast stress tests. Switch resolution at the same timestamp, slow playback or step through individual frames.</p>
 <div class="clips">
 <a href="demos.html?clip=tokyo-glass"><img style="width:100%;border-radius:14px" loading="lazy" alt="Tokyo after dark" src="demos/comparisons/tokyo-glass.jpg">Moving glass</a>

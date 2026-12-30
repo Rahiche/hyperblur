@@ -6,6 +6,8 @@ Approximate wide-radius blur and frosted glass for Flutter. Capture one backgrou
 
 [Watch the morphing glass demo on macOS](https://rahiche.github.io/hyperblur/demos.html?clip=live-orbit-full) · [Compare native app timings](https://rahiche.github.io/hyperblur/benchmarks.html#particles) · [Run it locally](https://github.com/Rahiche/hyperblur/tree/main/benchmarks/live)
 
+[Watch 100 merging drops](https://rahiche.github.io/hyperblur/demos.html?clip=live-depth) · [Measure the blur’s share of a frame on Android and macOS](https://rahiche.github.io/hyperblur/benchmarks.html#focus) · [Run the experiment](benchmarks/focus)
+
 ## Try HyperBlur
 
 The repository version is 0.4.0. To try this code from GitHub, add the following dependency and run `flutter pub get`. Pin a commit for reproducible builds.
@@ -42,6 +44,7 @@ Give the scope bounded space. The scope captures the named background after pain
 | One backdrop | `HyperBlur` or `HyperBlurGlass` | Uses Flutter's backdrop filtering. Wide radii use engine blur by default. |
 | Several glass cards | `HyperBlurScope` with `HyperBlurCard` | Shared capture. Each card still incurs clipping and drawing work. |
 | Many same-style shapes | `HyperBlurPanelGroup` in a scope | A single clipped surface. Lay out text and controls above it. |
+| Multiple strengths on one image | [HyperBlurAtlasPipeline](doc/USAGE.md#several-strengths-on-the-same-image) | One to eight levels with σ 48–104 physical pixels. Use dense reduction for fine detail. |
 | Full-size source or image processing | `sampleFullImage: true` or `HyperBlurPipeline.processImage` | Enables the complementary sampler on balanced and temporal 32×32 tiles. Costs a full-size input. |
 | Tiny highlights, grids or thin details | `HyperBlurTier.exact` in the scope or pipeline | Dense source coverage. The reconstructed Gaussian is approximate. |
 

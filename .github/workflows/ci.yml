@@ -47,6 +47,7 @@ jobs:
             python3 -B benchmarks/cpu/certificate.py "$os"
           done
           python3 -B benchmarks/ports/report.py
+          python3 -B benchmarks/focus/report.py
       - run: node --check docs/app.js
       - run: node --check docs/demos.js
       - run: node --check docs/demos/comparisons/catalog.js

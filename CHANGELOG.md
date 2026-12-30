@@ -1,3 +1,8 @@
+## Unreleased
+
+* Added HyperBlurAtlasPipeline for up to eight wide blur strengths of one full-size image. Draw separate levels, batch disjoint patches, or interpolate between levels on opaque images. Existing rendering defaults are unchanged.
+* Added live Android and macOS measurements, texture probes and the Depth in motion demo.
+
 ## 0.4.0
 
 * Added optional `HyperBlurSampling.spectral` for balanced and temporal full images at stride 32. The new layout retains the row, column and cubic guarantees.

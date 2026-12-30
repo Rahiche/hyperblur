@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 class HyperBlurShaders {
   HyperBlurShaders._();
 
+  static const String _atlasAsset =
+      'packages/hyperblur/shaders/hyperblur_atlas.frag';
   static const String _bnrcAsset =
       'packages/hyperblur/shaders/hyperblur_bnrc.frag';
   static const String _downsampleAsset =
@@ -16,6 +18,22 @@ class HyperBlurShaders {
       'packages/hyperblur/shaders/hyperblur_residual.frag';
   static const String _temporalAsset =
       'packages/hyperblur/shaders/hyperblur_temporal.frag';
+
+  static Future<ui.FragmentProgram?>? _atlasFuture;
+  static ui.FragmentProgram? _atlasProgram;
+
+  /// Separable multi-level residual used by the opt-in blur atlas.
+  static ui.FragmentProgram? get atlasProgram => _atlasProgram;
+
+  /// Loads both the atlas and its full-resolution input reducer.
+  static Future<ui.FragmentProgram?> loadAtlas() async {
+    if (await loadDownsample() == null) return null;
+    return _atlasFuture ??= _loadProgram(_atlasAsset).then((program) {
+      if (program == null) _atlasFuture = null;
+      _atlasProgram = program;
+      return program;
+    });
+  }
 
   static Future<ui.FragmentProgram?>? _bnrcFuture;
   static Future<ui.FragmentProgram?>? _downsampleFuture;
@@ -57,6 +75,7 @@ class HyperBlurShaders {
       loadReconstruct(),
       loadResidual(),
       loadTemporal(),
+      loadAtlas(),
     ]);
     if (strict && programs.contains(null)) {
       throw StateError(
