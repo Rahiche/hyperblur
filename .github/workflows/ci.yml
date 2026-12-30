@@ -47,12 +47,15 @@ jobs:
             python3 -B benchmarks/cpu/certificate.py "$os"
           done
           python3 -B benchmarks/ports/report.py
+          python3 -B benchmarks/ports/gles/report.py
           python3 -B benchmarks/focus/report.py
           python3 -B benchmarks/focus/updates_report.py
           python3 -B benchmarks/scale/update_report.py
           python3 -B benchmarks/scale/transport_report.py
           python3 -B benchmarks/scale/pan_report.py
           python3 -B benchmarks/focus/pan_report.py
+          python3 -B benchmarks/focus/blend_report.py
+          python3 -B benchmarks/scale/blend_bound.py
           python3 -B benchmarks/scale/generate.py --check
           python3 -B benchmarks/scale/certificate.py
           python3 -B benchmarks/scale/necessity.py
@@ -62,6 +65,8 @@ jobs:
           python3 -B benchmarks/scale/sparse_report.py
           python3 -B benchmarks/scale/motion.py
           python3 -B benchmarks/scale/overlap.py
+      - run: node --check docs/blend.js
+      - run: node --check docs/blend-data.js
       - run: node --check docs/transport.js
       - run: node --check docs/transport-data.js
       - run: node --check docs/pan-metal.js

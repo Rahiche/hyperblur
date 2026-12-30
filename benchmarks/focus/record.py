@@ -14,6 +14,9 @@ OUT = ROOT / "docs/demos/comparisons"
 
 
 VARIANTS = {
+    "blend": ("gpuProject5", "blend-project"),
+    "blendfresh": ("gpuBox5", "blend-fresh"),
+    "blendquad": ("gpuQuad5", "blend-quad"),
     "default": ("atlas", "live-depth"),
     "families": ("box5", "depth-five"),
     "material": ("gpuBox5", "liquid-focus"),

@@ -1,5 +1,8 @@
 ## Unreleased
 
+* Added experimental `HyperBlurBlend` for animated reveals between two fixed full-size layers, and `filterReduced` for caller-owned guarded grids. Existing defaults remain unchanged.
+* Published four physical Android comparisons, synchronized native draws on three phones, a continuous-summary lower bound and three new macOS demo pairs.
+
 * Added opt-in `HyperBlurPanCache` for known integer translation. Interpolate a retained first pass using conditional partial sums, hardware filtering or nearest alignment. The default tolerance is zero.
 * Added native Metal kernels for multi-axis transport with declared damage, single-axis strip estimation and an exact line-history control. Added motion probes, two-resolution pan recordings and device results.
 

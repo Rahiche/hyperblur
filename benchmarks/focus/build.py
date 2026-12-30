@@ -31,6 +31,9 @@ def build(android=False):
             "density",
             "pan",
             "smooth",
+            "mobile",
+            "blend",
+            "confirm",
         ]
         if study in sys.argv
     ]
@@ -67,18 +70,39 @@ flutter:
     - light.frag
     - probe.frag
     - material.frag
+    - wipe.frag
+    - means.frag
+    - direct.frag
 """)
     scene = (HERE.parent / "live/scenes.frag").read_text()
-    if "pan" in sys.argv or "smooth" in sys.argv:
+    if any(s in sys.argv for s in ("pan", "smooth", "mobile")):
         scene = "#define HB_PAN\n" + scene
     (APP / "scenes.frag").write_text(scene)
+    sys.path.insert(0, str(HERE.parent / "ports/gles"))
+    from direct import direct
+
+    (APP / "direct.frag").write_text(
+        direct((ROOT / "shaders/hyperblur_sparse.frag").read_text())
+    )
     shutil.copyfile(
         HERE.parent / "live/MainFlutterWindow.swift",
         APP / "macos/Runner/MainFlutterWindow.swift",
     )
-    for asset in ("light.frag", "probe.frag", "material.frag"):
+    for asset in (
+        "light.frag",
+        "probe.frag",
+        "material.frag",
+        "wipe.frag",
+        "means.frag",
+    ):
         shutil.copy(HERE / asset, APP / asset)
-    for name in ["main.dart", "glass.dart", "patterns.dart", "updates.dart"]:
+    for name in [
+        "main.dart",
+        "glass.dart",
+        "patterns.dart",
+        "updates.dart",
+        "blend.dart",
+    ]:
         shutil.copyfile(HERE / name, APP / "lib" / name)
     if android:
         src = APP / "android/app/src/main"

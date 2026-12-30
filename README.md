@@ -24,6 +24,8 @@ With reliable source damage, [HyperBlurAtlasCache](doc/USAGE.md#reusing-a-dense-
 
 For a rigid integer pan, [HyperBlurPanCache](doc/USAGE.md#panning-a-full-size-background) can reuse the first reduction while refreshing exposed edges. The midpoint mode bounds errors from partial strips. A separate native M3 test used about a third less GPU time than fresh dense blur, with similar speeds for simpler history methods. The Flutter Mac app saved raster time in two sessions. Neither Android device showed a reliable frame-rate improvement. [Explore the limits](https://rahiche.github.io/hyperblur/benchmarks.html#transport) · [Watch the pan](https://rahiche.github.io/hyperblur/demos.html?clip=skyline-midpoint)
 
+For a reveal between two fixed images, [HyperBlurBlend](doc/USAGE.md#animating-a-transition-between-two-layers) draws both full-size layers directly. In one Galaxy A05s session with 100 moving drops it reached 79.4 app frames/s versus 33.0 with a matched Flutter grid. Other direct shortcuts were about as fast. Both Pixels were already near their display limits. [Compare four phones](https://rahiche.github.io/hyperblur/benchmarks.html#blend) · [Watch Afterglow](https://rahiche.github.io/hyperblur/demos.html?clip=blend-project) · [Why five values?](RESULTS.md#724-how-many-values-must-a-moving-blend-retain)
+
 ## Try HyperBlur
 
 The repository version is 0.4.0. To try this code from GitHub, add the following dependency and run `flutter pub get`. Pin a commit for reproducible builds.

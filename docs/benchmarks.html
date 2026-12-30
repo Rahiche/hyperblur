@@ -74,6 +74,21 @@
   .pan-legend span:nth-child(2)::before {background:#ffb88a}
   .pan-legend span:last-child::before {background:#192e47;outline:1px solid #536376}
   @media(max-width:500px) {:is(#updates,#transport) label{display:grid;gap:4px;flex:1}:is(#updates,#transport) .demo{padding:9px}:is(#updates,#transport) .controls{gap:6px}:is(#updates,#transport) select{min-width:0;width:100%}}
+  #blend img {display:block;width:100%;height:auto;border-radius:14px;margin-bottom:9px}
+  #blend .blend-note,#blend-meta,#blend-scale {font-size:.87rem;color:#a9bed6}
+  .blend-card {border:1px solid var(--line);border-radius:20px;padding:clamp(13px,3vw,30px);background:#0d192a}
+  .blend-controls {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:16px}
+  .blend-controls label {font-size:.86rem;color:var(--sky);min-width:0}
+  .blend-controls select {width:100%;padding:10px 8px;font:500 1rem system-ui;background:#13243a;color:white;border:1px solid #35506a;border-radius:9px;display:block;margin-top:6px}
+  .blend-row {display:grid;grid-template-columns:9em 1fr 4em;gap:12px;align-items:center;font-size:1rem;padding:.44em 0;font-variant-numeric:tabular-nums}
+  .blend-row strong {text-align:right}
+  .blend-row div {position:relative;background:#1a2f46;height:11px;border-radius:5px}
+  .blend-row i {display:block;background:#688fb4;border-radius:5px;height:100%}
+  .blend-row b {position:absolute;height:17px;top:-3px;border-inline:1px solid #fff}
+  .blend-row.selected {color:#77f3e6;font-weight:700}
+  .blend-row.selected i {background:#44e4d4}
+  #blend-trials :is(th,td) {font-size:clamp(11px,2.6vw,15px);white-space:normal;padding:9px 2px}
+  @media(max-width:600px){#blend :is(th,td){white-space:normal;font-size:clamp(11px,3vw,14px);padding:10px 4px}#blend #blend-trials :is(th,td){font-size:clamp(10px,2.1vw,12px);padding:9px 1px}.blend-row{font-size:clamp(12px,3.5vw,15px);grid-template-columns:7.6em 1fr 3.5em;gap:6px} .blend-controls select{font-size:.9rem}}
 </style>
 <script defer src="levels-data.js"></script>
 <script defer src="pan-data.js"></script>
@@ -88,13 +103,75 @@
 </head>
 <body>
 <main>
-<nav aria-label="Main"><a href="index.html">◉ HyperBlur</a><a href="#focus">Android live</a><a href="#transport">Pan cache</a><a href="#updates">Scrolling</a><a href="#levels">Blur levels</a><a href="#sparse">Sparse blur</a><a href="#tracking">Motion test</a><a href="#continuous">Changing depths</a><a href="#particles">Particles</a><a href="#exports">Image exports</a><a href="#cpu">CPU</a><a href="#metal">Metal</a><a href="#cuda">CUDA</a><a href="#flutter">Flutter</a><a href="demos.html">Video gallery</a></nav>
+<nav aria-label="Main"><a href="index.html">◉ HyperBlur</a><a href="#blend">Mobile transitions</a><a href="#focus">Android live</a><a href="#transport">Pan cache</a><a href="#updates">Scrolling</a><a href="#levels">Blur levels</a><a href="#sparse">Sparse blur</a><a href="#tracking">Motion test</a><a href="#continuous">Changing depths</a><a href="#particles">Particles</a><a href="#exports">Image exports</a><a href="#cpu">CPU</a><a href="#metal">Metal</a><a href="#cuda">CUDA</a><a href="#flutter">Flutter</a><a href="demos.html">Video gallery</a></nav>
 <header>
-<div class="kicker">Performance measurements · 0.12</div>
+<div class="kicker">Performance measurements · 0.13</div>
 <h1>What does a blur cost?</h1>
 <p>Producing a small texture, writing a full image and drawing an app frame answer different questions. We timed each one separately.</p>
 <nav><a href="https://github.com/Rahiche/hyperblur/blob/main/RESULTS.md">Explore the results ↗</a><a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/results/comparisons">Raw samples</a><a href="https://github.com/Rahiche/hyperblur/blob/main/doc/BENCHMARKS.md">Repeat the experiments</a></nav>
 </header>
+<section id="blend">
+<div class="kicker">Android · Live transitions · Five blur levels</div>
+<h2>Where did the missing frames go?</h2>
+<p>Watch the sun fade into the mountains. The two original layers stay full size. A moving mask reveals one through the other. The blur can follow that mask using five color values per block, so the app can draw the backdrop directly to the screen.</p>
+<div class="clips">
+<a href="demos.html?clip=blend-project"><img src="demos/comparisons/blend-project.jpg" width="960" height="540" alt="A sunset and snow-covered peaks behind merging glass droplets">Five moments ↗</a>
+<a href="demos.html?clip=blend-fresh"><img src="demos/comparisons/blend-fresh.jpg" width="960" height="540" alt="The same transition with a fresh dense blur">Fresh dense blur ↗</a>
+<a href="demos.html?clip=blend-quad"><img src="demos/comparisons/blend-quad.jpg" width="960" height="540" alt="The transition with a sixteen-region approximation">Sixteen regions ↗</a>
+</div>
+<p class="blend-note">The recordings are from macOS. Choose 1080p for motion. The measurements below use separate runs with recording off.</p>
+<div class="blend-card">
+<div class="blend-controls">
+<label>Device<select id="blend-device">
+<option value="a05s">Galaxy A05s · Session 1</option>
+<option value="a05s-repeat">Galaxy A05s · Session 2</option>
+<option value="galaxy">Galaxy A14 5G</option>
+<option value="pixel7">Pixel 7</option>
+<option value="pixel">Pixel 9 Pro</option>
+<option value="mac">Mac M3 · 4K</option>
+</select></label>
+<label>Measure<select id="blend-metric">
+<option value="0">App frames per second</option>
+<option value="5">Long frame gaps (%)</option>
+<option value="4">95th percentile frame span (ms)</option>
+<option value="2">Median raster time (ms)</option>
+<option value="1">Median build time (ms)</option>
+</select></label>
+</div>
+<p id="blend-meta"></p>
+<div id="blend-bars" role="list" aria-label="Median result and range across rounds"></div>
+<p id="blend-scale" aria-live="polite"></p>
+<details><summary>Every round</summary><div class="data"><table id="blend-trials"></table></div></details>
+</div>
+<h3>One extra full-size texture makes a difference</h3>
+<p>On the Galaxy A05s, five moments reached <strong>79.4 app frames/s</strong> and Flutter on the same dense grid reached 33.0. Making the new method write the full-size blend to a texture first dropped it to 37.3. Center blending reached 80.6. A second session gave 78.2 for five moments, 41.3 for Flutter and 78.8 for center. Several methods benefit from skipping that texture. Both Pixels were already near their refresh limits.</p>
+<details><summary>What do the shortcuts cost in image quality?</summary>
+<p>For the Galaxy A05s, we compared all five stored blur levels against fresh dense reduction at 32 sample times spaced 1/60 second apart. Errors are peak channel differences out of 255. The bar patterns deliberately line up with the subcells.</p>
+<div class="data"><table><thead><tr><th>Method</th><th>Landscape</th><th>Fine bars</th></tr></thead><tbody>
+<tr class="focus"><td>Five moments</td><td>2</td><td>2</td></tr>
+<tr><td>Center</td><td>3</td><td>16</td></tr>
+<tr><td>Sixteen regions</td><td>1</td><td>16</td></tr>
+<tr><td>Direct sparse</td><td>4</td><td>1</td></tr>
+</tbody></table></div>
+<p>The average landscape error was smallest with sixteen regions. Direct sparse samples can miss aligned features. On the Pixel 9 Pro and Mac, peak landscape differences reached 14 and 10 with five moments. Try your own content before choosing a shortcut.</p>
+</details>
+<details><summary>How much time did native Android spend?</summary>
+<p>The Android OpenGL ES app waits for each draw to complete. This includes driver and CPU waits. The first number covers mask and blur preparation. The second includes the full screen and moving glass. Measurements are in milliseconds, with a separate scene and no Flutter runtime.</p>
+<div class="data"><table><thead><tr><th>Device</th><th>Dense</th><th>Five moments</th></tr></thead><tbody>
+<tr><td>A05s</td><td>12.85 / 20.52</td><td>2.30 / 15.02</td></tr>
+<tr><td>A14</td><td>8.84 / 15.23</td><td>2.41 / 10.60</td></tr>
+<tr><td>Pixel 9 Pro</td><td>3.34 / 7.36</td><td>2.04 / 7.37</td></tr>
+</tbody></table></div>
+<p>Center blending took 15.02, 10.39 and 7.37 ms respectively for the full draw. The Pixel spent less time preparing the blur without finishing the whole draw any sooner. <a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/ports/gles">Reproduce the native experiment</a></p>
+</details>
+<details><summary>How to read the timing</summary>
+<p>All rows use 100 droplets with moving shader outlines. Flutter grid filters five widths from the dense, reduced composite. Direct sparse blends at sixteen sample locations. Center and sixteen regions use stored layer averages. Five moments keeps the correlation between content and the mask. All four shortcuts draw the original layers directly. The copy control restores the offscreen texture. Clear draws the same moving glass without blur.</p>
+<p>Bars show medians across randomized rounds. Thin marks show the lowest and highest round. A long gap exceeds 1.5 refresh intervals. Frame rate comes from Flutter’s vsync timestamps. Raster duration can miss work queued on the GPU. Frame span includes scheduling. Neither measures isolated GPU instructions. Android thermal status was 0 on the A05s and Pixel 7, 2 on the Pixel 9 Pro and 3 on the A14 in these sessions. Setup and readbacks are outside timing.</p>
+</details>
+<p><a href="https://github.com/Rahiche/hyperblur/blob/main/RESULTS.md#724-how-many-values-must-a-moving-blend-retain">Read the proof</a> · <a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/results/focus">Raw samples</a> · <a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/focus">Reproduce the runs</a></p>
+</section>
+<script src="blend-data.js"></script>
+<script src="blend.js"></script>
 <section id="focus">
 <div class="kicker">Live Flutter · Physical Android devices and macOS</div>
 <h2>100 droplets, eight blur strengths</h2>

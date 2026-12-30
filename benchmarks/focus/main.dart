@@ -13,9 +13,19 @@ import 'package:hyperblur/hyperblur.dart';
 import 'patterns.dart';
 
 part 'glass.dart';
+part 'blend.dart';
 part 'updates.dart';
 
 const names = {
+  'gpuDirect5': 'On-demand sparse blend',
+  'gpuProject5': 'Projected blend / five moments',
+  'gpuCopy5': 'Projected blend / full copy',
+  'gpuCenter5': 'Blend / cell centers',
+  'gpuQuad5': 'Blend / sixteen regions',
+  'gpuMinimax5': 'Blend / sparse',
+  'project5': 'Projected blend / clip',
+
+  'gpuEngine5': 'Analytic / engine grid',
   'linear5': 'Pan cache / linear',
   'mid5': 'Pan cache / midpoint',
   'pan5': 'Pan cache / fitted',
@@ -67,14 +77,17 @@ final key = GlobalKey();
 late ui.FragmentProgram scenes, pattern, light, liquid;
 const density = bool.fromEnvironment('HB_DENSITY');
 const smooth = bool.fromEnvironment('HB_SMOOTH');
-const pan = smooth || bool.fromEnvironment('HB_PAN');
+const confirm = bool.fromEnvironment('HB_CONFIRM');
+const blend = confirm || bool.fromEnvironment('HB_BLEND');
+const mobile = bool.fromEnvironment('HB_MOBILE');
+const pan = mobile || smooth || bool.fromEnvironment('HB_PAN');
 const updates = pan || density || bool.fromEnvironment('HB_UPDATES');
 const minimax = bool.fromEnvironment('HB_MINIMAX');
 const panel = bool.fromEnvironment('HB_PANEL');
 const speed = minimax || panel || bool.fromEnvironment('HB_SPEED');
 const overlap = bool.fromEnvironment('HB_OVERLAP');
 const families = bool.fromEnvironment('HB_FAMILIES');
-const material = bool.fromEnvironment('HB_MATERIAL');
+const material = blend || mobile || bool.fromEnvironment('HB_MATERIAL');
 String pathMethod(String m) =>
     m.startsWith('gpu') ? m[3].toLowerCase() + m.substring(4) : m;
 const bilinear =
@@ -85,7 +98,13 @@ const bilinear =
     material ||
     bool.fromEnvironment('HB_BILINEAR');
 const continuous = bilinear || bool.fromEnvironment('HB_CONTINUOUS');
-const movingMethods = smooth
+const movingMethods = confirm
+    ? 'gpuProject5,gpuCopy5,gpuCenter5,gpuQuad5,gpuDirect5,gpuBox5,gpuEngine5,gpuClear,box5,clear'
+    : blend
+    ? 'gpuProject5,gpuCopy5,gpuCenter5,gpuQuad5,gpuMinimax5,gpuBox5,gpuEngine5,gpuClear,box5,engine5,project5,clear'
+    : mobile
+    ? 'box5,engine5,mid5,clear,gpuBox5,gpuEngine5,gpuClear'
+    : smooth
     ? 'box5,pan5,linear5,mid5,engine5,clear'
     : pan
     ? 'box5,pan5,minimax5,engine5,enginePan5,clear'
@@ -177,7 +196,9 @@ class Frame {
   final ui.Image full;
   final HyperBlurAtlas? atlas;
   final ui.Image? small;
-  Frame(this.full, this.atlas, this.small);
+  final int offset, extra;
+  void Function(Canvas)? background;
+  Frame(this.full, this.atlas, this.small, [this.offset = 0, this.extra = 0]);
   void dispose() {
     full.dispose();
     atlas?.dispose();
@@ -216,6 +237,20 @@ class _FocusState extends State<FocusStudy>
   late final edits = Edits();
   List<Object> editChecks = [];
   final generator = scenes.fragmentShader();
+  Wipe? wipe;
+  double selectedHz = 0, observedHz = 0;
+  ui.Image? world;
+  HyperBlurAtlas? worldAtlas;
+  final stages = <int, List<int>>{};
+  final watch = Stopwatch();
+  int heat = -1;
+  Future<void> thermal() async {
+    if ((mobile || blend) && Platform.isAndroid) {
+      heat = (await channel.invokeMethod<int>('thermal'))!;
+      if (blend) observedHz = (await channel.invokeMethod<double>('rate'))!;
+    }
+  }
+
   final diagnostic = pattern.fragmentShader();
   final lamps = List.generate(8, (_) => light.fragmentShader());
   bool checker = false;
@@ -248,7 +283,13 @@ class _FocusState extends State<FocusStudy>
   int trial = 0, first = -1;
   int get samples => int.parse(
     env['HB_SAMPLES'] ??
-        (updates
+        (confirm
+            ? '240'
+            : blend
+            ? '180'
+            : mobile
+            ? '100'
+            : updates
             ? '132'
             : continuous && !families
             ? '240'
@@ -276,7 +317,9 @@ class _FocusState extends State<FocusStudy>
           .toList();
   int get repeats => int.parse(
     env['HB_REPEAT'] ??
-        (paired
+        (confirm
+            ? '5'
+            : paired
             ? '4'
             : Platform.isAndroid && !extended && !continuous
             ? '2'
@@ -327,6 +370,30 @@ class _FocusState extends State<FocusStudy>
         fixed.width != double.parse(env['HB_WIDTH'] ?? '1920')) {
       throw StateError('Unexpected size $fixed');
     }
+    if (blend) {
+      if (Platform.isAndroid)
+        selectedHz = (await channel.invokeMethod<double>('fastest'))!;
+      wipe = Wipe(fixed.width.toInt(), fixed.height.toInt());
+      await wipe!.prepare();
+      if (mode == 'bench') {
+        await wipe!.check(0);
+        await wipe!.check(2);
+        final stressTest = Wipe(643, 359);
+        await stressTest.prepare(stress: true);
+        await stressTest.check(1);
+        wipe!.info['stress'] = stressTest.info;
+        stressTest.dispose();
+        if (confirm) {
+          await wipe!.check(0, adjacent: true);
+          final narrow = Wipe(643, 359);
+          await narrow.prepare(stress: true, fine: true);
+          await narrow.check(1, adjacent: true);
+          wipe!.info['fine'] = narrow.info;
+          narrow.dispose();
+        }
+        await thermal();
+      }
+    }
     if (mode == 'bench') {
       probe = true;
       for (final m in methods) {
@@ -344,7 +411,7 @@ class _FocusState extends State<FocusStudy>
       }
       probe = false;
       if (families) calibrated['clear'] = List.of(strengths);
-      if (updates)
+      if (updates && !mobile)
         editChecks = pan
             ? await edits.checkPan(fixed)
             : await edits.check(fixed);
@@ -357,11 +424,13 @@ class _FocusState extends State<FocusStudy>
               methods.contains('gpuClear'))) {
         await checkPose();
       }
-      final rng = math.Random(4821);
+      final rng = math.Random(confirm ? 17404 : 4821);
       for (int i = 0; i < repeats; i++) {
         final round = [
           for (final load
-              in (smooth
+              in (mobile
+                  ? [12, 13, 14, 15]
+                  : smooth
                   ? [7, 9]
                   : pan
                   ? [6, 7, 8]
@@ -374,7 +443,8 @@ class _FocusState extends State<FocusStudy>
                   : [0]))
             for (final m in methods)
               for (final n in counts)
-                (load: load, choice: (method: m, count: n)),
+                if (!(mobile && (load == 14 || load == 15) && m == 'mid5'))
+                  (load: load, choice: (method: m, count: n)),
         ]..shuffle(rng);
         for (final item in round) {
           for (final on in (paired ? [i.isEven, i.isOdd] : [true])) {
@@ -383,6 +453,26 @@ class _FocusState extends State<FocusStudy>
             enabled.add(on);
           }
         }
+      }
+      if (mobile) {
+        final w = fixed.width.toInt(), h = fixed.height.toInt();
+        generator
+          ..setFloat(0, w.toDouble())
+          ..setFloat(1, h.toDouble())
+          ..setFloat(2, 0)
+          ..setFloat(3, 0)
+          ..setFloat(4, 0)
+          ..setFloat(5, 0);
+        world = render(
+          w + 384,
+          h,
+          (c) => c.drawRect(
+            Rect.fromLTWH(0, 0, w + 384.0, h.toDouble()),
+            Paint()..shader = generator,
+          ),
+        );
+        await world!.toByteData();
+        await thermal();
       }
       current = trials.first;
       SchedulerBinding.instance.addTimingsCallback(onTimings);
@@ -479,7 +569,9 @@ class _FocusState extends State<FocusStudy>
         m == 'strips';
     // Some devices need a wider engine setting. Keep the atlas coordinates
     // fixed. Select one multiplier for all knots by worst probe error.
-    final tune = (updates || speed || families) && m.startsWith('engine');
+    final tune =
+        (updates || speed || families || blend) &&
+        ((mobile || blend) ? pathMethod(m) : m).startsWith('engine');
     final steps = tune
         ? 13
         : atlas
@@ -676,6 +768,11 @@ class _FocusState extends State<FocusStudy>
     final measured = log.skip(24).take(samples);
     final row = {
       'method': current.method,
+      if (mobile) 'cost': [for (final f in measured) stages[f.frameNumber]],
+      if (mobile || blend) 'thermal': heat,
+      if (blend) 'observedHz': observedHz,
+      if (blend) 'reportedHz': refresh,
+      if (mobile) 'viewport': [fixed.width, fixed.height],
       if (continuous) 'bank': frame!.atlas?.sigmas ?? const <double>[],
       if (continuous) 'continuous': true,
       if (panel) 'rows': (frame!.atlas?.image.height ?? 0) ~/ 5,
@@ -725,6 +822,7 @@ class _FocusState extends State<FocusStudy>
         'textures': textures,
         if (minimax) 'checks': checks,
         if (updates) 'edits': editChecks,
+        if (blend) 'blend': {...wipe!.info, 'requestedHz': selectedHz},
         if (updates || speed || material || families || overlap)
           'pose': poseChecks,
         if (overlap) 'tracking': tracking,
@@ -743,6 +841,13 @@ class _FocusState extends State<FocusStudy>
       start = elapsed;
       current = trials[trial];
       if (updates) edits.reset();
+      if (blend) thermal();
+      if (mobile) {
+        stages.clear();
+        worldAtlas?.dispose();
+        worldAtlas = null;
+        thermal();
+      }
       setState(() {
         time = 0;
       });
@@ -775,48 +880,114 @@ class _FocusState extends State<FocusStudy>
       ..setFloat(2, scene == 3 ? time : 0)
       ..setFloat(3, 0);
     final panning = pan && (studying || mode != 'bench');
-    final move = edits.motion(panning, scene, index, time, w);
+    final move = edits.motion(panning, mobile ? 6 : scene, index, time, w);
+    final doc = mobile && studying && scene >= 14;
+    final retain = doc && scene == 15;
+    final offset = doc ? move.x : 0, extra = doc ? 384 : 0;
+    final version = pathMethod(current.method);
+    if (retain && worldAtlas != null) {
+      final a = worldAtlas!;
+      edits.actions[number] = 'reuse';
+      return Frame(
+        world!.clone(),
+        HyperBlurAtlas.fromGuardedImage(
+          a.image.clone(),
+          sourceWidth: w + extra,
+          sourceHeight: h,
+          sigmas: a.sigmas,
+        ),
+        null,
+        offset,
+        extra,
+      );
+    }
     if (pan) {
       generator
         ..setFloat(2, 0)
         ..setFloat(4, move.x.toDouble())
         ..setFloat(5, move.y.toDouble());
     }
-    final image = render(w, h, (c) {
-      if (probe && trackBars != null) {
-        c.drawColor(const Color(0xff000000), BlendMode.src);
-        final bars = trackBars!;
-        final paint = Paint()
-          ..color = const Color(0xffffffff)
-          ..isAntiAlias = false;
-        final origin = (w ~/ 64) * 32.0 + shift;
-        for (int i = 0; i < bars.length; i += 2) {
-          c.drawRect(
-            Rect.fromLTRB(
-              origin + bars[i],
-              0,
-              origin + bars[i + 1],
-              h.toDouble(),
-            ),
-            paint,
-          );
-        }
-      } else if (probe) {
-        diagnostic
-          ..setFloat(0, w.toDouble())
-          ..setFloat(1, shift.toDouble())
-          ..setFloat(2, checker ? 1 : 0);
-        c.drawRect(Offset.zero & size, Paint()..shader = diagnostic);
-      } else {
-        c.drawRect(Offset.zero & size, Paint()..shader = generator);
-        if (!pan && (studying || scene == 4))
-          edits.paint(c, size, scene, studying ? index : (time * 60).floor());
-      }
-    });
-    final variant = switch (current.method) {
+    final transition = blend && !probe ? wipe : null;
+    final field = transition?.mask(time, 0);
+    if (transition != null &&
+        const [
+          'project5',
+          'direct5',
+          'copy5',
+          'center5',
+          'quad5',
+          'clear',
+        ].contains(version)) {
+      final capture = version == 'copy5';
+      final atlas = switch (version) {
+        'clear' => null,
+        'direct5' => transition.filter(transition.sparse(field!)),
+        'center5' || 'quad5' => transition.filter(
+          transition.coarse(field!, version == 'quad5'),
+        ),
+        _ => transition.pair.update(field!),
+      };
+      final result = Frame(
+        capture ? transition.capture(field!) : transition.a.clone(),
+        atlas,
+        field,
+      );
+      if (!capture)
+        result.background = (c) => transition.pair.drawBackground(c, field!);
+      return result;
+    }
+    final image = transition != null
+        ? transition.capture(field!)
+        : doc
+        ? world!.clone()
+        : render(w, h, (c) {
+            if (mobile && studying && scene == 13) {
+              c.drawImage(
+                world!,
+                Offset(-move.x.toDouble(), 0),
+                Paint()..filterQuality = FilterQuality.none,
+              );
+            } else if (probe && trackBars != null) {
+              c.drawColor(const Color(0xff000000), BlendMode.src);
+              final bars = trackBars!;
+              final paint = Paint()
+                ..color = const Color(0xffffffff)
+                ..isAntiAlias = false;
+              final origin = (w ~/ 64) * 32.0 + shift;
+              for (int i = 0; i < bars.length; i += 2) {
+                c.drawRect(
+                  Rect.fromLTRB(
+                    origin + bars[i],
+                    0,
+                    origin + bars[i + 1],
+                    h.toDouble(),
+                  ),
+                  paint,
+                );
+              }
+            } else if (probe) {
+              diagnostic
+                ..setFloat(0, w.toDouble())
+                ..setFloat(1, shift.toDouble())
+                ..setFloat(2, checker ? 1 : 0);
+              c.drawRect(Offset.zero & size, Paint()..shader = diagnostic);
+            } else {
+              c.drawRect(Offset.zero & size, Paint()..shader = generator);
+              if (!pan && (studying || scene == 4))
+                edits.paint(
+                  c,
+                  size,
+                  scene,
+                  studying ? index : (time * 60).floor(),
+                );
+            }
+          });
+    field?.dispose();
+    final variant = switch (version) {
+      'direct5' || 'project5' || 'copy5' || 'center5' || 'quad5' => 'box5',
       'engineGate5' || 'enginePan5' => 'engine5',
       'pan5' || 'linear5' || 'mid5' => 'box5',
-      _ => pathMethod(current.method),
+      _ => version,
     };
     void trackPan() {
       final cache = edits.transport(current.method)!;
@@ -874,7 +1045,10 @@ class _FocusState extends State<FocusStudy>
         );
       }
     }
-    if (!blurOn || variant == 'clear') return Frame(image, null, null);
+    if (!blurOn || variant == 'clear') {
+      if (studying) edits.actions[number] = 'off';
+      return Frame(image, null, null, offset, extra);
+    }
     HyperBlurAtlas? atlas;
     ui.Image? small;
     final matched =
@@ -992,7 +1166,7 @@ class _FocusState extends State<FocusStudy>
     if (continuous && grid) {
       atlas = HyperBlurAtlas.fromGuardedImage(
         small!,
-        sourceWidth: w,
+        sourceWidth: w + extra,
         sourceHeight: h,
         sigmas: matched ? passes[current]!.sigmas : strengths,
       );
@@ -1002,7 +1176,15 @@ class _FocusState extends State<FocusStudy>
       edits.prior?.dispose();
       edits.prior = atlas!.image.clone();
     }
-    return Frame(image, atlas, small);
+    if (retain) {
+      worldAtlas = HyperBlurAtlas.fromGuardedImage(
+        atlas!.image.clone(),
+        sourceWidth: w + extra,
+        sourceHeight: h,
+        sigmas: atlas.sigmas,
+      );
+    }
+    return Frame(image, atlas, small, offset, extra);
   }
 
   @override
@@ -1014,7 +1196,12 @@ class _FocusState extends State<FocusStudy>
     if (dimensions != fixed && mode != 'play') throw StateError('Size changed');
     final radii = select(calibrated[current.method]!, current.count);
     final old = frame;
+    if (mobile)
+      watch
+        ..reset()
+        ..start();
     final f = source(dimensions, radii);
+    final made = mobile ? watch.elapsedMicroseconds : 0;
     frame = f;
     if (old != null)
       SchedulerBinding.instance.addPostFrameCallback((_) {
@@ -1030,6 +1217,12 @@ class _FocusState extends State<FocusStudy>
       probe: probe,
       analytic: current.method.startsWith('gpu'),
     );
+    if (mobile && active)
+      stages[view.platformDispatcher.frameData.frameNumber] = [
+        made,
+        watch.elapsedMicroseconds - made,
+        f.offset,
+      ];
     if (!probe) {
       minRings = math.min(minRings, shapes.rings);
       maxRings = math.max(maxRings, shapes.rings);
@@ -1095,6 +1288,9 @@ class _FocusState extends State<FocusStudy>
     SchedulerBinding.instance.removeTimingsCallback(onTimings);
     clock.dispose();
     if (updates) edits.dispose();
+    wipe?.dispose();
+    world?.dispose();
+    worldAtlas?.dispose();
     for (final p in passes.values) {
       p.dispose();
     }

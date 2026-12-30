@@ -274,3 +274,30 @@ The default tolerance is zero. With hardware bilinear reduction the cache retain
 * `snap` rounds to a grid alignment. It can hold still and then jump. It supports residual displacement in both axes. For the other modes an inexact displacement on both axes or an unsupported first pass triggers a fresh reduction.
 
 Check `reusedRegion` and `lastBound` after a successful call. The bound applies after the fitted blur in ideal arithmetic relative to fresh dense reduction. GPU rounding, final blending and position changes of the foreground are separate. `reduceImage` exposes the guarded grid for custom comparisons. Its individual texels and a different downstream filter do not inherit that bound. Flutter frame rate did not consistently improve. [Compare devices and recordings](https://rahiche.github.io/hyperblur/benchmarks.html#transport).
+
+## Animating a transition between two layers
+
+Use `HyperBlurBlend` when a reveal or crossfade moves over two fixed, equal-size, opaque SDR images. Both layers stay at the full target resolution. The animation controls a grid of opacity vertices. Each vertex sits at a multiple of 32 physical pixels, including the first vertex at zero and the last at or past the far edge. Supply an opaque `ui.Image` of exactly `maskWidth` by `maskHeight`, with the blend amount in red. Black selects the first layer and white the second. The shader interpolates in encoded color space. Use a new mask each frame.
+
+```dart
+// Prepare before starting the animation. Keep this object across frames.
+final transition = await HyperBlurBlend.prepare(city, mountains);
+
+// Inside paint, using a physical-pixel canvas and full-size bounds.
+transition.drawBackground(canvas, mask);
+final atlas = transition.update(mask);
+try {
+  canvas.save();
+  canvas.clipRRect(glass);
+  atlas.drawLevel(canvas, 2, bounds);
+  canvas.restore();
+} finally {
+  atlas.dispose();
+}
+```
+
+Apply the same transform to the background and the glass. For a logical-pixel Flutter canvas, save, scale by the inverse device pixel ratio, draw in physical coordinates, then restore. Match `bounds` to the entire image with origin zero. Clip to the glass separately. Use multiple levels of the same atlas for different surfaces. The example assumes the mask is ready before painting. The [benchmark](../benchmarks/focus/blend.dart) creates it on the GPU.
+
+Preparation retains clones of the two images. The caller still owns the originals and masks. Dispose the transition at the end of its lifetime. Replace it if either layer changes. The first GPU pass may be deferred. Allow time for setup and warm it before a latency-sensitive animation. The two full-size layers alone are about 63 MiB at 4K RGBA8. The persistent statistics add five RGB texels per guarded cell, about 174 KiB at 4K in RGBA8. A temporary horizontal pass adds about 3 MiB. Allocation strategy and texture compression vary by device.
+
+The method is experimental. It relies on knowing the two layers and the spatial blend in advance of each draw. For arbitrary changing content, start with dense `HyperBlurAtlasPipeline.processImage`. For custom pipelines, `reduce(mask)` returns a caller-owned grid. `filterReduced` borrows such a grid and checks the guarded dimensions. Both the grid and the resulting atlas can be released independently. See the [live device comparison](https://rahiche.github.io/hyperblur/benchmarks.html#blend) for setup costs, timing limits and measured differences.

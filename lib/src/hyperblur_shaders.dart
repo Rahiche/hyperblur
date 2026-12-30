@@ -188,6 +188,18 @@ class HyperBlurShaders {
     });
   }
 
+  /// Loads only the experimental two-layer transition shaders.
+  static Future<List<ui.FragmentProgram>> loadBlend() async {
+    final programs = await Future.wait([
+      for (final name in ['moments', 'project', 'blend'])
+        _loadProgram('packages/hyperblur/shaders/hyperblur_$name.frag'),
+    ]);
+    if (programs.contains(null)) {
+      throw StateError('Missing HyperBlur transition program');
+    }
+    return programs.cast<ui.FragmentProgram>();
+  }
+
   static Future<ui.FragmentProgram?> _loadProgram(String assetKey) async {
     try {
       return await ui.FragmentProgram.fromAsset(assetKey);

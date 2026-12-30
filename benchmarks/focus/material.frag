@@ -5,11 +5,12 @@ uniform vec4 u_origin; // x0,y0,cos,sin
 uniform vec4 u_curve; // a^2, b^4, inverse physical pixels per unit, mode
 uniform vec4 u_blur; // sheet width,height,lower strip y,strip height
 uniform vec2 u_t; // interpolation weight and calibration switch
+uniform float u_offset;
 uniform sampler2D u_source;
 out vec4 frag_color;
 
 vec4 readBlur(vec2 p) {
-  vec2 pos=(p*u_size.zw+vec2(2.,2.+u_blur.z))/u_blur.xy;
+  vec2 pos=(p*u_size.zw+vec2(2.+u_offset,2.+u_blur.z))/u_blur.xy;
   vec4 a=texture(u_source,pos);
   vec4 b=texture(u_source,pos+vec2(0.,u_blur.w/u_blur.y));
   return mix(a,b,u_t.x);

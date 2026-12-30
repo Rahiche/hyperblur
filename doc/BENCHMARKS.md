@@ -134,3 +134,15 @@ python3 -B benchmarks/focus/pan_report.py
 ```
 
 GPU times include all pixels in the final draw when draw is 1. App timings include the live raster stage. Reading these as interchangeable would overstate the advantage. Compare the [three devices](https://rahiche.github.io/hyperblur/benchmarks.html#transport) and [watch the pan](https://rahiche.github.io/hyperblur/demos.html?clip=skyline-midpoint).
+
+## Full-size layer transitions on Android
+
+The [four-phone comparison](https://rahiche.github.io/hyperblur/benchmarks.html#blend) shows live frame rates, frame gaps, Flutter build and raster stages, and every measured round. The [Flutter harness](../benchmarks/focus/README.md#mobile-breakdown-and-transitions) and [native Android sample](../benchmarks/ports/gles) have different glass shading and timing endpoints. The latter waits for completion of a render pass. Both keep the original layers at full resolution. First-use overhead is reported separately.
+
+Run the following from the project root.
+
+```sh
+python3 -B benchmarks/scale/blend_bound.py
+python3 -B benchmarks/focus/blend_report.py
+python3 -B benchmarks/ports/gles/report.py
+```

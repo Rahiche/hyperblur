@@ -191,7 +191,7 @@ class FocusPaint extends CustomPainter {
       final shader = shaders[i]
         ..setFloat(0, 960 / size.width)
         ..setFloat(1, 540 / size.height)
-        ..setFloat(2, source.full.width / 960 / 32)
+        ..setFloat(2, (source.full.width - source.extra) / 960 / 32)
         ..setFloat(3, source.full.height / 540 / 32)
         ..setFloat(4, pose?.x ?? 0)
         ..setFloat(5, pose?.y ?? 0)
@@ -199,7 +199,7 @@ class FocusPaint extends CustomPainter {
         ..setFloat(7, pose?.si ?? 0)
         ..setFloat(8, pose?.a2 ?? 1)
         ..setFloat(9, pose?.b4 ?? 1)
-        ..setFloat(10, 960 / source.full.width)
+        ..setFloat(10, 960 / (source.full.width - source.extra))
         ..setFloat(11, atlas == null ? 0 : 1)
         ..setFloat(12, texture.width.toDouble())
         ..setFloat(13, texture.height.toDouble())
@@ -207,6 +207,7 @@ class FocusPaint extends CustomPainter {
         ..setFloat(15, h)
         ..setFloat(16, t)
         ..setFloat(17, probe ? 1 : 0)
+        ..setFloat(18, source.offset / 32)
         ..setImageSampler(0, texture, filterQuality: ui.FilterQuality.low);
       canvas.drawRect(item.bounds, ink..shader = shader);
     }
@@ -215,17 +216,28 @@ class FocusPaint extends CustomPainter {
   @override
   void paint(Canvas c, Size size) {
     final rect = Offset.zero & size;
+    final world = Rect.fromLTWH(
+      -source.offset / dpr,
+      0,
+      source.full.width / dpr,
+      size.height,
+    );
     final ink = Paint()..filterQuality = FilterQuality.none;
     void draw(ui.Image img) {
       c.drawImageRect(
         img,
         Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
-        rect,
+        source.extra == 0 ? rect : world,
         ink,
       );
     }
 
-    if (method != 'backdrop') {
+    if (source.background != null) {
+      c.save();
+      c.scale(1 / dpr);
+      source.background!(c);
+      c.restore();
+    } else if (method != 'backdrop') {
       draw(source.full);
     }
     if (method != 'backdrop' && blurOn) {
@@ -235,7 +247,11 @@ class FocusPaint extends CustomPainter {
         if (method != 'clear') {
           c.save();
           c.clipPath(shapes.outline);
-          source.atlas!.drawOpaqueRegions(c, rect, shapes.variable);
+          source.atlas!.drawOpaqueRegions(
+            c,
+            source.extra == 0 ? rect : world,
+            shapes.variable,
+          );
           c.restore();
         }
       } else if (method == 'grid') {

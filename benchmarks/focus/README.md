@@ -169,3 +169,31 @@ Use `build.py android pan` or `build.py android smooth` for the game loop on Fir
 The lights field selects workloads 6, 7, 8 and 9 for an eight-pixel horizontal step, a one-pixel horizontal step, a diagonal (3,2) step and a three-pixel vertical step. The direction reverses after 48 builds. Actions are recorded per Flutter frame and include both exact alignments and approximate updates. Each method gets 24 warm-up samples. The exported atlas probes use 16 steps per pattern, reversing after eight. For the smooth builds, 7 and 9 use vertical bars plus horizontal thin lines. Probe 10 changes polarity across a field of one-pixel columns. Probe 11 uses a mirrored luminance ramp. Each entry lists peak and sum of absolute differences, channel count, peak temporal change in signed error, sum of squared temporal changes, ideal bound and reused area. Sparse has no bound or history. The original pan build stores just peak, sum and count per method plus the nearest cache's bound and area. Use the Python report with `--write` to regenerate the browser tables.
 
 For the gallery, copy the generated skyline MP4 files from build/continuous into benchmarks/results/focus/video, the JSON files into benchmarks/results/focus and the JPEG files into docs/demos/comparisons. Regenerate the catalog as above. The camera uses wall time during capture. The nearest and fresh clips were recorded with the earlier build, and midpoint and linear were recaptured with the updated implementation. The recordings have independent timestamps.
+
+## Mobile breakdown and transitions
+
+Use the physical Android command above with a ten-minute timeout. The Firebase project is chosen by the operator. The build flags below select separate APKs. Run a suite before building the next one. Test Lab exports a single game-loop JSON per session. The repository stores those samples without the device logs. The two Pixel models are caiman API 35 and panther API 33. Samsung models are a14xm API 34 and a05s API 35.
+
+```sh
+python3 -B benchmarks/focus/build.py android mobile
+python3 -B benchmarks/focus/build.py android blend
+python3 -B benchmarks/focus/build.py android confirm
+python3 -B benchmarks/focus/blend_report.py
+python3 -B benchmarks/scale/blend_bound.py
+```
+
+The first two suites use caiman and a14xm. The last uses all four, with a second independent booking of the same A05s APK for the repeat. Each trial discards 24 frames and logs separate UI, raster, frame span, frame number and vsync samples. Use explicit `--project` and `--device` in the Firebase command. The confirmation requests the highest same-size display mode and samples the Android display rate and thermal status between trials. This does not lock clocks or guarantee presentation. Measurements use wall-clock animation. Frame sequences therefore differ when one method misses more deadlines. Fixed-pose and fixed-time quality checks are separate.
+
+For `mobile`, the legacy `lights` field selects the source. 12 shades a moving viewport, 13 copies it from a matching pre-rendered document, 14 draws and filters the whole document and 15 retains that whole-document result. Only compare 12 with 13 or 14 with 15 directly. Border coordinates and grid phase change between pairs. The `cost` tuples give source preparation and shape bookkeeping on the UI thread in microseconds, then the displayed document offset. These are host intervals. The generated skyline is full resolution throughout.
+
+The transition builds instead use two full-size layers. The `gpu` prefix selects analytic glass. The calibration probes share the downstream blur path and substitute a dense input before the transition, except for the explicit sparse reducer. The blend checks use actual composites. Each vector stores maximum absolute error, summed absolute error, summed squared error, maximum change in signed error from the previous sample, and channel count. Compare all guarded cells and all five stored levels. The 12-sample probes advance 1/8 second. The extra 32-sample probes advance 1/60 second. Fine stripes are mirrored to keep every eight-pixel mean constant while the correct answer changes. The matched native Android harness is [in ports/gles](../ports/gles).
+
+```sh
+python3 -B benchmarks/focus/build.py confirm
+python3 -B benchmarks/focus/run.py bench --width 3840 --counts 8 --repeat 3 --samples 140 --methods gpuProject5,gpuCopy5,gpuCenter5,gpuQuad5,gpuDirect5,gpuBox5,gpuEngine5,gpuClear,box5,clear --output build/mac-confirm.json
+python3 -B benchmarks/focus/record.py --blend
+python3 -B benchmarks/focus/record.py --blendfresh
+python3 -B benchmarks/focus/record.py --blendquad
+```
+
+The recorder writes to `build/continuous`. Regenerate the page data with `python3 -B benchmarks/focus/blend_report.py --write` after updating the checked-in samples. CI checks the generated file. Frame rate is the span of vsync timestamps converted to frames per second, with one fewer interval than frames.

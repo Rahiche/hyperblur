@@ -758,6 +758,63 @@ window.hyperBlurVideos = {
         "1080p": 3956888,
         "4k": 8977013
       }
+    },
+    {
+      "id": "blend-project",
+      "title": "Afterglow · Five moments",
+      "number": 48,
+      "category": "Live macOS",
+      "renderer": "macOS",
+      "fps": 60,
+      "source": "Full-resolution input",
+      "captured": {
+        "1080p": 349,
+        "4k": 208
+      },
+      "description": "A radial wave reveals mountains through the city. Five color values per block update the blur under 100 liquid drops while both layers stay at full resolution.",
+      "repositoryVideo": true,
+      "bytes": {
+        "1080p": 3948402,
+        "4k": 9033014
+      }
+    },
+    {
+      "id": "blend-fresh",
+      "title": "Afterglow · Fresh",
+      "number": 49,
+      "category": "Live macOS",
+      "renderer": "macOS",
+      "fps": 60,
+      "source": "Full-resolution input",
+      "captured": {
+        "1080p": 324,
+        "4k": 104
+      },
+      "description": "The same transition and outlines. Each frame first renders the full-size blend into a texture, then averages every pixel for blur.",
+      "repositoryVideo": true,
+      "bytes": {
+        "1080p": 3939575,
+        "4k": 9028355
+      }
+    },
+    {
+      "id": "blend-quad",
+      "title": "Afterglow · Sixteen regions",
+      "number": 50,
+      "category": "Live macOS",
+      "renderer": "macOS",
+      "fps": 60,
+      "source": "Full-resolution input",
+      "captured": {
+        "1080p": 133,
+        "4k": 167
+      },
+      "description": "Blend the average colors of sixteen smaller regions per block. Compare the sun and sky with Five moments at the same timestamp. Capture holds vary between clips.",
+      "repositoryVideo": true,
+      "bytes": {
+        "1080p": 3748841,
+        "4k": 8997146
+      }
     }
   ]
 };

@@ -6,6 +6,7 @@ import 'hyperblur_shaders.dart';
 import 'hyperblur_tier.dart';
 
 part 'hyperblur_cache.dart';
+part 'hyperblur_blend.dart';
 part 'hyperblur_pan.dart';
 
 // Earlier Flutter versions only expose the two-argument setter.
@@ -632,6 +633,32 @@ class HyperBlurAtlasPipeline {
     if (reduced == null) return null;
     final size = ui.Size(source.width.toDouble(), source.height.toDouble());
     return _filter(reduced, size, filter, window);
+  }
+
+  /// Filters a caller-owned grid with two guard cells on each side,
+  /// as produced by [reduceImage] or [HyperBlurBlend.reduce].
+  /// Returns null if disposed or the atlas program is unavailable.
+  HyperBlurAtlas? filterReduced(
+    ui.Image grid, {
+    required int sourceWidth,
+    required int sourceHeight,
+  }) {
+    final filter = HyperBlurShaders.atlasProgram;
+    if (_disposed || filter == null) return null;
+    if (sourceWidth <= 0 ||
+        sourceHeight <= 0 ||
+        grid.width != (sourceWidth + 31) ~/ 32 + 4 ||
+        grid.height != (sourceHeight + 31) ~/ 32 + 4 ||
+        grid.height * sigmas.length > 8192 ||
+        grid.width > 8192) {
+      throw ArgumentError('Invalid guarded grid or source size');
+    }
+    return _filter(
+      grid.clone(),
+      ui.Size(sourceWidth.toDouble(), sourceHeight.toDouble()),
+      filter,
+      null,
+    );
   }
 
   // Consumes the grid handle, including on error.

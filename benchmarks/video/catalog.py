@@ -96,6 +96,12 @@ def scenes():
          'Ordinary linear interpolation of retained 8×8 averages. Compare the bright edges with Midpoint and Fresh at the same playback time.'),
         ('skyline-fresh', 'box5', 'Skyline · Fresh',
          'A fresh dense blur every frame. Compare this reference with the three retained versions. Real-time capture holds more frames at 4K.'),
+        ('blend-project', 'gpuProject5', 'Afterglow · Five moments',
+         'A radial wave reveals mountains through the city. Five color values per block update the blur under 100 liquid drops while both layers stay at full resolution.'),
+        ('blend-fresh', 'gpuBox5', 'Afterglow · Fresh',
+         'The same transition and outlines. Each frame first renders the full-size blend into a texture, then averages every pixel for blur.'),
+        ('blend-quad', 'gpuQuad5', 'Afterglow · Sixteen regions',
+         'Blend the average colors of sixteen smaller regions per block. Compare the sun and sky with Five moments at the same timestamp. Capture holds vary between clips.'),
     ], len(CASES)+len(CLIPS)+len(LIVE)+2):
         captured = {}
         for key,width in SIZE.items():

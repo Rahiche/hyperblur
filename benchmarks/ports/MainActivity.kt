@@ -10,7 +10,23 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(engine)
         MethodChannel(engine.dartExecutor.binaryMessenger, "org.hyperblur.replay")
             .setMethodCallHandler { call, result ->
-                if (call.method != "done") {
+                if (call.method == "fastest") {
+                    val display = windowManager.defaultDisplay
+                    val mode = display.supportedModes.filter {
+                        it.physicalWidth == display.mode.physicalWidth &&
+                            it.physicalHeight == display.mode.physicalHeight
+                    }.maxByOrNull { it.refreshRate }!!
+                    window.attributes = window.attributes.apply {
+                        preferredDisplayModeId = mode.modeId
+                        preferredRefreshRate = mode.refreshRate
+                    }
+                    result.success(mode.refreshRate.toDouble())
+                } else if (call.method == "rate") {
+                    result.success(windowManager.defaultDisplay.refreshRate.toDouble())
+                } else if (call.method == "thermal") {
+                    val pm = getSystemService(android.os.PowerManager::class.java)
+                    result.success(if (android.os.Build.VERSION.SDK_INT >= 29) pm.currentThermalStatus else -1)
+                } else if (call.method != "done") {
                     result.notImplemented()
                 } else {
                     val report = call.arguments as String
