@@ -114,3 +114,5 @@ The [export harness](https://github.com/Rahiche/hyperblur/tree/main/benchmarks/p
 ## Variable blur strength per pixel
 
 The [scale study](../benchmarks/scale) compares a fitted family to unmodified levels with Metal and CUDA and checks the upper and lower bounds with integer arithmetic. The GPU study generates a complete 4K texture from an 8-bit width map. The Flutter API uses per-region widths. The [native samples](../benchmarks/results/scale) exclude UI draw, display and CPU readback costs.
+
+The [motion verifier](../benchmarks/scale/overlap.py) generates the same worst-case bar inputs for the [interactive motion test](https://rahiche.github.io/hyperblur/benchmarks.html#tracking) and the mobile live benchmark. The [five-level controls](../benchmarks/focus#continuous-width-control-experiments) compare calibrated Flutter image filters and HyperBlur on the same dense grid with blur toggled on and off.

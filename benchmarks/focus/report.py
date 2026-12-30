@@ -18,6 +18,20 @@ SIZES = {
 }
 BASIC = ("atlas", "dense", "strips", "engine", "backdrop", "small")
 LONG = ("atlas", "dense", "engine", "grid", "small")
+OVERLAP = ("motion5", "box5", "tent5", "clear")
+FAMILIES = ("box5", "gauss5", "engine5", "box7", "engine7", "fit5")
+MATERIAL = (
+    "gpuBox5",
+    "box5",
+    "gpuBox7",
+    "gpuBoxGrid",
+    "boxGrid",
+    "gpuSparse5",
+    "gpuClear",
+    "clear",
+)
+BILINEAR = ("fit5", "box5", "log7", "box7", "grid", "boxGrid", "sparse5", "clear")
+CONTINUOUS = ("fit4", "log5", "fit5", "log7", "fit7", "sparse5", "grid", "clear")
 LOAD = ("atlas", "dense", "engine", "small")
 
 
@@ -38,17 +52,53 @@ def metrics(row, refresh):
     ]
 
 
+def base(m):
+    if m.startswith("gpu"):
+        return m[3].lower() + m[4:]
+    return m
+
+
+def level_count(method):
+    m = base(method)
+    return 0 if m == "clear" else 8 if m in ("grid", "boxGrid") else int(m[-1])
+
+
 def summarize(device, study=""):
     name = device + study
     data = json.loads((DATA / f"{name}.json").read_text())
     w, h, hz = SIZES[device]
     assert (data["width"], data["height"]) == (w, h) and abs(data["refresh"] - hz) < 0.1
     load = study == "-load"
-    paired = study == "-paired"
-    methods = LOAD if load else LONG if study else BASIC
-    n = 200 if paired else 450 if study == "-extended" else 100
+    families = study == "-families"
+    paired = families or study == "-paired"
+    material = study == "-material"
+    overlap = study == "-overlap"
+    linear = overlap or families or material or study == "-bilinear"
+    continuous = linear or study == "-continuous"
+    methods = (
+        OVERLAP
+        if overlap
+        else FAMILIES
+        if families
+        else MATERIAL
+        if material
+        else BILINEAR
+        if linear
+        else CONTINUOUS
+        if continuous
+        else LOAD
+        if load
+        else LONG
+        if study
+        else BASIC
+    )
+    n = 200 if paired else 240 if continuous else 450 if study == "-extended" else 100
     repeats = (
-        4 if paired else 3 if study == "-extended" or device.startswith("mac") else 2
+        4
+        if paired
+        else 3
+        if continuous or study == "-extended" or device.startswith("mac")
+        else 2
     )
     expected = Counter(
         {
@@ -67,6 +117,21 @@ def summarize(device, study=""):
     for r in data["runs"]:
         assert (r["width"], r["height"]) == (w, h)
         assert 50 <= r["minRings"] < r["maxRings"] <= 100
+        if continuous:
+            assert r["continuous"]
+            m = r["method"]
+            bank = r["bank"]
+            if linear:
+                assert r["linear"] == base(m).startswith(
+                    ("box", "engine", "gauss", "motion", "tent")
+                )
+            assert len(bank) == (level_count(m) if r.get("enabled", True) else 0)
+            if bank:
+                assert (
+                    bank[0] == 48
+                    and bank[-1] == 104
+                    and all(a < b for a, b in pairwise(bank))
+                )
         for key in ["vsync", "frames", "ui", "raster", "total"]:
             seq = r[key]
             assert len(seq) == n and min(seq) > 0
@@ -82,6 +147,10 @@ def summarize(device, study=""):
         "levels lights method enabled  fps   UI ms  raster ms  p95 raster  p95 span  long gaps %"
     )
     for key, rows in sorted(groups.items()):
+        if continuous:
+            m = key[2]
+            k = level_count(m)
+            key = (k, *key[1:])
         print(*key, *(f"{median(v):.2f}" for v in zip(*rows)))
     if paired:
         diffs = defaultdict(list)
@@ -97,8 +166,51 @@ def summarize(device, study=""):
                 [round(t, 3) for t in vals],
             )
     assert set(data["calibration"]) == set(methods)
-    assert set(data["textures"]) == (set() if paired or load else set(methods))
+    probes = set(methods) - {"clear", "gpuClear"}
+    if families:
+        for suffix in ("5", "7"):
+            banks = [
+                row["bank"]
+                for row in data["runs"]
+                if row["enabled"]
+                and row["method"] in ("box" + suffix, "engine" + suffix)
+            ]
+            assert len(banks) == 2 * repeats and all(b == banks[0] for b in banks)
+    if overlap:
+        assert set(data["tracking"]) == probes
+        for m, pairs in data["tracking"].items():
+            assert len(pairs) == 3 and all(
+                len(pair) == 2 and 0 <= min(pair) <= max(pair) <= 255 for pair in pairs
+            )
+            delta = [abs(a - b) for a, b in pairs]
+            print(f"{m} tracking differences {delta} · samples {pairs}")
+            if m == "box5":
+                assert 28 <= delta[0] <= 34
+            else:
+                assert max(delta) <= 13 and min(delta[1:]) >= 6
+    if material or families or overlap:
+        assert set(data["pose"]) == probes
+        for m, pose in data["pose"].items():
+            n, union, common = pose["pixels"], pose["union"], pose["intersection"]
+            assert n == len(range(3, w, 6)) * len(range(h // 8, h * 7 // 8, 6))
+            assert 0 < common <= pose["changed"] <= union <= n
+            error = pose["rgbError"] / (3 * n)
+            print(
+                f"{m} pose changed {100 * pose['changed'] / n:.2f}%, IoU {100 * common / union:.2f}%, RGB MAE {error:.3f}"
+            )
+            assert (
+                0.04 < pose["changed"] / n < 0.20
+                and common / union > 0.90
+                and 0 <= error < 3
+            )
+
+    assert set(data["textures"]) == (
+        set() if (paired and not families) or load else probes
+    )
     for m in methods:
+        if base(m) == "clear":
+            assert not data["calibration"][m]
+            continue
         record = data["calibration"][m][-1]
         widths = record["widths"]
         assert len(widths) == len(record["settings"]) == len(record["profiles"]) == 8
@@ -114,7 +226,7 @@ def summarize(device, study=""):
             for i, target in enumerate([8, 16]):
                 values = [pair[i] for shift in arr for pair in shift]
                 assert 0 <= min(values) <= max(values) <= 255
-                if m == "dense":
+                if m == "dense" or (continuous and base(m) != "sparse5"):
                     assert max(abs(x - target) for x in values) <= 2
                 print(
                     f"   target {target}: {min(values):.2f} to {max(values):.2f}",
@@ -123,8 +235,8 @@ def summarize(device, study=""):
         print()
 
 
-def capture(key, width):
-    d = json.loads((DATA / f"live-depth-{key}.json").read_text())
+def capture(key, width, stem="live-depth", method="atlas"):
+    d = json.loads((DATA / f"{stem}-{key}.json").read_text())
     assert (
         d["width"] == d["sourceWidth"] == width
         and d["height"] == d["sourceHeight"] == width * 9 // 16
@@ -132,7 +244,7 @@ def capture(key, width):
     assert (
         d["seconds"] == 8
         and d["minRings"] < d["maxRings"]
-        and d["method"] == "atlas"
+        and d["method"] == method
         and d["count"] == 8
     )
     stamps = d["framesUs"]
@@ -143,7 +255,7 @@ def capture(key, width):
     )
     used = {max(0, bisect.bisect_right(stamps, i * 1e6 / 60) - 1) for i in range(480)}
     assert d["used"] == len(used)
-    print(f"{key}: {len(used)} real timestamps in 480 playback slots")
+    print(f"{stem} {key}: {len(used)} real timestamps in 480 playback slots")
 
 
 if __name__ == "__main__":
@@ -154,5 +266,12 @@ if __name__ == "__main__":
     for device in ["mac", "pixel", "galaxy"]:
         summarize(device, "-extended")
         summarize(device, "-paired")
-    capture("1080p", 1920)
-    capture("4k", 3840)
+        summarize(device, "-continuous")
+        summarize(device, "-bilinear")
+        summarize(device, "-material")
+        summarize(device, "-families")
+        summarize(device, "-overlap")
+    for key, width in [("1080p", 1920), ("4k", 3840)]:
+        capture(key, width)
+        capture(key, width, "depth-five", "box5")
+        capture(key, width, "liquid-focus", "gpuBox5")

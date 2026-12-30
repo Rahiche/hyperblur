@@ -2,6 +2,7 @@
   'use strict';
   const {clips, fps: defaultFps, seconds} = window.hyperBlurVideos;
   const folder = 'demos/comparisons/';
+  const repoFolder = 'https://raw.githubusercontent.com/Rahiche/hyperblur/main/benchmarks/results/focus/video/';
   const $ = id => document.getElementById(id);
   const video = document.querySelector('video');
   let fps = defaultFps;
@@ -66,12 +67,14 @@
     resolution = quality;
     video.pause();
     $('error').hidden = true;
-    const path = folder + clip.id + '-' + resolution + '.mp4';
+    const path = (clip.repositoryVideo ? repoFolder : folder) + clip.id + '-' + resolution + '.mp4';
     $('hd').setAttribute('aria-pressed', resolution === '1080p');
     $('uhd').setAttribute('aria-pressed', resolution === '4k');
     $('title').textContent = clip.title;
     $('meta').textContent = [String(clip.number).padStart(2,'0'), clip.renderer, clip.source].join('   /   ');
     $('description').textContent = clip.description;
+    $('study').href = clip.repositoryVideo ? 'benchmarks.html#continuous' : 'benchmarks.html#focus';
+    $('study').hidden = !clip.repositoryVideo;
     $('timing').hidden = !clip.timing;
     if (clip.timing) {
       $('compare').href = 'benchmarks.html#' + (clip.id === 'live-depth' ? 'focus' : 'particles');

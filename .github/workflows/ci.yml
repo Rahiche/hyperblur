@@ -52,6 +52,10 @@ jobs:
           python3 -B benchmarks/scale/certificate.py
           python3 -B benchmarks/scale/necessity.py
           python3 -B benchmarks/scale/report.py
+          python3 -B benchmarks/scale/motion.py
+          python3 -B benchmarks/scale/overlap.py
+      - run: node --check docs/motion.js
+      - run: node --check docs/motion-data.js
       - run: node --check docs/levels.js
       - run: node --check docs/levels-data.js
       - run: node --check docs/app.js

@@ -15,7 +15,16 @@ DATA = ROOT / "benchmarks/results/focus"
 def build(android=False):
     flags = [
         f"--dart-define=HB_{study.upper()}=true"
-        for study in ["extended", "stress", "paired"]
+        for study in [
+            "extended",
+            "stress",
+            "paired",
+            "continuous",
+            "bilinear",
+            "material",
+            "families",
+            "overlap",
+        ]
         if study in sys.argv
     ]
     if len(flags) > 1:
@@ -50,15 +59,16 @@ flutter:
     - scenes.frag
     - light.frag
     - probe.frag
+    - material.frag
 """)
     shutil.copyfile(HERE.parent / "live/scenes.frag", APP / "scenes.frag")
     shutil.copyfile(
         HERE.parent / "live/MainFlutterWindow.swift",
         APP / "macos/Runner/MainFlutterWindow.swift",
     )
-    for asset in ("light.frag", "probe.frag"):
+    for asset in ("light.frag", "probe.frag", "material.frag"):
         shutil.copy(HERE / asset, APP / asset)
-    for name in ["main.dart", "glass.dart"]:
+    for name in ["main.dart", "glass.dart", "patterns.dart"]:
         shutil.copyfile(HERE / name, APP / "lib" / name)
     if android:
         src = APP / "android/app/src/main"

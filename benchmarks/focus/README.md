@@ -59,3 +59,54 @@ The report uses medians across repetitions. Each repetition contributes its medi
 Draw eight horizontal strips through each renderer and measure each center scanline's red 10–90% step width. Among up to four engine settings keep the closest to 2.5631σ, then measure again. JSON includes the actual settings, measured widths and every fourth pixel on the final scanline. At one level use the corresponding setting from the eight-strip calibration. A common width does not imply matching kernel shape. Turning off the effect bypasses filtering and needs no separate calibration.
 
 Short and extended suites additionally move two patterns by 0 through 7 integer pixels. Green encodes a vertical one-pixel line every 32 pixels. Blue encodes a 128-period binary mask aligned to the spectral layout. For each channel, translation and strip, average the central 256×8 pixels. Expected means round to 8 and 16 on an 8-bit scale. The report prints the range across strips and translations. These probes target sampling failures. They do not measure perceived quality on natural scenes or cover every offset.
+
+## Fifty independently moving widths
+
+For a separate session, the width of pair i is 76 + 28 sin(1.7πt/4 + 2.4i) pixels at time t in seconds. Filtered methods draw up to two atlas batches through the union clip. Each method retains the same full-size moving source. Each run uses 24 warm-up frames and 240 measured frames, with three shuffled repetitions. During the untimed edge and pattern tests the eight strips request the eight standard widths. The raw `count` of 8 denotes the number of contour groups, which remains fixed even in the clear control. The actual stored widths are in each run's `bank` array.
+
+* `fit4`, `fit5` and `fit7` use [fitted levels](../scale) with full source coverage.
+* `log5` and `log7` use direct maximum-entropy filters with logarithmic spacing and full coverage. The meaningful equal-budget comparisons are fit4 against log5 and fit5 against log7.
+* `sparse5` uses the five fitted levels with spectral source reduction. The aligned-mask failure still applies.
+* `grid` uses the same dense grid, eight calibrated Flutter image filters, then the package's two-draw interpolation with the nominal requested widths. This is a practical control without a certified interpolation bound.
+* `clear` keeps contours, moving background, highlights and labels, with the blur preparation, fill and clip skipped. Its cadence estimates what removing blur would buy in this scene.
+
+```sh
+python3 -B benchmarks/focus/build.py continuous
+python3 -B benchmarks/focus/run.py play --methods fit5 --counts 8
+python3 -B benchmarks/focus/run.py bench --width 3840 --counts 8 --methods fit4,log5,fit5,log7,fit7,sparse5,grid,clear --samples 240 --repeat 3 --output benchmarks/results/focus/mac-continuous.json
+python3 -B benchmarks/focus/build.py android continuous
+```
+
+Run the APK with the same Firebase procedure, saving the logs under each device name with suffix `-continuous`. Rebuild without the `continuous` argument before using the fixed-width recorder.
+
+### Continuous width control experiments
+
+Use Flutter 3.47.5 for these apps. They exercise the runtime shader sampler's filter quality setting. Build each variant before running its commands. The four experiments use full-size inputs. They are separate sessions.
+
+```sh
+python3 -B benchmarks/focus/build.py bilinear
+python3 -B benchmarks/focus/run.py bench --width 3840 --counts 8 --methods fit5,box5,log7,box7,grid,boxGrid,sparse5,clear --samples 240 --repeat 3 --output benchmarks/results/focus/mac-bilinear.json
+
+python3 -B benchmarks/focus/build.py material
+python3 -B benchmarks/focus/run.py bench --width 3840 --counts 8 --methods gpuBox5,box5,gpuBox7,gpuBoxGrid,boxGrid,gpuSparse5,gpuClear,clear --samples 240 --repeat 3 --output benchmarks/results/focus/mac-material.json
+python3 -B benchmarks/focus/record.py --material
+
+python3 -B benchmarks/focus/build.py families
+python3 -B benchmarks/focus/run.py bench --width 3840 --counts 8 --methods box5,gauss5,engine5,box7,engine7,fit5 --samples 200 --repeat 4 --output benchmarks/results/focus/mac-families.json
+python3 -B benchmarks/focus/record.py --families
+
+python3 -B benchmarks/focus/build.py overlap
+python3 -B benchmarks/focus/run.py play --methods motion5 --counts 8
+python3 -B benchmarks/focus/run.py bench --width 3840 --counts 8 --methods motion5,box5,tent5,clear --samples 240 --repeat 3 --output benchmarks/results/focus/mac-overlap.json
+```
+
+For Android add `android` before the study name on each build command. Each APK runs one entire suite in the game loop. Use the Firebase procedure above with a ten-minute timeout for `families`, seven minutes otherwise. Name the result files by device and study as in [the archive](../results/focus). The app records a bank only when the effect is enabled. The JSON field `linear` denotes the reduction path selected by the pipeline. During an off half the pipeline can retain that setting from the previous on half.
+
+* **bilinear** compares `fit5`, `log7` and `grid` to `box5`, `box7` and `boxGrid`. The latter swap 4×4×2 explicit dense reduction for 8×4 with bilinear texture reads. Both paths cover the entire source. Filtering and reconstruction remain unchanged.
+* **material** uses a fragment shader in each pair's rectangle for methods starting with `gpu`. It evaluates an implicit Cassini oval and approximates the rim and reflections. Each filtered fragment mixes samples of the shared atlas. Compare `gpuBox5` against `box5` to change drawing alone, and against `gpuBoxGrid` to give Flutter the same shape renderer. The corresponding unfiltered cases are `gpuClear` and `clear`.
+* **families** compares the same dense inputs and paths, alternating blur off and on in four pairs per method. `gauss5` targets a normalized truncated Gaussian. `engine5` and `engine7` use Flutter image filters at exactly the `box5` and `box7` nominal knots and the same two draws. For each engine method, test 13 global width multipliers from 1.0 to 1.3 in steps of 0.025, then use the one minimizing the maximum relative width error across the eight requested probes. Keep atlas blending coordinates fixed. Probe settings store the eight nominal requests times the multiplier. The calibrated residual standard deviation per knot is √((multiplier × knot / 32)² − 0.25). Engine controls have no interpolation certificate. Pilot measurements without calibration exceeded 15% width error and are excluded.
+* **overlap** compares the same five fitted levels fed by plain, triangular and fitted source reductions. The latter two average overlapping eight-bin neighborhoods in the last pass. Each `tracking` record stores red values before and after following three translated bar patterns at the smallest width. The inputs are computed by [the integer verifier](../scale/overlap.py), with the probe positions and shifts in [patterns.dart](patterns.dart). The JSON lists box, triangle and fitted stress inputs in that order.
+
+For `material`, `families` and `overlap`, an untimed pose at 1.5 seconds checks that blur actually covers the moving droplets. Compare the filtered pose with its own clear control on every sixth pixel in x and y, excluding the top and bottom eighths. The affected mask marks a summed absolute RGB change above 24. Report overlap as the intersection over union with the mask for `box5`. Report absolute RGB error against the filtered `box5` on **all** sampled pixels. The sample includes unchanged background. This check can catch missing glass and large misalignment. It cannot establish visual equivalence.
+
+New recordings go to `build/continuous`. For the gallery, copy their MP4 files to `benchmarks/results/focus/video`, timestamp JSON to `benchmarks/results/focus` and posters to `docs/demos/comparisons`. Regenerate the gallery with `python3 -B benchmarks/video/catalog.py`. The two new pairs stream from the GitHub repository to keep the Pages site under its size limit. Preview a new local recording directly before publishing it.

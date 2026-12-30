@@ -568,6 +568,44 @@ window.hyperBlurVideos = {
         "1080p": 3966238,
         "4k": 8969706
       }
+    },
+    {
+      "id": "depth-five",
+      "title": "Fifty changing depths",
+      "number": 38,
+      "category": "Live macOS",
+      "renderer": "macOS",
+      "fps": 60,
+      "source": "Full-resolution input",
+      "captured": {
+        "1080p": 459,
+        "4k": 186
+      },
+      "description": "Each moving pair continuously changes its blur. Five fitted levels share one dense reduction. Compare the changing outlines with the next clip.",
+      "repositoryVideo": true,
+      "bytes": {
+        "1080p": 3956012,
+        "4k": 9087505
+      }
+    },
+    {
+      "id": "liquid-focus",
+      "title": "Glass drawn in a shader",
+      "number": 39,
+      "category": "Live macOS",
+      "renderer": "macOS",
+      "fps": 60,
+      "source": "Full-resolution input",
+      "captured": {
+        "1080p": 318,
+        "4k": 207
+      },
+      "description": "The same blur, drawn through a GPU calculation of the liquid rim and glints. This experimental renderer was slower on the Mac.",
+      "repositoryVideo": true,
+      "bytes": {
+        "1080p": 3956483,
+        "4k": 9017673
+      }
     }
   ]
 };

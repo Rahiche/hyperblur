@@ -13,12 +13,15 @@ SECONDS = 8
 OUT = ROOT / "docs/demos/comparisons"
 
 
-def record(key, width):
+def record(key, width, material=False, families=False):
+    dest = ROOT / "build/continuous" if material or families else OUT
+    dest.mkdir(parents=True, exist_ok=True)
+    method = "box5" if families else "gpuBox5" if material else "atlas"
     height = width * 9 // 16
-    stem = "live-depth"
-    path = OUT / f"{stem}-{key}.mp4"
+    stem = "depth-five" if families else "liquid-focus" if material else "live-depth"
+    path = dest / f"{stem}-{key}.mp4"
     scratch = path.with_suffix(".tmp.mp4")
-    row = run("record", width, "atlas", "8", 1, 100)
+    row = run("record", width, method, "8", 1, 100)
     assert (
         row["minRings"] < row["maxRings"]
         and row["width"] == row["sourceWidth"] == width
@@ -37,7 +40,7 @@ def record(key, width):
         max(0, bisect.bisect_right(stamps, frame * 1000000 / 60) - 1)
         for frame in range(60 * SECONDS)
     ]
-    row.update(method="atlas", count=8, seconds=SECONDS, used=len(set(ix)))
+    row.update(method=method, count=8, seconds=SECONDS, used=len(set(ix)))
     print(
         stem,
         key,
@@ -99,7 +102,9 @@ def record(key, width):
         enc.stdin.close()
         assert enc.wait() == 0
     scratch.replace(path)
-    (DATA / f"{stem}-{key}.json").write_text(json.dumps(row) + "\n")
+    ((dest if material or families else DATA) / f"{stem}-{key}.json").write_text(
+        json.dumps(row) + "\n"
+    )
     if key == "1080p":
         sp.run(
             [
@@ -117,7 +122,7 @@ def record(key, width):
                 "scale=960:540",
                 "-q:v",
                 "2",
-                OUT / f"{stem}.jpg",
+                dest / f"{stem}.jpg",
             ],
             check=True,
         )
@@ -127,8 +132,15 @@ def record(key, width):
 
 
 if __name__ == "__main__":
-    import sys
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("resolution", nargs="?", choices=("1080p", "4k"))
+    variant = parser.add_mutually_exclusive_group()
+    variant.add_argument("--material", action="store_true")
+    variant.add_argument("--families", action="store_true")
+    args = parser.parse_args()
 
     for key, width in [("1080p", 1920), ("4k", 3840)]:
-        if len(sys.argv) == 1 or sys.argv[1] == key:
-            record(key, width)
+        if args.resolution in (None, key):
+            record(key, width, args.material, args.families)

@@ -47,3 +47,9 @@ Each [CSV](../results/scale) is one process. Record order is irrelevant. Cloud l
 * `Q,bank,dense,input,meanAbsoluteError,peakAbsoluteError` compares RGB against a scalar double-precision reference that applies the exact requested kernel and bilinear interpolation to the downloaded GPU reduction. Each case checks 4,096 full-resolution pixel locations spanning all 256 width codes. The report averages per-input means across both reductions and takes the maximum observed peak. The C++ random number generator has a fixed seed per input. These samples include render-target and sampler errors. They cannot certify the hardware result on every image.
 
 The scripts deliberately report filtering and final drawing separately. A smaller volume saves intermediate storage and filtering work. The final pass touches the same number of pixels with every bank.
+
+## Motion and source reduction
+
+Run `python3 -B benchmarks/scale/motion.py` for single-step changes in the continuous interpolation weight, and `python3 -B benchmarks/scale/overlap.py` for tracked translations of arbitrary bounded input on the five-level phase-balanced bank. The latter verifies that the bar patterns used by the Flutter and web tests match the extremal inputs. Use `--write` to regenerate both files after an intentional change. The reported integer results exclude hardware rounding and finite borders.
+
+The second script uses a fixed rational candidate and a lower-bound witness. To find the candidate, minimize the maximum of the absolute-response sums over the single free parameter a. Each term is the absolute value of an affine function. Cutting planes from signs of active differences reduce this to a linear program. Equivalently use convex bisection on the subgradient. Verification requires neither a numerical solver nor the search history. The lower bound comes from two responses with opposite slopes at one output phase and displacement.

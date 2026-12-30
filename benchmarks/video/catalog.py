@@ -75,6 +75,25 @@ def scenes():
                captured=captured, timing=timing)
 
 
+    for i, (slug, method, title, description) in enumerate([
+        ('depth-five', 'box5', 'Fifty changing depths',
+         'Each moving pair continuously changes its blur. Five fitted levels share one dense reduction. Compare the changing outlines with the next clip.'),
+        ('liquid-focus', 'gpuBox5', 'Glass drawn in a shader',
+         'The same blur, drawn through a GPU calculation of the liquid rim and glints. This experimental renderer was slower on the Mac.'),
+    ], len(CASES)+len(CLIPS)+len(LIVE)+2):
+        captured = {}
+        for key,width in SIZE.items():
+            data = json.loads((root/f'{slug}-{key}.json').read_text())
+            assert data['width'] == data['sourceWidth'] == width
+            assert data['height'] == data['sourceHeight'] == width*9//16
+            assert data['seconds'] == DURATION and data['minRings'] < data['maxRings']
+            assert data['method'] == method
+            captured[key] = data['used']
+        yield dict(id=slug, title=title, number=i, category='Live macOS', renderer='macOS',
+                   fps=60, source='Full-resolution input', captured=captured,
+                   description=description, repositoryVideo=True)
+
+
 def verify(path, width, decode, fps=FPS):
     info = json.loads(subprocess.check_output(
         ['ffprobe', '-v', 'error', '-show_streams', '-of', 'json', path]))
@@ -105,7 +124,8 @@ def build(decode):
     for clip in clips:
         slug = clip['id']
         assert (OUT/f'{slug}.jpg').stat().st_size > 0, slug
-        clip['bytes'] = {key: verify(OUT/f'{slug}-{key}.mp4', width, decode, clip.get('fps', FPS))
+        folder = OUT.parents[2]/'benchmarks/results/focus/video' if clip.get('repositoryVideo') else OUT
+        clip['bytes'] = {key: verify(folder/f'{slug}-{key}.mp4', width, decode, clip.get('fps', FPS))
                          for key, width in SIZE.items()}
         print(f"Verified {slug}", flush=True)
     contents = dict(fps=FPS, seconds=DURATION, clips=clips)

@@ -304,4 +304,58 @@ void main() {
       });
     },
   );
+
+  testWidgets(
+    'Eight-bin overlap keeps the bar pattern stable during translation',
+    (tester) async {
+      await tester.runAsync(() async {
+        await HyperBlurShaders.warmUp(strict: true);
+        const size = ui.Rect.fromLTWH(0, 0, 1024, 96);
+        for (final overlap in HyperBlurOverlap.values) {
+          final pipeline = HyperBlurAtlasPipeline.continuous(
+            levels: 5,
+            bilinearReduction: true,
+            overlap: overlap,
+          );
+          final values = <int>[];
+          for (final shift in [0, 16]) {
+            final r = ui.PictureRecorder();
+            final c = ui.Canvas(r)
+              ..drawColor(const ui.Color(0xff000000), ui.BlendMode.src);
+            final white = ui.Paint()
+              ..color = const ui.Color(0xffffffff)
+              ..isAntiAlias = false;
+            for (int i = -7; i < 7; i++) {
+              final left = 512.0 + 32 * i + shift + (i >= 0 ? 16 : 0);
+              c.drawRect(ui.Rect.fromLTWH(left, 0, 16, 96), white);
+            }
+            final raw = r.endRecording();
+            final image = await raw.toImage(1024, 96);
+            final atlas = pipeline.processImage(image)!;
+            final t = ui.PictureRecorder();
+            atlas.drawLevel(ui.Canvas(t), 0, size);
+            final pic = t.endRecording();
+            final out = await pic.toImage(1024, 96);
+            final data = (await out.toByteData())!;
+            values.add(data.getUint8((48 * 1024 + 512 + shift) * 4));
+            expect(data.getUint8((48 * 1024 + 512 + shift) * 4 + 3), 255);
+            out.dispose();
+            pic.dispose();
+            atlas.dispose();
+            image.dispose();
+            raw.dispose();
+          }
+          final change = (values[0] - values[1]).abs();
+          if (overlap == HyperBlurOverlap.none ||
+              !pipeline.usedBilinearReduction) {
+            expect(change, closeTo(31, 3));
+          } else {
+            expect(change, lessThan(5));
+            expect(values[0], closeTo(113, 3));
+          }
+          pipeline.dispose();
+        }
+      });
+    },
+  );
 }

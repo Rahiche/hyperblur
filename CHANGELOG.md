@@ -1,5 +1,7 @@
 ## Unreleased
 
+* Added optional triangular and fitted overlap for moving detail, a tracked translation test and live comparisons with matching filter counts.
+
 * Added a second continuous target with `truncatedGaussian: true`. Verified the minimum level counts for both target families under adjacent variance interpolation.
 * Added opt-in bilinear dense reduction, `reduceImage` and `HyperBlurAtlas.fromGuardedImage`. The new reduction falls back to explicit texture reads on older Flutter runtimes.
 

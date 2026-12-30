@@ -9,9 +9,31 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:hyperblur/hyperblur.dart';
 
+import 'patterns.dart';
+
 part 'glass.dart';
 
 const names = {
+  'tent5': 'Dense / triangle',
+  'motion5': 'Dense / fitted overlap',
+  'gauss5': 'Gaussian target / 5 fitted',
+  'engine5': 'Flutter grid / 5 levels',
+  'engine7': 'Flutter grid / 7 levels',
+  'gpuBox5': 'Analytic / 5 fitted',
+  'gpuBox7': 'Analytic / 7 standard',
+  'gpuBoxGrid': 'Analytic / Flutter grid',
+  'gpuSparse5': 'Analytic / spectral',
+  'gpuClear': 'Analytic / unfiltered',
+  'box5': 'Dense / bilinear 5 fitted',
+  'box7': 'Dense / bilinear 7 standard',
+  'boxGrid': 'Flutter / bilinear grid',
+  'fit4': 'Dense / 4 fitted',
+  'fit5': 'Dense / 5 fitted',
+  'fit7': 'Dense / 7 fitted',
+  'log5': 'Dense / 5 standard',
+  'log7': 'Dense / 7 standard',
+  'sparse5': 'Spectral / 5 fitted',
+  'clear': 'Unfiltered glass',
   'atlas': 'HyperBlur   /   Shared atlas',
   'strips': 'HyperBlur   /   Separate clips',
   'dense': 'HyperBlur   /   Dense atlas',
@@ -24,8 +46,50 @@ const channel = MethodChannel('org.hyperblur.replay');
 final env = Platform.environment;
 final mode = Platform.isAndroid ? 'bench' : env['HB_ACTION'] ?? 'play';
 final key = GlobalKey();
-late ui.FragmentProgram scenes, pattern, light;
-const paired = bool.fromEnvironment('HB_PAIRED');
+late ui.FragmentProgram scenes, pattern, light, liquid;
+const overlap = bool.fromEnvironment('HB_OVERLAP');
+const families = bool.fromEnvironment('HB_FAMILIES');
+const material = bool.fromEnvironment('HB_MATERIAL');
+String pathMethod(String m) =>
+    m.startsWith('gpu') ? m[3].toLowerCase() + m.substring(4) : m;
+const bilinear =
+    overlap || families || material || bool.fromEnvironment('HB_BILINEAR');
+const continuous = bilinear || bool.fromEnvironment('HB_CONTINUOUS');
+const movingMethods = overlap
+    ? 'motion5,box5,tent5,clear'
+    : families
+    ? 'box5,gauss5,engine5,box7,engine7,fit5'
+    : material
+    ? 'gpuBox5,box5,gpuBox7,gpuBoxGrid,boxGrid,gpuSparse5,gpuClear,clear'
+    : bilinear
+    ? 'fit5,box5,log7,box7,grid,boxGrid,sparse5,clear'
+    : 'fit4,log5,fit5,log7,fit7,sparse5,grid,clear';
+HyperBlurAtlasPipeline makeContinuous(String method) {
+  final n = int.parse(method.substring(method.length - 1));
+  if (method.startsWith('log') || method == 'box7') {
+    return HyperBlurAtlasPipeline(
+      [
+        for (int k = 0; k < n; k++)
+          k == n - 1 ? 104.0 : 48 * math.pow(104 / 48, k / (n - 1)).toDouble(),
+      ],
+      dense: true,
+      bilinearReduction: method == 'box7',
+    );
+  }
+  return HyperBlurAtlasPipeline.continuous(
+    levels: n,
+    dense: method != 'sparse5',
+    bilinearReduction: method == 'box5' || method == 'gauss5',
+    truncatedGaussian: method == 'gauss5',
+    overlap: switch (method) {
+      'tent5' => HyperBlurOverlap.tent,
+      'motion5' => HyperBlurOverlap.fitted,
+      _ => HyperBlurOverlap.none,
+    },
+  );
+}
+
+const paired = families || bool.fromEnvironment('HB_PAIRED');
 const extended = bool.fromEnvironment('HB_EXTENDED');
 const stress = bool.fromEnvironment('HB_STRESS');
 const strengths = [48.0, 56.0, 64.0, 72.0, 80.0, 88.0, 96.0, 104.0];
@@ -67,6 +131,7 @@ Future<void> main() async {
   if (Platform.isAndroid) {
     await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   }
+  if (material) liquid = await ui.FragmentProgram.fromAsset('material.frag');
   pattern = await ui.FragmentProgram.fromAsset('probe.frag');
   light = await ui.FragmentProgram.fromAsset('light.frag');
   await HyperBlurShaders.warmUp(strict: true);
@@ -85,10 +150,15 @@ class FocusStudy extends StatefulWidget {
 
 class _FocusState extends State<FocusStudy>
     with SingleTickerProviderStateMixin {
+  final shaders = List.generate(
+    material ? 50 : 0,
+    (_) => liquid.fragmentShader(),
+  );
   final generator = scenes.fragmentShader();
   final diagnostic = pattern.fragmentShader();
   final lamps = List.generate(8, (_) => light.fragmentShader());
   final textures = <String, List<Object>>{};
+  final poseChecks = <String, Object>{};
   // Adjacent runs differ only by enabling the blur work. Alternate
   // which goes first on each repeat to limit ordering effects.
   final enabled = <bool>[];
@@ -100,7 +170,7 @@ class _FocusState extends State<FocusStudy>
       enabled[trial];
   final loads = <int>[];
   int shift = 0;
-  final reducers = <ui.FragmentShader>[];
+
   final passes = <Trial, HyperBlurAtlasPipeline>{};
   final calibrated = <String, List<double>>{};
   final calibration = <String, List<Object>>{};
@@ -115,7 +185,9 @@ class _FocusState extends State<FocusStudy>
   int trial = 0, first = -1;
   int get samples => int.parse(
     env['HB_SAMPLES'] ??
-        (paired
+        (continuous && !families
+            ? '240'
+            : paired
             ? '200'
             : extended
             ? '450'
@@ -123,14 +195,17 @@ class _FocusState extends State<FocusStudy>
   );
   final methods =
       (env['HB_METHODS'] ??
-              (paired || extended
+              (continuous
+                  ? movingMethods
+                  : paired || extended
                   ? 'atlas,dense,engine,grid,small'
                   : stress
                   ? 'atlas,dense,engine,small'
                   : 'atlas,strips,dense,engine,backdrop,small'))
           .split(',');
   final counts =
-      (env['HB_COUNTS'] ?? ((stress || extended || paired) ? '8' : '1,8'))
+      (env['HB_COUNTS'] ??
+              ((stress || extended || paired || continuous) ? '8' : '1,8'))
           .split(',')
           .map(int.parse)
           .toList();
@@ -138,7 +213,7 @@ class _FocusState extends State<FocusStudy>
     env['HB_REPEAT'] ??
         (paired
             ? '4'
-            : Platform.isAndroid && !extended
+            : Platform.isAndroid && !extended && !continuous
             ? '2'
             : '3'),
   );
@@ -170,6 +245,15 @@ class _FocusState extends State<FocusStudy>
   }
 
   Future<void> begin() async {
+    if (continuous &&
+        (counts.length != 1 ||
+            counts.single != 8 ||
+            methods.any((m) => !movingMethods.split(',').contains(m)))) {
+      throw StateError('Use --counts 8 and methods from $movingMethods');
+    }
+    if (!continuous && methods.any((m) => m.startsWith('gpu'))) {
+      throw StateError('Build the material experiment first');
+    }
     final view = View.of(context);
     dpr = view.devicePixelRatio;
     fixed = view.physicalSize;
@@ -182,11 +266,21 @@ class _FocusState extends State<FocusStudy>
       probe = true;
       for (final m in methods) {
         current = (method: m, count: 8);
+        if (pathMethod(m) == 'clear') continue;
         await calibrate(m);
-        if (!stress && !paired) await checkTexture(m);
+        if (!stress && (!paired || families)) await checkTexture(m);
         shift = 0;
+        if (overlap) await checkTracking(m);
       }
       probe = false;
+      if (families) calibrated['clear'] = List.of(strengths);
+      if (overlap ||
+          families ||
+          (material &&
+              methods.contains('clear') &&
+              methods.contains('gpuClear'))) {
+        await checkPose();
+      }
       final rng = math.Random(4821);
       for (int i = 0; i < repeats; i++) {
         final round = [
@@ -214,13 +308,91 @@ class _FocusState extends State<FocusStudy>
     clock.start();
   }
 
+  // Check that the effect actually covers the moving shapes. The calibration
+  // strips alone would miss a broken pose transform or an invisible mask.
+  Future<void> checkPose() async {
+    time = 1.5;
+    active = true;
+    Future<List<int>> sample(String method) async {
+      current = (method: method, count: 8);
+      setState(() {});
+      await SchedulerBinding.instance.endOfFrame;
+      final image =
+          await (key.currentContext!.findRenderObject()!
+                  as RenderRepaintBoundary)
+              .toImage(pixelRatio: dpr);
+      final bytes = (await image.toByteData())!;
+      final w = image.width, h = image.height;
+      image.dispose();
+      if (w != fixed.width || h != fixed.height) throw StateError('Pose size');
+      return [
+        for (int y = h ~/ 8; y < h * 7 ~/ 8; y += 6)
+          for (int x = 3; x < w; x += 6)
+            for (int c = 0; c < 3; c++) bytes.getUint8(4 * (w * y + x) + c),
+      ];
+    }
+
+    final clear = await sample('clear'),
+        gpuClear = material ? await sample('gpuClear') : clear;
+    if (methods.contains('box5')) {
+      final reference = await sample('box5');
+      for (final m in methods) {
+        if (pathMethod(m) == 'clear') continue;
+        final row = await sample(m);
+        final off = m.startsWith('gpu') ? gpuClear : clear;
+        int common = 0, union = 0, changed = 0, error = 0;
+        for (int i = 0; i < row.length; i += 3) {
+          int delta = 0, refDelta = 0;
+          for (int j = i; j < i + 3; j++) {
+            delta += (row[j] - off[j]).abs();
+            refDelta += (reference[j] - clear[j]).abs();
+            error += (reference[j] - row[j]).abs();
+          }
+          if (delta > 24) changed++;
+          if (delta > 24 || refDelta > 24) union++;
+          if (delta > 24 && refDelta > 24) common++;
+        }
+        poseChecks[m] = {
+          'pixels': row.length ~/ 3,
+          'changed': changed,
+          'intersection': common,
+          'union': union,
+          'rgbError': error,
+        };
+      }
+    }
+    debugPrintSynchronously('FOCUS pose $poseChecks');
+    time = 0;
+    first = -1;
+    minRings = 101;
+    maxRings = 0;
+    active = false;
+  }
+
   Future<void> calibrate(String m) async {
     final best = List.filled(8, 1e9);
     final radii = calibrated[m]!;
     final chosen = List.of(radii);
-    final atlas = m == 'atlas' || m == 'dense' || m == 'strips';
-    final steps = atlas ? 1 : 4;
+    final atlas =
+        (continuous && m != 'grid' && pathMethod(m) != 'boxGrid') ||
+        m == 'atlas' ||
+        m == 'dense' ||
+        m == 'strips';
+    // Some devices need a wider engine setting. Keep the atlas coordinates
+    // fixed. Select one multiplier for all knots by worst probe error.
+    final tune = families && m.startsWith('engine');
+    final steps = tune
+        ? 13
+        : atlas
+        ? 1
+        : 4;
+    double smallest = double.infinity;
     for (int step = 0; step <= steps; step++) {
+      if (tune) {
+        for (int i = 0; i < 8; i++) {
+          radii[i] = strengths[i] * (1 + step * .025);
+        }
+      }
       if (step == steps) {
         radii.setAll(0, chosen);
       }
@@ -250,12 +422,22 @@ class _FocusState extends State<FocusStudy>
           scan.add([for (int i = 0; i < row.length; i += 4) row[i]]);
         final goal = strengths[k] * 2.5631;
         final error = (width - goal).abs();
-        if (error < best[k]) {
+        if (!tune && error < best[k]) {
           best[k] = error;
           chosen[k] = radii[k];
         }
         if (step != steps && !atlas && error > 3) {
           radii[k] = (radii[k] * goal / width).clamp(16.0, 256.0);
+        }
+      }
+      if (tune) {
+        final worst = [
+          for (int i = 0; i < 8; i++)
+            (widths[i] / (2.5631 * strengths[i]) - 1).abs(),
+        ].reduce(math.max);
+        if (worst < smallest) {
+          smallest = worst;
+          chosen.setAll(0, before);
         }
       }
       calibration[m]!.add({
@@ -265,6 +447,36 @@ class _FocusState extends State<FocusStudy>
       });
       debugPrintSynchronously('FOCUS $m $step $widths');
     }
+  }
+
+  // Vertical binary bars generated by benchmarks/scale/overlap.py.
+  // Compare the same point following each translation, at sigma 48.
+  final tracking = <String, List<List<int>>>{};
+  List<int>? trackBars;
+  Future<void> checkTracking(String m) async {
+    final results = tracking[m] = [];
+    for (final (x, step, bars) in trackingCases) {
+      trackBars = bars;
+      final pair = <int>[];
+      for (final dx in [0, step]) {
+        shift = dx;
+        setState(() {});
+        await SchedulerBinding.instance.endOfFrame;
+        final img =
+            await (key.currentContext!.findRenderObject()!
+                    as RenderRepaintBoundary)
+                .toImage(pixelRatio: dpr);
+        final bytes = (await img.toByteData())!;
+        final off =
+            (img.height ~/ 16) * img.width + (img.width ~/ 64) * 32 + x + dx;
+        pair.add(bytes.getUint8(off * 4));
+        img.dispose();
+      }
+      results.add(pair);
+    }
+    trackBars = null;
+    shift = 0;
+    debugPrintSynchronously('FOCUS tracking $m $results');
   }
 
   Future<void> checkTexture(String m) async {
@@ -358,6 +570,9 @@ class _FocusState extends State<FocusStudy>
     final measured = log.skip(24).take(samples);
     final row = {
       'method': current.method,
+      if (continuous) 'bank': frame!.atlas?.sigmas ?? const <double>[],
+      if (continuous) 'continuous': true,
+      if (bilinear) 'linear': passes[current]?.usedBilinearReduction ?? false,
       if (paired) 'enabled': enabled[trial],
       'lights': loads[trial],
       'count': current.count,
@@ -389,6 +604,8 @@ class _FocusState extends State<FocusStudy>
         'refresh': refresh,
         'calibration': calibration,
         'textures': textures,
+        if (material || families || overlap) 'pose': poseChecks,
+        if (overlap) 'tracking': tracking,
         'samples': samples,
         'runs': measurements,
       });
@@ -424,7 +641,25 @@ class _FocusState extends State<FocusStudy>
       ..setFloat(2, time)
       ..setFloat(3, 0);
     final image = render(w, h, (c) {
-      if (probe) {
+      if (probe && trackBars != null) {
+        c.drawColor(const Color(0xff000000), BlendMode.src);
+        final bars = trackBars!;
+        final paint = Paint()
+          ..color = const Color(0xffffffff)
+          ..isAntiAlias = false;
+        final origin = (w ~/ 64) * 32.0 + shift;
+        for (int i = 0; i < bars.length; i += 2) {
+          c.drawRect(
+            Rect.fromLTRB(
+              origin + bars[i],
+              0,
+              origin + bars[i + 1],
+              h.toDouble(),
+            ),
+            paint,
+          );
+        }
+      } else if (probe) {
         diagnostic
           ..setFloat(0, w.toDouble())
           ..setFloat(1, shift.toDouble());
@@ -433,49 +668,42 @@ class _FocusState extends State<FocusStudy>
         c.drawRect(Offset.zero & size, Paint()..shader = generator);
       }
     });
-    if (!blurOn) return Frame(image, null, null);
+    final variant = pathMethod(current.method);
+    if (!blurOn || variant == 'clear') return Frame(image, null, null);
     HyperBlurAtlas? atlas;
     ui.Image? small;
-    if (current.method == 'atlas' ||
-        current.method == 'dense' ||
-        current.method == 'strips') {
+    final matched = variant == 'engine5' || variant == 'engine7';
+    final grid = matched || variant == 'grid' || variant == 'boxGrid';
+    if (continuous && !grid) {
+      final p = passes.putIfAbsent(current, () => makeContinuous(variant));
+      atlas = p.processImage(image)!;
+    } else if (variant == 'atlas' ||
+        variant == 'dense' ||
+        variant == 'strips') {
       final p = passes.putIfAbsent(
         current,
-        () => HyperBlurAtlasPipeline(levels, dense: current.method == 'dense'),
+        () => HyperBlurAtlasPipeline(levels, dense: variant == 'dense'),
       );
       atlas = p.processImage(image)!;
-    } else if (current.method == 'grid') {
-      // Same dense 4 x 4 x 2 reduction, borders, atlas dimensions and
-      // union clip. Only the filtering passes use Flutter's Gaussian.
-      var reduced = image;
-      for (int i = 0; i < 3; i++) {
-        final step = i == 2 ? 2 : 4;
-        final pad = i == 0 ? 16 : 0;
-        if (i == reducers.length)
-          reducers.add(HyperBlurShaders.downsampleProgram!.fragmentShader());
-        final s = reducers[i]
-          ..setFloat(0, reduced.width.toDouble())
-          ..setFloat(1, reduced.height.toDouble())
-          ..setFloat(2, step.toDouble())
-          ..setFloat(3, 0)
-          ..setFloat(4, 0)
-          ..setFloat(5, 0)
-          ..setFloat(6, pad.toDouble())
-          ..setFloat(7, 0)
-          ..setImageSampler(0, reduced);
-        final x = (reduced.width + step - 1) ~/ step + 2 * pad;
-        final y = (reduced.height + step - 1) ~/ step + 2 * pad;
-        final next = render(
-          x,
-          y,
-          (c) => c.drawRect(
-            Rect.fromLTWH(0, 0, x.toDouble(), y.toDouble()),
-            Paint()..shader = s,
-          ),
-        );
-        if (!identical(reduced, image)) reduced.dispose();
-        reduced = next;
+    } else if (grid) {
+      // Match the atlas input before replacing the residual with image filters.
+      final p = passes.putIfAbsent(
+        current,
+        () => matched
+            ? makeContinuous(variant == 'engine5' ? 'box5' : 'box7')
+            : HyperBlurAtlasPipeline(
+                strengths,
+                dense: true,
+                bilinearReduction: variant == 'boxGrid',
+              ),
+      );
+      if (matched) {
+        final factor = levels.first / strengths.first;
+        levels = factor == 1
+            ? p.sigmas
+            : [for (final s in p.sigmas) s * factor];
       }
+      final reduced = p.reduceImage(image)!;
       final x = reduced.width, y = reduced.height;
       small = render(x, y * levels.length, (c) {
         for (int k = 0; k < levels.length; k++) {
@@ -502,7 +730,7 @@ class _FocusState extends State<FocusStudy>
         }
       });
       reduced.dispose();
-    } else if (current.method == 'small') {
+    } else if (variant == 'small') {
       final x = (w + 7) ~/ 8, y = (h + 7) ~/ 8;
       final reduced = render(x, y, (c) {
         c.drawImageRect(
@@ -538,6 +766,15 @@ class _FocusState extends State<FocusStudy>
       });
       reduced.dispose();
     }
+    if (continuous && grid) {
+      atlas = HyperBlurAtlas.fromGuardedImage(
+        small!,
+        sourceWidth: w,
+        sourceHeight: h,
+        sigmas: matched ? passes[current]!.sigmas : strengths,
+      );
+      small = null;
+    }
     return Frame(image, atlas, small);
   }
 
@@ -558,7 +795,14 @@ class _FocusState extends State<FocusStudy>
       });
     if (active && first < 0)
       first = view.platformDispatcher.frameData.frameNumber;
-    final shapes = Islands(current.count, time, size, touch, probe: probe);
+    final shapes = Islands(
+      current.count,
+      time,
+      size,
+      touch,
+      probe: probe,
+      analytic: current.method.startsWith('gpu'),
+    );
     if (!probe) {
       minRings = math.min(minRings, shapes.rings);
       maxRings = math.max(maxRings, shapes.rings);
@@ -596,6 +840,7 @@ class _FocusState extends State<FocusStudy>
               dpr,
               probe,
               blurOn,
+              shaders,
             ),
           ),
           if (stress && !probe && trial < loads.length && loads[trial] > 0)
@@ -626,12 +871,13 @@ class _FocusState extends State<FocusStudy>
       p.dispose();
     }
     frame?.dispose();
-    for (final s in reducers) {
-      s.dispose();
-    }
+
     diagnostic.dispose();
     for (final l in lamps) {
       l.dispose();
+    }
+    for (final shader in shaders) {
+      shader.dispose();
     }
     generator.dispose();
     super.dispose();

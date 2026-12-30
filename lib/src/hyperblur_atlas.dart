@@ -195,6 +195,19 @@ class HyperBlurAtlas {
   void dispose() => image.dispose();
 }
 
+/// Optional overlap between neighboring 32-pixel source averages.
+enum HyperBlurOverlap {
+  /// Each tile uses its own nonoverlapping box.
+  none,
+
+  /// Average eight 8-pixel bins with a discretized triangle.
+  tent,
+
+  /// Adjust the triangle to minimize worst tracked translation error
+  /// for the phase-balanced five-level bank at equal second moment.
+  fitted,
+}
+
 /// Filters a single full-size frame at one to eight strengths.
 ///
 /// A scale-32 reduction and two packed separable passes replace one pipeline
@@ -209,6 +222,7 @@ class HyperBlurAtlasPipeline {
     this.sampling = HyperBlurSampling.spectral,
     this.dense = false,
     this.bilinearReduction = false,
+    this.overlap = HyperBlurOverlap.none,
   }) : sigmas = List<double>.unmodifiable(widths) {
     if (sigmas.isEmpty || sigmas.length > 8) {
       throw ArgumentError.value(
@@ -239,6 +253,7 @@ class HyperBlurAtlasPipeline {
     bool truncatedGaussian = false,
     this.dense = true,
     this.bilinearReduction = false,
+    this.overlap = HyperBlurOverlap.none,
     this.sampling = HyperBlurSampling.spectral,
   }) : sigmas = _widths(levels, truncatedGaussian) {
     final tables = truncatedGaussian ? gaussianScaleTables : scaleTables;
@@ -277,6 +292,13 @@ class HyperBlurAtlasPipeline {
   /// Has no effect on a sparse pipeline. Falls back to explicit reads if
   /// the Flutter runtime lacks the filterQuality parameter or the shader.
   final bool bilinearReduction;
+
+  /// For dense pipelines, average across adjacent tile boundaries using
+  /// four bilinear samples per axis in the second pass. Either overlap
+  /// mode implies [bilinearReduction] and adds 96 px² to mean variance.
+  /// Sparse or unsupported pipelines retain their original reduction.
+  final HyperBlurOverlap overlap;
+
   bool _usedBilinear = false;
 
   /// Whether the last reduction used bilinear sampling.
@@ -333,7 +355,10 @@ class HyperBlurAtlasPipeline {
     final reduce = HyperBlurShaders.downsampleProgram;
     if (_disposed || reduce == null) return null;
     final block = HyperBlurShaders.blockProgram;
-    if (_reducers.isEmpty && dense && bilinearReduction && block != null) {
+    if (_reducers.isEmpty &&
+        dense &&
+        (bilinearReduction || overlap != HyperBlurOverlap.none) &&
+        block != null) {
       final shader = block.fragmentShader();
       final Function bind = shader.setImageSampler;
       if (bind is _FilteredSampler) {
@@ -364,6 +389,16 @@ class HyperBlurAtlasPipeline {
           ..setFloat(2, step.toDouble());
         if (_usedBilinear) {
           shader.setFloat(3, pad.toDouble());
+          shader.setFloat(
+            4,
+            step == 8
+                ? 0
+                : switch (overlap) {
+                    HyperBlurOverlap.none => 0,
+                    HyperBlurOverlap.tent => 1 / 32,
+                    HyperBlurOverlap.fitted => 538306 / (1 << 24),
+                  },
+          );
           final Function bind = shader.setImageSampler;
           (bind as _FilteredSampler)(
             0,

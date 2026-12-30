@@ -12,6 +12,8 @@ Approximate wide-radius blur and frosted glass for Flutter. Capture one backgrou
 
 For continuously varying blur from 48 to 104 physical pixels, the [benchmark guide](RESULTS.md#711-fewer-levels-for-continuous-blur) proves that **five stored levels are necessary and sufficient** to stay within two color codes of either tested target on the same reduced input, when mixing adjacent levels by variance. Storing unmodified filters takes seven. This saves space and filter work. Frame-rate gains depend on the renderer.
 
+[Move a pattern and test for shimmer](https://rahiche.github.io/hyperblur/benchmarks.html#tracking) · [Watch the changing widths](https://rahiche.github.io/hyperblur/demos.html?clip=depth-five) · [Compare five-level filters on three devices](https://rahiche.github.io/hyperblur/benchmarks.html#continuous)
+
 ## Try HyperBlur
 
 The repository version is 0.4.0. To try this code from GitHub, add the following dependency and run `flutter pub get`. Pin a commit for reproducible builds.

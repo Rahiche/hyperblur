@@ -3,10 +3,14 @@ part of 'main.dart';
 // Fifty pairs of Cassini ovals. Each pair owns a disjoint 96 x 84
 // design-space box. A shared curve controls the filter, tint and glints.
 class Islands {
+  final bool analytic;
+  final poses =
+      <({double x, double y, double co, double si, double a2, double b4})>[];
   final List<Path> groups;
   final Path outline = Path(), lights = Path();
   final dust = <Offset>[];
   int rings = 0;
+  final variable = <({double sigma, Rect bounds})>[];
   final regions = <({int level, Rect bounds})>[];
   static final xs = List<double>.generate(
     25,
@@ -18,6 +22,7 @@ class Islands {
     Size size,
     Offset? touch, {
     bool probe = false,
+    this.analytic = false,
   }) : groups = List.generate(count, (_) => Path()) {
     if (probe) {
       for (int k = 0; k < count; k++) {
@@ -32,6 +37,8 @@ class Islands {
       }
       for (int k = 0; k < count; k++) {
         regions.add((level: k, bounds: groups[k].getBounds()));
+        if (continuous)
+          variable.add((sigma: strengths[k], bounds: regions.last.bounds));
         outline.addPath(groups[k], Offset.zero);
       }
       return;
@@ -66,9 +73,18 @@ class Islands {
           height: 84 * sy,
         ),
       ));
+      if (continuous)
+        variable.add((
+          sigma: 76 + 28 * math.sin(t * 1.7 + i * 2.4),
+          bounds: regions.last.bounds,
+        ));
       Offset point(double x, double y) =>
           Offset((x0 + co * x - si * y) * sx, (y0 + si * x + co * y) * sy);
-      for (int side = 0; side < (split ? 2 : 1); side++) {
+      if (analytic) {
+        poses.add((x: x0, y: y0, co: co, si: si, a2: a2, b4: b2 * b2));
+        rings += split ? 2 : 1;
+      }
+      for (int side = 0; !analytic && side < (split ? 2 : 1); side++) {
         rings++;
         final lo = split ? minX : -maxX;
         final values = <Offset>[];
@@ -125,6 +141,7 @@ class FocusPaint extends CustomPainter {
   final String method;
   final List<double> radii;
   final bool probe, blurOn;
+  final List<ui.FragmentShader> shaders;
   final double dpr;
   FocusPaint(
     this.shapes,
@@ -134,7 +151,47 @@ class FocusPaint extends CustomPainter {
     this.dpr,
     this.probe,
     this.blurOn,
+    this.shaders,
   );
+  void paintImplicit(Canvas canvas, Size size) {
+    final atlas = source.atlas;
+    final texture = atlas?.image ?? source.full;
+    final widths = atlas?.sigmas ?? const [48.0, 104.0];
+    final h = texture.height / widths.length;
+    final ink = Paint();
+    for (int i = 0; i < shapes.variable.length; i++) {
+      final item = shapes.variable[i];
+      int lo = 0;
+      while (lo + 2 < widths.length && widths[lo + 1] < item.sigma) {
+        lo++;
+      }
+      final a = widths[lo] * widths[lo], b = widths[lo + 1] * widths[lo + 1];
+      final t = ((item.sigma * item.sigma - a) / (b - a) * 255).round() / 255;
+      final pose = probe ? null : shapes.poses[i];
+      final shader = shaders[i]
+        ..setFloat(0, 960 / size.width)
+        ..setFloat(1, 540 / size.height)
+        ..setFloat(2, source.full.width / 960 / 32)
+        ..setFloat(3, source.full.height / 540 / 32)
+        ..setFloat(4, pose?.x ?? 0)
+        ..setFloat(5, pose?.y ?? 0)
+        ..setFloat(6, pose?.co ?? 1)
+        ..setFloat(7, pose?.si ?? 0)
+        ..setFloat(8, pose?.a2 ?? 1)
+        ..setFloat(9, pose?.b4 ?? 1)
+        ..setFloat(10, 960 / source.full.width)
+        ..setFloat(11, atlas == null ? 0 : 1)
+        ..setFloat(12, texture.width.toDouble())
+        ..setFloat(13, texture.height.toDouble())
+        ..setFloat(14, lo * h)
+        ..setFloat(15, h)
+        ..setFloat(16, t)
+        ..setFloat(17, probe ? 1 : 0)
+        ..setImageSampler(0, texture, filterQuality: ui.FilterQuality.low);
+      canvas.drawRect(item.bounds, ink..shader = shader);
+    }
+  }
+
   @override
   void paint(Canvas c, Size size) {
     final rect = Offset.zero & size;
@@ -152,7 +209,16 @@ class FocusPaint extends CustomPainter {
       draw(source.full);
     }
     if (method != 'backdrop' && blurOn) {
-      if (method == 'grid') {
+      if (shapes.analytic) {
+        paintImplicit(c, size);
+      } else if (continuous) {
+        if (method != 'clear') {
+          c.save();
+          c.clipPath(shapes.outline);
+          source.atlas!.drawOpaqueRegions(c, rect, shapes.variable);
+          c.restore();
+        }
+      } else if (method == 'grid') {
         final sheet = source.small!;
         final dx = 32 * size.width / source.full.width,
             dy = 32 * size.height / source.full.height;
@@ -286,7 +352,9 @@ class FocusPaint extends CustomPainter {
 
     label('Depth in motion', 24, 17, 23);
     label(
-      '100 DROPS    /    ${shapes.groups.length} BLUR LEVELS',
+      continuous
+          ? '100 DROPS    /    CONTINUOUS DEPTH'
+          : '100 DROPS    /    ${shapes.groups.length} BLUR LEVELS',
       936,
       24,
       12,
