@@ -1,5 +1,8 @@
 ## Unreleased
 
+* Added opt-in `HyperBlurStream` for cached horizontal profiles, direct reduction of changing card stacks and symmetric sampling of individual frames. Existing rendering defaults remain unchanged.
+* Added physical Android feed and hardware-decoder studies, raw timings, quality checks and three new 1080p and 4K recording pairs.
+
 * Added experimental `HyperBlurBlend` for animated reveals between two fixed full-size layers, and `filterReduced` for caller-owned guarded grids. Existing defaults remain unchanged.
 * Published four physical Android comparisons, synchronized native draws on three phones, a continuous-summary lower bound and three new macOS demo pairs.
 

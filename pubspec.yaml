@@ -40,3 +40,6 @@ flutter:
     - shaders/hyperblur_moments.frag
     - shaders/hyperblur_blend.frag
     - shaders/hyperblur_project.frag
+    - shaders/hyperblur_mirror.frag
+    - shaders/hyperblur_profile.frag
+    - shaders/hyperblur_strip.frag

@@ -146,3 +146,15 @@ python3 -B benchmarks/scale/blend_bound.py
 python3 -B benchmarks/focus/blend_report.py
 python3 -B benchmarks/ports/gles/report.py
 ```
+
+## Changing backgrounds on Android
+
+The [interactive comparison](https://rahiche.github.io/hyperblur/benchmarks.html#stream) displays individual rounds for a changing Flutter feed and a native Android video renderer. They are separate workloads. The [feed instructions](../benchmarks/focus/README.md#full-resolution-changing-cards) include recording and the [video instructions](../benchmarks/ports/gles/README.md#decoded-video) cover MediaCodec, timing boundaries and the source clip. [Raw JSON](../benchmarks/results/focus) contains every measured frame.
+
+```sh
+python3 -B benchmarks/scale/stream_bound.py
+python3 -B benchmarks/ports/gles/video/report.py
+python3 -B benchmarks/focus/feed_report.py
+```
+
+The last command also validates the web data. Add `--write` to regenerate it. Report each phone and session separately. The per-frame times in the native study end at GPU completion and include host work. Flutter's raster duration and app frame intervals answer different questions.

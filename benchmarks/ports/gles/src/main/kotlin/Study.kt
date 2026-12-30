@@ -168,9 +168,12 @@ void main(){
   vec2 xy=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);
   gl_Position=vec4(xy,0.,1.);
 }""")
-        for (name in listOf("scenes","wipe","block","sparse","direct","moments","blend","project","means","atlas","present")) {
+        val programs=if(videoMode)
+            listOf("block","sparse","atlas","extblock","extsparse","extmirror","lattice","external","blit","pair.frag","scatter","fast","scatterRGB","half","decimate")
+        else listOf("scenes","wipe","block","sparse","direct","moments","blend","project","means","atlas","present")
+        for (name in programs) {
             val p = glCreateProgram()
-            glAttachShader(p, vertex)
+            glAttachShader(p, if(name=="fast") compile(GL_VERTEX_SHADER,source("fast.vert")) else if(name=="pair.frag") compile(GL_VERTEX_SHADER,source("pair.vert")) else vertex)
             glAttachShader(p, compile(GL_FRAGMENT_SHADER, source(name)))
             glLinkProgram(p)
             val ok = IntArray(1)
@@ -213,23 +216,50 @@ void main(){
         if (initialized) check(screen.w == w && screen.h == h)
     }
 
-    private fun initialize(w: Int, h: Int) {
+    private fun initialize(width: Int, height: Int) {
+        val w=if(videoMode) minOf(width,1920) else width
+        val h=if(videoMode) minOf(height,1080) else height
+        left=(width-w)/2
+        bottom=(height-h)/2
         check(w >= h) { "Expected landscape surface, got $w by $h" }
         android.util.Log.i("Glass","Preparing $w x $h")
-        output.put("width", w).put("height", h)
+        output.put("width", width).put("height", height)
         val x = (w+31)/32+4
         val y = (h+31)/32+4
-        screen = Image(w,h,true)
-        a = Image(w,h)
-        b = Image(w,h)
+        screen = Image(width,height,true)
         full = Image(w,h)
-        field = Image(x-3,y-3)
         grid = Image(x,y)
         small = Image(4*x,4*y)
-        stats = Image(5*x,y)
-        val rows = Image(3*x,h)
+        if (stages) {
+            half = Image(16*x,16*y)
+            quarter = Image(8*x,8*y)
+        }
         horizontal = Image(x,y*5)
         sheet = Image(x,y*5)
+        if (!videoMode) initializeLayers(w,h,x,y)
+        use("atlas",horizontal)
+        val taps = source("taps").split(" ").map { it.toFloat() }.toFloatArray()
+        for (i in 0..4) for ((j,band) in listOf("a","b","c").withIndex()) {
+            glUniform4fv(loc("u_$band$i"),1,taps,12*i+4*j)
+        }
+        initialized = true
+        if (videoMode) {
+            glBindFramebuffer(GL_FRAMEBUFFER,0)
+            glClear(GL_COLOR_BUFFER_BIT)
+            prepareVideo()
+            return
+        }
+        validate()
+        check(glGetError()==GL_NO_ERROR)
+        output.put("runs",runs).put("quality",quality)
+    }
+
+    private fun initializeLayers(w:Int,h:Int,x:Int,y:Int) {
+        a = Image(w,h)
+        b = Image(w,h)
+        field = Image(x-3,y-3)
+        stats = Image(5*x,y)
+        val rows = Image(3*x,h)
         a8 = Image(4*x,4*y)
         b8 = Image(4*x,4*y)
         a32 = Image(x,y)
@@ -261,15 +291,15 @@ void main(){
             reduce(a8,a32,false)
             reduce(b8,b32,false)
         })
-        use("atlas",horizontal)
-        val taps = source("taps").split(" ").map { it.toFloat() }.toFloatArray()
-        for (i in 0..4) for ((j,band) in listOf("a","b","c").withIndex()) {
-            glUniform4fv(loc("u_$band$i"),1,taps,12*i+4*j)
+    }
+
+    private fun filterGrid() {
+        for (axis in 0..1) {
+            use("atlas",if(axis==0) horizontal else sheet)
+            glUniform4f(loc("u_layout"),grid.w.toFloat(),grid.h.toFloat(),5f,axis.toFloat())
+            tex("u_source",0,if(axis==0) grid else horizontal)
+            draw()
         }
-        initialized = true
-        validate()
-        check(glGetError()==GL_NO_ERROR)
-        output.put("runs",runs).put("quality",quality)
     }
 
     private fun frame(key: String, t: Float, show: Boolean, noise: Boolean=false) {
@@ -321,14 +351,7 @@ void main(){
             "clear" -> Unit
             else -> error(key)
         }
-        if (key!="clear") {
-            for (axis in 0..1) {
-                use("atlas",if(axis==0) horizontal else sheet)
-                glUniform4f(loc("u_layout"),grid.w.toFloat(),grid.h.toFloat(),5f,axis.toFloat())
-                tex("u_source",0,if(axis==0) grid else horizontal)
-                draw()
-            }
-        }
+        if (key!="clear") filterGrid()
         if (show) {
             use("present",screen)
             pair()
@@ -378,6 +401,10 @@ void main(){
             if (stable >= 24) initialize(pendingW,pendingH)
             return@guarded
         }
+        if(videoMode){
+            liveVideo()
+            return@guarded
+        }
         val (key,show) = plan[index]
         val t = (step+16)/60f
         glFinish()
@@ -401,6 +428,210 @@ void main(){
             index++
             android.util.Log.i("Glass","$index / ${plan.size}")
             if(index==plan.size) finishTest()
+        }
+    }
+
+    private val videoMode by lazy { assets.list("")!!.contains("reel.mp4") }
+    private lateinit var decoder: Decoder
+    private val split by lazy { assets.list("")!!.contains("split") }
+    private lateinit var half: Image
+    private lateinit var quarter: Image
+    private val stages by lazy { assets.list("")!!.contains("stages") }
+    private val videoMethods by lazy { if (stages)
+        listOf("copyDense", "copy16", "dense", "halfDense", "quarterDense", "mirror", "split32", "copySplit32", "split16", "splitGrid", "clear")
+        else if (split)
+        listOf("copyDense", "copy16", "dense", "minimax", "mirror", "split16", "split32", "splitGrid", "clear")
+        else listOf("copyDense", "copy16", "dense", "minimax", "mirror", "lattice", "clear") }
+    private val videoPlan by lazy {
+        val rng=Random(if(stages) 1459 else 1420)
+        buildList {
+            repeat(3) {
+                val arms=videoMethods.flatMap { listOf(it to true,it to false) }.toMutableList()
+                if(stages) arms.addAll(videoMethods.filter { it!="clear" }.map { ("prep/"+it) to true })
+                addAll(arms.shuffled(rng))
+            }
+        }
+    }
+    private val latch = ArrayList<Int>()
+    private val pts = ArrayList<Long>()
+    private var number=0
+    private var left=0
+    private var bottom=0
+
+    private fun videoDraw(method: String, t: Float) {
+        val key=method.removePrefix("prep/")
+        val w=full.w.toFloat()
+        val h=full.h.toFloat()
+        fun extent() = glUniform2f(loc("u_size"),w,h)
+        fun external(){
+            glActiveTexture(GL_TEXTURE3)
+            glBindTexture(android.opengl.GLES11Ext.GL_TEXTURE_EXTERNAL_OES,decoder.texture)
+            glUniform1i(loc("u_frame"),3)
+            glUniformMatrix4fv(loc("u_matrix"),1,false,decoder.matrix,0)
+            glUniform2f(loc("u_extent"),w,h)
+        }
+        val copy=key.startsWith("copy")
+        val display=if(split) "fast" else "external"
+        if(copy) {
+            use(display,full)
+            external()
+            extent()
+            glUniform2f(loc("u_start"),0f,0f)
+            draw()
+        }
+        when(key){
+            "copyDense","dense"->{
+                if(copy) reduce(full,small,true) else {
+                    use("extblock",small)
+                    external()
+                    glUniform4f(loc("u_params"),w,h,8f,8f)
+                    draw()
+                }
+                reduce(small,grid,false)
+            }
+            "copy16","minimax"->{
+                use(if(copy) "sparse" else "extsparse",grid)
+                if(copy) tex("u_src",0,full) else external()
+                extent()
+                glUniform1f(loc("u_pattern"),3f)
+                draw()
+            }
+            "halfDense"->{
+                use("half",half)
+                external()
+                draw()
+                reduce(half,small,false)
+                reduce(small,grid,false)
+            }
+            "quarterDense"->{
+                use("extblock",quarter)
+                external()
+                glUniform4f(loc("u_params"),w,h,4f,16f)
+                draw()
+                use("decimate",small)
+                tex("u_src",0,quarter)
+                glUniform2f(loc("u_dst"),small.w.toFloat(),small.h.toFloat())
+                draw()
+                reduce(small,grid,false)
+            }
+            "split16","split32","splitGrid","copySplit32"->{
+                use(if(copy) "scatterRGB" else "scatter",small)
+                if(copy) {
+                    tex("u_frame",0,full)
+                    glUniform2f(loc("u_extent"),w,h)
+                } else external()
+                glUniform1i(loc("u_kind"),if(key=="split16") 0 else if(key=="split32" || copy) 1 else 2)
+                draw()
+                reduce(small,grid,false)
+            }
+            "mirror","lattice"->{
+                use(if(key=="mirror") "extmirror" else "lattice",grid)
+                external()
+                if(key=="mirror"){
+                    extent()
+                    glUniform2f(loc("u_view"),w,h)
+                    glUniform2f(loc("u_origin"),0f,0f)
+                }
+                draw()
+            }
+            "clear"->Unit
+            else->error(key)
+        }
+        if(key!="clear") filterGrid()
+        if(method.startsWith("prep/")) return
+        use(if(copy) "blit" else display,screen)
+        glViewport(left,bottom,full.w,full.h)
+        if(copy) tex("u_src",0,full) else external()
+        extent()
+        glUniform2f(loc("u_start"),left.toFloat(),bottom.toFloat())
+        draw()
+        use("pair.frag",screen)
+        glViewport(left,bottom,full.w,full.h)
+        glUniform1f(loc("u_time"),t)
+        glUniform1f(loc("u_clear"),if(key=="clear") 1f else 0f)
+        glUniform2f(loc("u_start"),left.toFloat(),bottom.toFloat())
+        extent()
+        tex("u_sheet",0,sheet)
+        glEnable(GL_BLEND)
+        glBlendFunc(GL_ONE,GL_ONE_MINUS_SRC_ALPHA)
+        glDrawArraysInstanced(GL_TRIANGLE_STRIP,0,4,50)
+        glDisable(GL_BLEND)
+    }
+
+    private fun prepareVideo() {
+        decoder=Decoder(this)
+        output.put("decoder",decoder.name).put("hardware",decoder.hardware)
+            .put("videoWidth",full.w).put("videoHeight",full.h)
+        val prior=HashMap<String,IntArray>()
+        var prev: ByteArray?=null
+        for(i in 0..127) {
+            decoder.next(i)
+            if(i%8 !in setOf(0,1,7)) continue
+            val t=i/30f
+            videoDraw("copyDense",t)
+            val ref=sheet.pixels()
+            val displayed=if(i in listOf(8,32,64,96)) screen.pixels() else null
+            val row=JSONObject().put("frame",i)
+            if(prev!=null)row.put("change",errors(prev,ref))
+            prev=ref
+            for(key in videoMethods) {
+                videoDraw(key,t)
+                if(key!="clear"){
+                    val sample=sheet.pixels()
+                    val delta=prior.getOrPut(key){IntArray(ref.size)}
+                    var maxStep=0
+                    var sumStep=0L
+                    for(j in ref.indices){
+                        if(j%4==3) continue
+                        val d=(sample[j].toInt() and 255)-(ref[j].toInt() and 255)
+                        val step=if(i%8==1 || i%8==0 && i>0) abs(d-delta[j]) else 0
+                        maxStep=maxOf(maxStep,step)
+                        sumStep+=step
+                        delta[j]=d
+                    }
+                    row.put(key,errors(ref,sample).put(maxStep).put(sumStep))
+                }
+                if(displayed!=null)row.put("screen_"+key,errors(displayed,screen.pixels()))
+            }
+            quality.put(row)
+        }
+        glFinish()
+        check(glGetError()==GL_NO_ERROR)
+        output.put("runs",runs).put("quality",quality)
+    }
+
+    private fun liveVideo() {
+        val (key,sync)=videoPlan[index]
+        if(number==0 || sync) glFinish()
+        val stamp=System.nanoTime()
+        val time=decoder.next(number)
+        val acquired=System.nanoTime()
+        videoDraw(key,number/30f)
+        if(sync || number==127) glFinish()
+        val elapsed=System.nanoTime()-acquired
+        check(glGetError()==GL_NO_ERROR)
+        if(number>=16) {
+            if(number==16) start=stamp
+            stamps.add((stamp-start)/1000)
+            pts.add(time)
+            timings.add((elapsed/1000).toInt())
+            latch.add(((acquired-stamp)/1000).toInt())
+        }
+        number++
+        if(number==128) {
+            runs.put(JSONObject().put("method",key).put("sync",sync)
+                .put("thermal",getSystemService(PowerManager::class.java).currentThermalStatus)
+                .put("rate",windowManager.defaultDisplay.refreshRate.toDouble())
+                .put("elapsedUs",JSONArray(timings)).put("startsUs",JSONArray(stamps))
+                .put("latchUs",JSONArray(latch)).put("ptsUs",JSONArray(pts)))
+            timings.clear(); stamps.clear(); latch.clear(); pts.clear()
+            number=0
+            index++
+            android.util.Log.i("Glass","$index / ${videoPlan.size}")
+            if(index==videoPlan.size) {
+                decoder.close()
+                finishTest()
+            }
         }
     }
 }

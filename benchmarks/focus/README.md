@@ -197,3 +197,20 @@ python3 -B benchmarks/focus/record.py --blendquad
 ```
 
 The recorder writes to `build/continuous`. Regenerate the page data with `python3 -B benchmarks/focus/blend_report.py --write` after updating the checked-in samples. CI checks the generated file. Frame rate is the span of vsync timestamps converted to frames per second, with one fewer interval than frames.
+
+## Full-resolution changing cards
+
+```sh
+python3 -B benchmarks/focus/build.py android feed
+# Run build/ports/focus.apk as a game loop before building the next variant.
+python3 -B benchmarks/focus/build.py android strips
+python3 -B benchmarks/focus/feed_report.py
+```
+
+Use the physical device commands from the transition study. The first build measures rows with and without a copy. The second substitutes two direct strip methods for the extra copy and minimax trials. Keep the outputs separate as `{device}-feed.json` and `{device}-strip.json` in `benchmarks/results/focus`. The helper project in the user cache and the APK are reused on each build. Both apps request the fastest same-size mode. Keep recording off.
+
+Each of three rounds shuffles all 30 conditions. Allow 24 warm-up and retain 108 app frames per condition. For each produced frame, scroll nine physical pixels. Rasterize newly visible cards and discard entries outside the viewport. Replace the chart in the third visible slot every 13 steps. Swap selected card content every 79 steps. The app uses presentation time for the 100 moving droplets. Load 16 uses occasional edits, 17 additionally regenerates the second visible item every frame and 18 regenerates every visible item. Feed position is indexed by frame count to keep work comparable. The rate in pixels per second therefore varies with achieved cadence. Probes and recordings use the same feed generator. Recordings use a wall-clock index at 60 steps per second with load 17. The recorded demo scrolls farther and reverses direction.
+
+All methods produce the same full-width card images. Fresh dense, mirror, minimax and the Flutter grid first composite into a full-size image. The row cache retains only horizontal blur data in addition to those images. The copy ablation also builds the full-size composite for presentation. The direct strip and regularly spaced 4×4 control draw from cards without the composite. The regular control uses a low-filtered draw and replicates viewport edges. Near a card boundary sampling a band can differ from a regular lattice on a complete image. The main methods use the same analytic glass. The two non-GPU-prefixed controls use the older clip painter. The image-filter comparison replaces the reduced grid's residual filters with calibrated Flutter filters.
+
+To reproduce the separate Mac footage, build with `python3 -B benchmarks/focus/build.py feed`, then run `python3 -B benchmarks/focus/record.py --feed`, `--feedfresh` and `--feedthin` separately. The output directory is `build/continuous`. Preserve the timestamp JSON with the corresponding MP4. The browser player uses the clips in `benchmarks/results/focus/video`.

@@ -44,3 +44,20 @@ rows = ast.literal_eval(
 
 sparse = (dest / "sparse").read_text()
 (dest / "direct").write_text(direct(sparse))
+
+import sys
+
+if "video" in sys.argv:
+    from video.programs import build
+
+    build(dest, root)
+else:
+    (dest / "reel.mp4").unlink(missing_ok=True)
+if "split" in sys.argv:
+    (dest / "split").write_text("split")
+else:
+    (dest / "split").unlink(missing_ok=True)
+if "stages" in sys.argv:
+    (dest / "stages").write_text("stages")
+else:
+    (dest / "stages").unlink(missing_ok=True)

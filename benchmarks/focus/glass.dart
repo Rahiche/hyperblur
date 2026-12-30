@@ -192,7 +192,7 @@ class FocusPaint extends CustomPainter {
         ..setFloat(0, 960 / size.width)
         ..setFloat(1, 540 / size.height)
         ..setFloat(2, (source.full.width - source.extra) / 960 / 32)
-        ..setFloat(3, source.full.height / 540 / 32)
+        ..setFloat(3, source.height / 540 / 32)
         ..setFloat(4, pose?.x ?? 0)
         ..setFloat(5, pose?.y ?? 0)
         ..setFloat(6, pose?.co ?? 1)
@@ -257,7 +257,7 @@ class FocusPaint extends CustomPainter {
       } else if (method == 'grid') {
         final sheet = source.small!;
         final dx = 32 * size.width / source.full.width,
-            dy = 32 * size.height / source.full.height;
+            dy = 32 * size.height / source.height;
         final h = sheet.height ~/ radii.length;
         final transforms = <ui.RSTransform>[];
         final sources = <Rect>[];
@@ -405,7 +405,7 @@ class FocusPaint extends CustomPainter {
     );
     label(names[method]!, 24, 501, 15);
     label(
-      '${source.full.width} × ${source.full.height}   •   LIVE',
+      '${source.full.width} × ${source.height}   •   LIVE',
       936,
       503,
       12,

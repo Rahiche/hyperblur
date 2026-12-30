@@ -33,6 +33,8 @@ def build(android=False):
             "smooth",
             "mobile",
             "blend",
+            "feed",
+            "strips",
             "confirm",
         ]
         if study in sys.argv
@@ -102,6 +104,7 @@ flutter:
         "patterns.dart",
         "updates.dart",
         "blend.dart",
+        "feed.dart",
     ]:
         shutil.copyfile(HERE / name, APP / "lib" / name)
     if android:

@@ -14,6 +14,9 @@ OUT = ROOT / "docs/demos/comparisons"
 
 
 VARIANTS = {
+    "feed": ("gpuRows5", "feed-rows"),
+    "feedfresh": ("gpuBox5", "feed-fresh"),
+    "feedthin": ("gpuThin5", "feed-thin"),
     "blend": ("gpuProject5", "blend-project"),
     "blendfresh": ("gpuBox5", "blend-fresh"),
     "blendquad": ("gpuQuad5", "blend-quad"),

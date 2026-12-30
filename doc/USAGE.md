@@ -301,3 +301,41 @@ Apply the same transform to the background and the glass. For a logical-pixel Fl
 Preparation retains clones of the two images. The caller still owns the originals and masks. Dispose the transition at the end of its lifetime. Replace it if either layer changes. The first GPU pass may be deferred. Allow time for setup and warm it before a latency-sensitive animation. The two full-size layers alone are about 63 MiB at 4K RGBA8. The persistent statistics add five RGB texels per guarded cell, about 174 KiB at 4K in RGBA8. A temporary horizontal pass adds about 3 MiB. Allocation strategy and texture compression vary by device.
 
 The method is experimental. It relies on knowing the two layers and the spatial blend in advance of each draw. For arbitrary changing content, start with dense `HyperBlurAtlasPipeline.processImage`. For custom pipelines, `reduce(mask)` returns a caller-owned grid. `filterReduced` borrows such a grid and checks the guarded dimensions. Both the grid and the resulting atlas can be released independently. See the [live device comparison](https://rahiche.github.io/hyperblur/benchmarks.html#blend) for setup costs, timing limits and measured differences.
+
+## Changing backgrounds
+
+`HyperBlurStream` is experimental. Use it when the app already owns the full-size pixels. For a feed, render opaque, full-width items in order at native scale. Specify integer physical pixels. The first item may be cropped at the top and the final item at the bottom. Each item can have a different height. The blur must see the same pixels as the display.
+
+```dart
+await HyperBlurShaders.warmUp(strict: true);
+final stream = await HyperBlurStream.create();
+final bank = HyperBlurAtlasPipeline.continuous(
+  levels: 5, dense: true, bilinearReduction: true,
+);
+```
+
+With filtered sampler support, `stream` is non-null. For a retained feed, call `stream.profile(card)` once per new full-size image and retain this profile alongside that card. Replace the profile before drawing a changed card. Dispose the old profile on replacement or eviction. A profile stores roughly one RGBA value per 32 horizontal pixels per scanline plus four guard columns. The caller owns the original image.
+
+```dart
+HyperBlurAtlas? blurFeed(
+  HyperBlurStream stream,
+  HyperBlurAtlasPipeline bank,
+  List<HyperBlurProfile> visible,
+  int topCrop,
+  int viewportHeight,
+) {
+  final grid = stream.stack(visible, skip: topCrop, height: viewportHeight);
+  try {
+    return bank.filterReduced(grid,
+      sourceWidth: visible.first.width, sourceHeight: viewportHeight);
+  } finally {
+    grid.dispose();
+  }
+}
+```
+
+Draw the original cards directly at the same offsets. Draw the returned atlas through the glass shapes. Dispose the atlas after use. Keep the pipeline and stream for subsequent frames and dispose them when finished. The [feed app](../benchmarks/focus/feed.dart) creates and evicts cards during scrolling.
+
+When items change frequently, pass the visible `List<ui.Image>` directly to `stream.strips(images, skip: topCrop, height: viewportHeight)` in place of `stack`. This route keeps no profile cache. It averages every input row. The optional `dense: false` selects a symmetric sparse pattern. To use that pattern on one new frame, call `stream.mirror(frame)`. Optional `x`, `y`, `width` and `height` specify a pixel crop. Supply the **crop** dimensions to `filterReduced`. Fine repeating details can flash with either sparse method. Prefer dense for text, barcode-like patterns and unknown content.
+
+For a precomposited frame, translucent or overlapping cards, fractional scrolling, zooming, different item widths or a null stream, use `bank.processImage(fullFrame)` on the actual visible composite. If the atlas is unavailable, draw without the effect or use a platform blur. A Flutter video texture handle is distinct from a `ui.Image`. The [native decoder study](../benchmarks/ports/gles/README.md) uses a SurfaceTexture directly. It requires an Android renderer. Copying each frame to Dart would add work outside those timings.

@@ -815,6 +815,63 @@ window.hyperBlurVideos = {
         "1080p": 3748841,
         "4k": 8997146
       }
+    },
+    {
+      "id": "feed-rows",
+      "title": "Field notes · Cached rows",
+      "number": 51,
+      "category": "Live macOS",
+      "renderer": "macOS",
+      "fps": 60,
+      "source": "Full-resolution input",
+      "captured": {
+        "1080p": 310,
+        "4k": 185
+      },
+      "description": "A full-size scrolling feed redraws a moving chart every frame. Each card keeps one horizontal mean per 32 pixels per row. Watch the text and seams behind the moving drops.",
+      "repositoryVideo": true,
+      "bytes": {
+        "1080p": 3936850,
+        "4k": 9013567
+      }
+    },
+    {
+      "id": "feed-fresh",
+      "title": "Field notes · Fresh",
+      "number": 52,
+      "category": "Live macOS",
+      "renderer": "macOS",
+      "fps": 60,
+      "source": "Full-resolution input",
+      "captured": {
+        "1080p": 298,
+        "4k": 108
+      },
+      "description": "The same feed is composited at full size and reduced from scratch. The animation follows the clock. Each recording has its own holds.",
+      "repositoryVideo": true,
+      "bytes": {
+        "1080p": 3957328,
+        "4k": 8986185
+      }
+    },
+    {
+      "id": "feed-thin",
+      "title": "Field notes · Regular grid",
+      "number": 53,
+      "category": "Live macOS",
+      "renderer": "macOS",
+      "fps": 60,
+      "source": "Full-resolution input",
+      "captured": {
+        "1080p": 260,
+        "4k": 165
+      },
+      "description": "This cheaper control samples a regular 4 × 4 pattern in each block. Compare the fine vertical marks, borders and lettering with the cached rows.",
+      "repositoryVideo": true,
+      "bytes": {
+        "1080p": 3933606,
+        "4k": 9023234
+      }
     }
   ]
 };

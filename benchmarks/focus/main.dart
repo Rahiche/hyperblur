@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data' show Int16List;
+import 'dart:typed_data' show Int16List, ByteData;
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
@@ -14,9 +14,15 @@ import 'patterns.dart';
 
 part 'glass.dart';
 part 'blend.dart';
+part 'feed.dart';
 part 'updates.dart';
 
 const names = {
+  'gpuStrip5': 'Feed / split mirror',
+  'gpuAll5': 'Feed / direct dense',
+  'gpuRows5': 'Feed / row profiles',
+  'gpuThin5': 'Feed / regular lattice',
+  'gpuMirror5': 'Feed / symmetric samples',
   'gpuDirect5': 'On-demand sparse blend',
   'gpuProject5': 'Projected blend / five moments',
   'gpuCopy5': 'Projected blend / full copy',
@@ -87,7 +93,9 @@ const panel = bool.fromEnvironment('HB_PANEL');
 const speed = minimax || panel || bool.fromEnvironment('HB_SPEED');
 const overlap = bool.fromEnvironment('HB_OVERLAP');
 const families = bool.fromEnvironment('HB_FAMILIES');
-const material = blend || mobile || bool.fromEnvironment('HB_MATERIAL');
+const strips = bool.fromEnvironment('HB_STRIPS');
+const feed = strips || bool.fromEnvironment('HB_FEED');
+const material = feed || blend || mobile || bool.fromEnvironment('HB_MATERIAL');
 String pathMethod(String m) =>
     m.startsWith('gpu') ? m[3].toLowerCase() + m.substring(4) : m;
 const bilinear =
@@ -98,7 +106,11 @@ const bilinear =
     material ||
     bool.fromEnvironment('HB_BILINEAR');
 const continuous = bilinear || bool.fromEnvironment('HB_CONTINUOUS');
-const movingMethods = confirm
+const movingMethods = strips
+    ? 'gpuRows5,gpuStrip5,gpuAll5,gpuThin5,gpuMirror5,gpuBox5,gpuEngine5,gpuClear,box5,clear'
+    : feed
+    ? 'gpuRows5,gpuCopy5,gpuThin5,gpuMinimax5,gpuMirror5,gpuBox5,gpuEngine5,gpuClear,box5,clear'
+    : confirm
     ? 'gpuProject5,gpuCopy5,gpuCenter5,gpuQuad5,gpuDirect5,gpuBox5,gpuEngine5,gpuClear,box5,clear'
     : blend
     ? 'gpuProject5,gpuCopy5,gpuCenter5,gpuQuad5,gpuMinimax5,gpuBox5,gpuEngine5,gpuClear,box5,engine5,project5,clear'
@@ -198,6 +210,8 @@ class Frame {
   final ui.Image? small;
   final int offset, extra;
   void Function(Canvas)? background;
+  int? viewportHeight;
+  int get height => viewportHeight ?? full.height;
   Frame(this.full, this.atlas, this.small, [this.offset = 0, this.extra = 0]);
   void dispose() {
     full.dispose();
@@ -238,6 +252,7 @@ class _FocusState extends State<FocusStudy>
   List<Object> editChecks = [];
   final generator = scenes.fragmentShader();
   Wipe? wipe;
+  Feed? cards;
   double selectedHz = 0, observedHz = 0;
   ui.Image? world;
   HyperBlurAtlas? worldAtlas;
@@ -245,9 +260,10 @@ class _FocusState extends State<FocusStudy>
   final watch = Stopwatch();
   int heat = -1;
   Future<void> thermal() async {
-    if ((mobile || blend) && Platform.isAndroid) {
+    if ((mobile || blend || feed) && Platform.isAndroid) {
       heat = (await channel.invokeMethod<int>('thermal'))!;
-      if (blend) observedHz = (await channel.invokeMethod<double>('rate'))!;
+      if (blend || feed)
+        observedHz = (await channel.invokeMethod<double>('rate'))!;
     }
   }
 
@@ -283,7 +299,9 @@ class _FocusState extends State<FocusStudy>
   int trial = 0, first = -1;
   int get samples => int.parse(
     env['HB_SAMPLES'] ??
-        (confirm
+        (feed
+            ? '108'
+            : confirm
             ? '240'
             : blend
             ? '180'
@@ -370,6 +388,16 @@ class _FocusState extends State<FocusStudy>
         fixed.width != double.parse(env['HB_WIDTH'] ?? '1920')) {
       throw StateError('Unexpected size $fixed');
     }
+    if (feed) {
+      if (Platform.isAndroid)
+        selectedHz = (await channel.invokeMethod<double>('fastest'))!;
+      cards = Feed(fixed.width.toInt(), fixed.height.toInt());
+      await cards!.prepare();
+      if (mode == 'bench') {
+        await cards!.check();
+        await thermal();
+      }
+    }
     if (blend) {
       if (Platform.isAndroid)
         selectedHz = (await channel.invokeMethod<double>('fastest'))!;
@@ -428,7 +456,9 @@ class _FocusState extends State<FocusStudy>
       for (int i = 0; i < repeats; i++) {
         final round = [
           for (final load
-              in (mobile
+              in (feed
+                  ? [16, 17, 18]
+                  : mobile
                   ? [12, 13, 14, 15]
                   : smooth
                   ? [7, 9]
@@ -474,6 +504,7 @@ class _FocusState extends State<FocusStudy>
         await world!.toByteData();
         await thermal();
       }
+      if (feed) cards!.reset();
       current = trials.first;
       SchedulerBinding.instance.addTimingsCallback(onTimings);
     } else if (mode == 'record') {
@@ -570,8 +601,8 @@ class _FocusState extends State<FocusStudy>
     // Some devices need a wider engine setting. Keep the atlas coordinates
     // fixed. Select one multiplier for all knots by worst probe error.
     final tune =
-        (updates || speed || families || blend) &&
-        ((mobile || blend) ? pathMethod(m) : m).startsWith('engine');
+        (updates || speed || families || blend || feed) &&
+        ((mobile || blend || feed) ? pathMethod(m) : m).startsWith('engine');
     final steps = tune
         ? 13
         : atlas
@@ -757,7 +788,7 @@ class _FocusState extends State<FocusStudy>
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }
     debugPrintSynchronously(
-      'HB_DONE ${jsonEncode({'folder': folder!.path, 'width': fixed.width, 'height': fixed.height, 'sourceWidth': frame!.full.width, 'sourceHeight': frame!.full.height, 'framesUs': stamps..sort(), 'minRings': minRings, 'maxRings': maxRings, if (density || pan) 'reused': edits.reused, if (density || pan) 'worst': edits.worst})}',
+      'HB_DONE ${jsonEncode({'folder': folder!.path, 'width': fixed.width, 'height': fixed.height, 'sourceWidth': frame!.full.width, 'sourceHeight': frame!.height, 'framesUs': stamps..sort(), 'minRings': minRings, 'maxRings': maxRings, if (density || pan) 'reused': edits.reused, if (density || pan) 'worst': edits.worst})}',
     );
   }
 
@@ -769,9 +800,9 @@ class _FocusState extends State<FocusStudy>
     final row = {
       'method': current.method,
       if (mobile) 'cost': [for (final f in measured) stages[f.frameNumber]],
-      if (mobile || blend) 'thermal': heat,
-      if (blend) 'observedHz': observedHz,
-      if (blend) 'reportedHz': refresh,
+      if (mobile || blend || feed) 'thermal': heat,
+      if (blend || feed) 'observedHz': observedHz,
+      if (blend || feed) 'reportedHz': refresh,
       if (mobile) 'viewport': [fixed.width, fixed.height],
       if (continuous) 'bank': frame!.atlas?.sigmas ?? const <double>[],
       if (continuous) 'continuous': true,
@@ -796,7 +827,7 @@ class _FocusState extends State<FocusStudy>
       'maxRings': maxRings,
       'first': first,
       'width': frame!.full.width,
-      'height': frame!.full.height,
+      'height': frame!.height,
       'frames': [for (final f in measured) f.frameNumber],
       'vsync': [
         for (final f in measured)
@@ -822,6 +853,7 @@ class _FocusState extends State<FocusStudy>
         'textures': textures,
         if (minimax) 'checks': checks,
         if (updates) 'edits': editChecks,
+        if (feed) 'feed': {'quality': cards!.info, 'requestedHz': selectedHz},
         if (blend) 'blend': {...wipe!.info, 'requestedHz': selectedHz},
         if (updates || speed || material || families || overlap)
           'pose': poseChecks,
@@ -841,7 +873,8 @@ class _FocusState extends State<FocusStudy>
       start = elapsed;
       current = trials[trial];
       if (updates) edits.reset();
-      if (blend) thermal();
+      if (blend || feed) thermal();
+      if (feed) cards!.reset();
       if (mobile) {
         stages.clear();
         worldAtlas?.dispose();
@@ -907,6 +940,37 @@ class _FocusState extends State<FocusStudy>
         ..setFloat(4, move.x.toDouble())
         ..setFloat(5, move.y.toDouble());
     }
+    final list = feed && !probe ? cards : null;
+    if (list != null) {
+      final measured = mode == 'bench' && trial < loads.length;
+      list.update(
+        measured ? list.tick++ : (time * 60).floor(),
+        measured ? loads[trial] : 17,
+      );
+      if (const [
+        'strip5',
+        'all5',
+        'rows5',
+        'copy5',
+        'thin5',
+        'clear',
+      ].contains(version)) {
+        final a = switch (version) {
+          'clear' => null,
+          'all5' || 'strip5' => list.filter(list.pieces(version == 'all5')),
+          'thin5' => list.filter(list.thin()),
+          _ => list.filter(list.profiles()),
+        };
+        final capture = version == 'copy5';
+        final result = Frame(
+          capture ? list.capture() : list.visible.first.image.clone(),
+          a,
+          null,
+        )..viewportHeight = h;
+        if (!capture) result.background = list.draw;
+        return result;
+      }
+    }
     final transition = blend && !probe ? wipe : null;
     final field = transition?.mask(time, 0);
     if (transition != null &&
@@ -936,7 +1000,9 @@ class _FocusState extends State<FocusStudy>
         result.background = (c) => transition.pair.drawBackground(c, field!);
       return result;
     }
-    final image = transition != null
+    final image = list != null
+        ? list.capture()
+        : transition != null
         ? transition.capture(field!)
         : doc
         ? world!.clone()
@@ -983,6 +1049,34 @@ class _FocusState extends State<FocusStudy>
             }
           });
     field?.dispose();
+    if (feed &&
+        (version == 'mirror5' ||
+            (probe &&
+                [
+                  'strip5',
+                  'all5',
+                  'rows5',
+                  'thin5',
+                  'copy5',
+                ].contains(version)))) {
+      final list = cards!;
+      ui.Image grid;
+      if (version == 'mirror5') {
+        grid = list.stream.mirror(image);
+      } else if (version == 'all5' || version == 'strip5') {
+        grid = list.stream.strips([image], height: h, dense: version == 'all5');
+      } else if (version == 'thin5') {
+        list.visible.add(Entry(image));
+        list.skip = 0;
+        grid = list.thin();
+        list.visible.clear();
+      } else {
+        final p = list.stream.profile(image);
+        grid = list.stream.stack([p], height: h);
+        p.dispose();
+      }
+      return Frame(image, list.filter(grid), null);
+    }
     final variant = switch (version) {
       'direct5' || 'project5' || 'copy5' || 'center5' || 'quad5' => 'box5',
       'engineGate5' || 'enginePan5' => 'engine5',

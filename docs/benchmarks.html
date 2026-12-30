@@ -74,7 +74,12 @@
   .pan-legend span:nth-child(2)::before {background:#ffb88a}
   .pan-legend span:last-child::before {background:#192e47;outline:1px solid #536376}
   @media(max-width:500px) {:is(#updates,#transport) label{display:grid;gap:4px;flex:1}:is(#updates,#transport) .demo{padding:9px}:is(#updates,#transport) .controls{gap:6px}:is(#updates,#transport) select{min-width:0;width:100%}}
-  #blend img {display:block;width:100%;height:auto;border-radius:14px;margin-bottom:9px}
+  #stream img,#blend img {display:block;width:100%;height:auto;border-radius:14px;margin-bottom:9px}
+  #stream .clips img {object-fit:cover}
+  #stream :is(th,td) {white-space:normal;font-size:clamp(11px,2.7vw,15px);padding:9px 3px}
+  #stream-meta,#stream-note,#stream-quality {color:#aec3d9;font-size:.89rem}
+  #stream-bars .blend-row {grid-template-columns:minmax(7.6em,10em) minmax(22px,1fr) 4em}
+  @media(max-width:500px){#stream-bars .blend-row {grid-template-columns:8em 1fr 3.8em;gap:7px}}
   #blend .blend-note,#blend-meta,#blend-scale {font-size:.87rem;color:#a9bed6}
   .blend-card {border:1px solid var(--line);border-radius:20px;padding:clamp(13px,3vw,30px);background:#0d192a}
   .blend-controls {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:16px}
@@ -103,13 +108,50 @@
 </head>
 <body>
 <main>
-<nav aria-label="Main"><a href="index.html">◉ HyperBlur</a><a href="#blend">Mobile transitions</a><a href="#focus">Android live</a><a href="#transport">Pan cache</a><a href="#updates">Scrolling</a><a href="#levels">Blur levels</a><a href="#sparse">Sparse blur</a><a href="#tracking">Motion test</a><a href="#continuous">Changing depths</a><a href="#particles">Particles</a><a href="#exports">Image exports</a><a href="#cpu">CPU</a><a href="#metal">Metal</a><a href="#cuda">CUDA</a><a href="#flutter">Flutter</a><a href="demos.html">Video gallery</a></nav>
+<nav aria-label="Main"><a href="index.html">◉ HyperBlur</a><a href="#stream">Feeds &amp; video</a><a href="#blend">Transitions</a><a href="#focus">Android live</a><a href="#transport">Pan cache</a><a href="#updates">Scrolling</a><a href="#levels">Blur levels</a><a href="#sparse">Sparse blur</a><a href="#tracking">Motion test</a><a href="#continuous">Changing depths</a><a href="#particles">Particles</a><a href="#exports">Image exports</a><a href="#cpu">CPU</a><a href="#metal">Metal</a><a href="#cuda">CUDA</a><a href="#flutter">Flutter</a><a href="demos.html">Video gallery</a></nav>
 <header>
-<div class="kicker">Performance measurements · 0.13</div>
+<div class="kicker">Performance measurements · 0.14</div>
 <h1>What does a blur cost?</h1>
 <p>Producing a small texture, writing a full image and drawing an app frame answer different questions. We timed each one separately.</p>
 <nav><a href="https://github.com/Rahiche/hyperblur/blob/main/RESULTS.md">Explore the results ↗</a><a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/results/comparisons">Raw samples</a><a href="https://github.com/Rahiche/hyperblur/blob/main/doc/BENCHMARKS.md">Repeat the experiments</a></nav>
 </header>
+<section id="stream">
+<div class="kicker">Physical Android phones · Changing backgrounds</div>
+<h2>When every frame is different</h2>
+<p>Scroll a feed behind 100 moving drops or decode a video with three hard cuts. Both start from full-size pixels. The feed can keep a narrow strip of color averages for each unchanged card. The video path starts over on every frame.</p>
+<div class="clips">
+<a href="demos.html?clip=feed-rows"><img src="demos/comparisons/feed-rows.jpg" width="960" height="540" alt="Glass droplets over a scrolling chart and text">Cached rows ↗</a>
+<a href="demos.html?clip=feed-fresh"><img src="demos/comparisons/feed-fresh.jpg" width="960" height="540" alt="Full-frame dense reference over the same chart">Fresh dense blur ↗</a>
+<a href="demos.html?clip=feed-thin"><img src="demos/comparisons/feed-thin.jpg" width="960" height="540" alt="Scrolling feed with a regular sample pattern">Regular grid ↗</a>
+</div>
+<p>The clips are timestamped macOS recordings. The measurements below come from Android phones with recording off. Choose a phone and workload to see the individual rounds.</p>
+<div class="blend-card">
+<div class="blend-controls">
+<label>Phone<select id="stream-device">
+<option value="galaxy">Galaxy A14</option><option value="a05s">Galaxy A05s</option><option value="pixel7">Pixel 7</option><option value="pixel">Pixel 9 Pro</option>
+</select></label>
+<label>Workload<select id="stream-load">
+<option value="16">Scroll + occasional edits</option><option value="17">One chart redrawn every frame</option><option value="18">All cards redrawn every frame</option><option value="video">Video · hardware decoder</option>
+</select></label>
+<label>Session<select id="stream-session"></select></label>
+<label>Measure<select id="stream-metric"></select></label>
+</div>
+<p id="stream-meta" aria-live="polite"></p>
+<div id="stream-bars"></div>
+<p id="stream-note"></p>
+<details><summary>Three rounds and color differences</summary>
+<div class="data"><table id="stream-trials"></table></div>
+<p id="stream-quality"></p>
+</details>
+<a id="stream-file">Raw samples ↗</a> · <a href="https://github.com/Rahiche/hyperblur/blob/main/doc/BENCHMARKS.md#changing-backgrounds-on-android">Run the tests ↗</a> · <a href="https://github.com/Rahiche/hyperblur/blob/main/benchmarks/ports/gles/reel.mp4">Decoder input ↗</a>
+</div>
+<h3>What changes the cost?</h3>
+<p><strong>On Galaxy A05s, scrolling rose from 42 to 67 app frames per second</strong> with cached rows. In the second session, redrawing every card was faster with direct dense strips. That workload rose from 17.7 to 27.8 frames per second. Even clear glass reached only 35.5. The regular grid reached 28.6, with more error in the chart probes.</p>
+<p>The Galaxy A14 reached 83 app frames per second with cached rows and occasional edits. Reintroducing a full-screen copy with the same row cache brought that down to 69. The two Pixel phones often hit their refresh limits. Timing the blur separately helps distinguish work that fits within the same frame budget.</p>
+<p>With video, a dense pass can read the entire source using a single filtered lookup for each group of four pixels. This extra intermediate pass helped the Mali devices. The Adreno phone saved more preparation time with sparse sampling. A regular grid can be fast, but fine patterns can shimmer. The sparse mirror pattern can also fail on a deliberately aligned texture.</p>
+</section>
+<script src="stream-data.js"></script>
+<script src="stream.js"></script>
 <section id="blend">
 <div class="kicker">Android · Live transitions · Five blur levels</div>
 <h2>Where did the missing frames go?</h2>

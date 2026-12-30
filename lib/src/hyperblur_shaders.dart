@@ -188,6 +188,18 @@ class HyperBlurShaders {
     });
   }
 
+  /// Loads the experimental feed and video reducers on demand.
+  static Future<List<ui.FragmentProgram>> loadStream() async {
+    final programs = await Future.wait([
+      for (final name in ['profile', 'mirror', 'strip'])
+        _loadProgram('packages/hyperblur/shaders/hyperblur_$name.frag'),
+    ]);
+    if (programs.contains(null)) {
+      throw StateError('Missing HyperBlur stream program');
+    }
+    return programs.cast<ui.FragmentProgram>();
+  }
+
   /// Loads only the experimental two-layer transition shaders.
   static Future<List<ui.FragmentProgram>> loadBlend() async {
     final programs = await Future.wait([

@@ -102,6 +102,12 @@ def scenes():
          'The same transition and outlines. Each frame first renders the full-size blend into a texture, then averages every pixel for blur.'),
         ('blend-quad', 'gpuQuad5', 'Afterglow · Sixteen regions',
          'Blend the average colors of sixteen smaller regions per block. Compare the sun and sky with Five moments at the same timestamp. Capture holds vary between clips.'),
+        ('feed-rows', 'gpuRows5', 'Field notes · Cached rows',
+         'A full-size scrolling feed redraws a moving chart every frame. Each card keeps one horizontal mean per 32 pixels per row. Watch the text and seams behind the moving drops.'),
+        ('feed-fresh', 'gpuBox5', 'Field notes · Fresh',
+         'The same feed is composited at full size and reduced from scratch. The animation follows the clock. Each recording has its own holds.'),
+        ('feed-thin', 'gpuThin5', 'Field notes · Regular grid',
+         'This cheaper control samples a regular 4 × 4 pattern in each block. Compare the fine vertical marks, borders and lettering with the cached rows.'),
     ], len(CASES)+len(CLIPS)+len(LIVE)+2):
         captured = {}
         for key,width in SIZE.items():

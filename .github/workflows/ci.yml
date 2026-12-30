@@ -55,6 +55,8 @@ jobs:
           python3 -B benchmarks/scale/pan_report.py
           python3 -B benchmarks/focus/pan_report.py
           python3 -B benchmarks/focus/blend_report.py
+          python3 -B benchmarks/focus/feed_report.py
+          python3 -B benchmarks/scale/stream_bound.py
           python3 -B benchmarks/scale/blend_bound.py
           python3 -B benchmarks/scale/generate.py --check
           python3 -B benchmarks/scale/certificate.py

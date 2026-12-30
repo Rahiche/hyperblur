@@ -8,6 +8,7 @@ import 'hyperblur_tier.dart';
 part 'hyperblur_cache.dart';
 part 'hyperblur_blend.dart';
 part 'hyperblur_pan.dart';
+part 'hyperblur_stream.dart';
 
 // Earlier Flutter versions only expose the two-argument setter.
 typedef _FilteredSampler =
