@@ -73,7 +73,7 @@
     $('title').textContent = clip.title;
     $('meta').textContent = [String(clip.number).padStart(2,'0'), clip.renderer, clip.source].join('   /   ');
     $('description').textContent = clip.description;
-    $('study').href = clip.id.startsWith('skyline-') ? 'benchmarks.html#transport' : clip.id.startsWith('city-') ? 'benchmarks.html#updates' : ['shuffled-glass', 'minimax-glass'].includes(clip.id) ? 'benchmarks.html#sparse' : clip.repositoryVideo ? 'benchmarks.html#continuous' : 'benchmarks.html#focus';
+    $('study').href = clip.id.startsWith('blend-') ? 'benchmarks.html#blend' : clip.id.startsWith('skyline-') ? 'benchmarks.html#transport' : clip.id.startsWith('city-') ? 'benchmarks.html#updates' : ['shuffled-glass', 'minimax-glass'].includes(clip.id) ? 'benchmarks.html#sparse' : clip.repositoryVideo ? 'benchmarks.html#continuous' : 'benchmarks.html#focus';
     $('study').hidden = !clip.repositoryVideo;
     $('timing').hidden = !clip.timing;
     if (clip.timing) {
