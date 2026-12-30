@@ -36,3 +36,4 @@ flutter:
     - shaders/hyperblur_atlas.frag
     - shaders/hyperblur_block.frag
     - shaders/hyperblur_sparse.frag
+    - shaders/hyperblur_pan.frag

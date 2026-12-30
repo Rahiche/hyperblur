@@ -83,7 +83,170 @@ class Edits {
     'adaptive5' => cache,
     _ => null,
   };
+  final panCache = HyperBlurPanCache(tolerance: 8);
+  final midCache = HyperBlurPanCache(
+    tolerance: 8,
+    mode: HyperBlurPanMode.midpoint,
+  );
+  final linearCache = HyperBlurPanCache(
+    tolerance: 8,
+    mode: HyperBlurPanMode.linear,
+  );
+  HyperBlurPanCache? transport(String method) => switch (method) {
+    'pan5' || 'enginePan5' => panCache,
+    'mid5' => midCache,
+    'linear5' => linearCache,
+    _ => null,
+  };
+  int lastX = 0, lastY = 0;
+  ({int x, int y, int dx, int dy}) motion(
+    bool active,
+    int scene,
+    int i,
+    double time,
+    int width,
+  ) {
+    if (!active) return (x: 0, y: 0, dx: 0, dy: 0);
+    // Each run traces the same path by build number. Recording follows wall time.
+    final t = i % 96;
+    final d = t < 48 ? t : 96 - t;
+    final (x, y) = switch (scene) {
+      6 => (8 * d, 0),
+      7 => (d, 0),
+      8 => (3 * d, 2 * d),
+      9 => (0, 3 * d),
+      10 || 11 => (d, 0),
+      _ => ((width * .24 * math.sin(time * math.pi / 4)).round(), 0),
+    };
+    final delta = (x: x, y: y, dx: x - lastX, dy: y - lastY);
+    lastX = x;
+    lastY = y;
+    return delta;
+  }
+
+  Future<List<Object>> checkPan(Size size) async {
+    final ref = makeContinuous('box5');
+    final sparse = makeContinuous('minimax5');
+    final results = <Object>[];
+    final w = size.width.round(), h = size.height.round();
+    for (final scene in (smooth ? [7, 9, 10, 11] : [6, 7, 8])) {
+      final prior = <String, Int16List>{};
+      reset();
+      for (int i = 0; i < 16; i++) {
+        final a = motion(true, scene, i <= 8 ? i : 16 - i, 0, w);
+        final image = render(w, h, (c) {
+          c.drawColor(const Color(0xff000000), BlendMode.src);
+          final white = Paint()
+            ..isAntiAlias = false
+            ..color = const Color(0xffffffff);
+          if (scene == 10) {
+            // Alternating 1-in-8 and 7-in-8 columns reverse across the
+            // center. The narrow end strips hide maximal uncertainty.
+            final center = (w ~/ 64) * 32;
+            for (int x = -a.x; x < w; x += 32) {
+              if (x + a.x < center) {
+                c.drawRect(
+                  Rect.fromLTWH(x.toDouble(), 0, 1, h.toDouble()),
+                  white,
+                );
+              } else {
+                c.drawRect(Rect.fromLTWH(x + 1.0, 0, 31, h.toDouble()), white);
+              }
+            }
+            return;
+          }
+          if (scene == 11) {
+            final gradient = Paint()
+              ..shader = ui.Gradient.linear(
+                Offset(-a.x.toDouble(), 0),
+                Offset(240 - a.x.toDouble(), 0),
+                [const Color(0xff141414), const Color(0xffebebeb)],
+                null,
+                TileMode.mirror,
+              );
+            c.drawRect(Offset.zero & size, gradient);
+            return;
+          }
+          for (int x = -a.x; x < w; x += 256) {
+            c.drawRect(
+              Rect.fromLTWH(x.toDouble(), 0, 128, h.toDouble()),
+              white,
+            );
+          }
+          for (int y = -a.y; y < h; y += 64) {
+            c.drawRect(Rect.fromLTWH(0, y.toDouble(), w.toDouble(), 3), white);
+          }
+        });
+        Future<Uint8List> bytes(HyperBlurAtlas atlas) async {
+          final b = (await atlas.image.toByteData())!.buffer.asUint8List();
+          atlas.dispose();
+          return b;
+        }
+
+        final truth = await bytes(ref.processImage(image)!);
+        final row = <String, Object>{'scene': scene, 'index': i};
+        for (final method
+            in (smooth
+                ? ['pan5', 'linear5', 'mid5', 'minimax5']
+                : ['pan5', 'minimax5'])) {
+          final cache = transport(method);
+          final got = await bytes(
+            cache != null
+                ? cache.update(image, dx: a.dx, dy: a.dy)!
+                : sparse.processImage(image)!,
+          );
+          int sum = 0, peak = 0;
+          for (int k = 0; k < truth.length; k++) {
+            final e = (truth[k] - got[k]).abs();
+            sum += e;
+            peak = math.max(peak, e);
+          }
+          if (smooth) {
+            final diffs = Int16List(truth.length);
+            final last = prior[method];
+            int jump = 0, squares = 0;
+            for (int k = 0; k < truth.length; k++) {
+              diffs[k] = got[k] - truth[k];
+              if (last != null) {
+                final delta = diffs[k] - last[k];
+                squares += delta * delta;
+                jump = math.max(jump, delta.abs());
+              }
+            }
+            prior[method] = diffs;
+            row[method] = [
+              peak,
+              sum,
+              truth.length,
+              jump,
+              squares,
+              cache?.lastBound,
+              cache == null
+                  ? null
+                  : cache.reusedRegion.width * cache.reusedRegion.height,
+            ];
+          } else {
+            row[method] = [peak, sum, truth.length];
+          }
+        }
+        row['bound'] = panCache.lastBound;
+        row['area'] =
+            panCache.reusedRegion.width * panCache.reusedRegion.height;
+        results.add(row);
+        image.dispose();
+      }
+    }
+    ref.dispose();
+    sparse.dispose();
+    reset();
+    return results;
+  }
+
   void reset() {
+    panCache.reset();
+    midCache.reset();
+    linearCache.reset();
+    lastX = lastY = 0;
     for (final item in [cache, patch, gate]) {
       item.reset();
     }
@@ -95,6 +258,9 @@ class Edits {
 
   void dispose() {
     reset();
+    panCache.dispose();
+    midCache.dispose();
+    linearCache.dispose();
     for (final item in [cache, patch, gate]) {
       item.dispose();
     }

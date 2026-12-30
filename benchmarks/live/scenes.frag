@@ -4,6 +4,9 @@
 uniform vec2 u_size;
 uniform float u_time;
 uniform float u_scene;
+#ifdef HB_PAN
+uniform vec2 u_pan;
+#endif
 out vec4 frag_color;
 const float tau=6.283185307;
 float hash(vec2 p){
@@ -99,7 +102,11 @@ vec3 peaks(vec2 p,float t){
   return col;
 }
 void main(){
-  vec2 p=FlutterFragCoord().xy/u_size*vec2(960.,540.);
+  vec2 pixel=FlutterFragCoord().xy;
+#ifdef HB_PAN
+  pixel+=u_pan;
+#endif
+  vec2 p=pixel/u_size*vec2(960.,540.);
   float t=u_time*tau/8.;
   vec3 col=u_scene<.5?city(p,t):u_scene<1.5?tide(p,t):peaks(p,t);
   vec2 q=p+vec2(112.*sin(t),58.*cos(t));

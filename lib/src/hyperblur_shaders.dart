@@ -42,6 +42,24 @@ class HyperBlurShaders {
         });
   }
 
+  static Future<ui.FragmentProgram?>? _panFuture;
+  static ui.FragmentProgram? _panProgram;
+
+  /// Optional reconstruction from retained cell means.
+  static ui.FragmentProgram? get panProgram => _panProgram;
+
+  /// Loads the experimental pan reconstruction shader.
+  static Future<ui.FragmentProgram?> loadPan() {
+    return _panFuture ??=
+        _loadProgram('packages/hyperblur/shaders/hyperblur_pan.frag').then((
+          program,
+        ) {
+          if (program == null) _panFuture = null;
+          _panProgram = program;
+          return program;
+        });
+  }
+
   static const String _atlasAsset =
       'packages/hyperblur/shaders/hyperblur_atlas.frag';
   static const String _bnrcAsset =
@@ -114,6 +132,7 @@ class HyperBlurShaders {
       loadAtlas(),
       loadBlock(),
       loadSparse(),
+      loadPan(),
     ]);
     if (strict && programs.contains(null)) {
       throw StateError(

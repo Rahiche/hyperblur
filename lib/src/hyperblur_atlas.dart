@@ -6,6 +6,7 @@ import 'hyperblur_shaders.dart';
 import 'hyperblur_tier.dart';
 
 part 'hyperblur_cache.dart';
+part 'hyperblur_pan.dart';
 
 // Earlier Flutter versions only expose the two-argument setter.
 typedef _FilteredSampler =
@@ -442,7 +443,11 @@ class HyperBlurAtlasPipeline {
   /// Use this to compare filtering implementations on an identical input.
   ui.Image? reduceImage(ui.Image source) => _reduce(source, null);
 
-  ui.Image? _reduce(ui.Image source, _Window? window) {
+  ui.Image? _reduce(
+    ui.Image source,
+    _Window? window, [
+    HyperBlurPanCache? pan,
+  ]) {
     final reduce = HyperBlurShaders.downsampleProgram;
     if (_disposed || reduce == null) return null;
     final sparse = HyperBlurShaders.sparseProgram;
@@ -557,11 +562,18 @@ class HyperBlurAtlasPipeline {
           (current.height + step - 1) ~/ step + 2 * pad - y,
         );
         final recorder = ui.PictureRecorder();
-        ui.Canvas(recorder).drawRect(
-          ui.Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()),
-          ui.Paint()..shader = shader,
-        );
+        final canvas = ui.Canvas(recorder);
+        final bounds = ui.Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble());
+        final paint = ui.Paint()..shader = shader;
+        if (pass == 1 && pan != null) {
+          pan._draw(canvas, bounds, paint, step);
+        } else if (pass == 2 && pan != null && pan._reconstruct) {
+          pan._drawSecond(canvas, bounds, paint);
+        } else {
+          canvas.drawRect(bounds, paint);
+        }
         final next = _finish(recorder, w, h);
+        if (pass == 1 && pan != null) pan._commit(next);
         if (!identical(current, source)) current.dispose();
         current = next;
       }

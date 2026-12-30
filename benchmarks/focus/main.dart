@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data' show Int16List;
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
@@ -15,6 +16,10 @@ part 'glass.dart';
 part 'updates.dart';
 
 const names = {
+  'linear5': 'Pan cache / linear',
+  'mid5': 'Pan cache / midpoint',
+  'pan5': 'Pan cache / fitted',
+  'enginePan5': 'Pan cache / Flutter grid',
   'mass5': 'Local area limit / dense',
   'cache5': 'Patch / dense',
   'adaptive5': 'Patch and reuse / dense',
@@ -61,7 +66,9 @@ final mode = Platform.isAndroid ? 'bench' : env['HB_ACTION'] ?? 'play';
 final key = GlobalKey();
 late ui.FragmentProgram scenes, pattern, light, liquid;
 const density = bool.fromEnvironment('HB_DENSITY');
-const updates = density || bool.fromEnvironment('HB_UPDATES');
+const smooth = bool.fromEnvironment('HB_SMOOTH');
+const pan = smooth || bool.fromEnvironment('HB_PAN');
+const updates = pan || density || bool.fromEnvironment('HB_UPDATES');
 const minimax = bool.fromEnvironment('HB_MINIMAX');
 const panel = bool.fromEnvironment('HB_PANEL');
 const speed = minimax || panel || bool.fromEnvironment('HB_SPEED');
@@ -78,7 +85,11 @@ const bilinear =
     material ||
     bool.fromEnvironment('HB_BILINEAR');
 const continuous = bilinear || bool.fromEnvironment('HB_CONTINUOUS');
-const movingMethods = density
+const movingMethods = smooth
+    ? 'box5,pan5,linear5,mid5,engine5,clear'
+    : pan
+    ? 'box5,pan5,minimax5,engine5,enginePan5,clear'
+    : density
     ? 'box5,mass5,minimax5,engine5,engineGate5,clear'
     : updates
     ? 'box5,cache5,gate5,adaptive5,engine5,engineGate5,clear'
@@ -333,7 +344,10 @@ class _FocusState extends State<FocusStudy>
       }
       probe = false;
       if (families) calibrated['clear'] = List.of(strengths);
-      if (updates) editChecks = await edits.check(fixed);
+      if (updates)
+        editChecks = pan
+            ? await edits.checkPan(fixed)
+            : await edits.check(fixed);
       if (updates ||
           speed ||
           overlap ||
@@ -347,7 +361,11 @@ class _FocusState extends State<FocusStudy>
       for (int i = 0; i < repeats; i++) {
         final round = [
           for (final load
-              in (density
+              in (smooth
+                  ? [7, 9]
+                  : pan
+                  ? [6, 7, 8]
+                  : density
                   ? [4, 5]
                   : updates
                   ? [1, 2, 3]
@@ -647,7 +665,7 @@ class _FocusState extends State<FocusStudy>
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }
     debugPrintSynchronously(
-      'HB_DONE ${jsonEncode({'folder': folder!.path, 'width': fixed.width, 'height': fixed.height, 'sourceWidth': frame!.full.width, 'sourceHeight': frame!.full.height, 'framesUs': stamps..sort(), 'minRings': minRings, 'maxRings': maxRings, if (density) 'reused': edits.reused, if (density) 'worst': edits.worst})}',
+      'HB_DONE ${jsonEncode({'folder': folder!.path, 'width': fixed.width, 'height': fixed.height, 'sourceWidth': frame!.full.width, 'sourceHeight': frame!.full.height, 'framesUs': stamps..sort(), 'minRings': minRings, 'maxRings': maxRings, if (density || pan) 'reused': edits.reused, if (density || pan) 'worst': edits.worst})}',
     );
   }
 
@@ -661,12 +679,15 @@ class _FocusState extends State<FocusStudy>
       if (continuous) 'bank': frame!.atlas?.sigmas ?? const <double>[],
       if (continuous) 'continuous': true,
       if (panel) 'rows': (frame!.atlas?.image.height ?? 0) ~/ 5,
-      if (speed || density) 'pattern': passes[current]?.usedSparsePattern?.name,
+      if (speed || density || pan)
+        'pattern': passes[current]?.usedSparsePattern?.name,
       if (updates)
         'actions': [for (final f in measured) edits.actions[f.frameNumber]],
       if (bilinear)
         'linear':
-            (updates
+            (pan && (edits.transport(current.method) != null)
+                ? edits.transport(current.method)!.usedBilinearReduction
+                : updates
                 ? edits.method(current.method)?.usedBilinearReduction
                 : null) ??
             passes[current]?.usedBilinearReduction ??
@@ -753,6 +774,14 @@ class _FocusState extends State<FocusStudy>
       ..setFloat(1, h.toDouble())
       ..setFloat(2, scene == 3 ? time : 0)
       ..setFloat(3, 0);
+    final panning = pan && (studying || mode != 'bench');
+    final move = edits.motion(panning, scene, index, time, w);
+    if (pan) {
+      generator
+        ..setFloat(2, 0)
+        ..setFloat(4, move.x.toDouble())
+        ..setFloat(5, move.y.toDouble());
+    }
     final image = render(w, h, (c) {
       if (probe && trackBars != null) {
         c.drawColor(const Color(0xff000000), BlendMode.src);
@@ -780,13 +809,39 @@ class _FocusState extends State<FocusStudy>
         c.drawRect(Offset.zero & size, Paint()..shader = diagnostic);
       } else {
         c.drawRect(Offset.zero & size, Paint()..shader = generator);
-        if (studying || scene == 4)
+        if (!pan && (studying || scene == 4))
           edits.paint(c, size, scene, studying ? index : (time * 60).floor());
       }
     });
-    final variant = current.method == 'engineGate5'
-        ? 'engine5'
-        : pathMethod(current.method);
+    final variant = switch (current.method) {
+      'engineGate5' || 'enginePan5' => 'engine5',
+      'pan5' || 'linear5' || 'mid5' => 'box5',
+      _ => pathMethod(current.method),
+    };
+    void trackPan() {
+      final cache = edits.transport(current.method)!;
+      final reuse = !cache.reusedRegion.isEmpty;
+      if (studying)
+        edits.actions[number] = !reuse
+            ? 'full'
+            : cache.lastBound == 0
+            ? 'aligned'
+            : 'bounded';
+      if (mode == 'record') {
+        if (reuse) edits.reused++;
+        edits.worst = math.max(edits.worst, cache.lastBound);
+      }
+    }
+
+    if (panning &&
+        current.method != 'enginePan5' &&
+        edits.transport(current.method) != null) {
+      final a = edits
+          .transport(current.method)!
+          .update(image, dx: move.dx, dy: move.dy)!;
+      trackPan();
+      return Frame(image, a, null);
+    }
     if (studying || (density && mode != 'bench' && variant == 'mass5')) {
       final r = edits.region(size, scene, index);
       final cache = edits.method(variant);
@@ -867,7 +922,11 @@ class _FocusState extends State<FocusStudy>
             ? p.sigmas
             : [for (final s in p.sigmas) s * factor];
       }
-      final reduced = p.reduceImage(image)!;
+      final history = panning && current.method == 'enginePan5';
+      final reduced = history
+          ? edits.panCache.reduceImage(image, dx: move.dx, dy: move.dy)!
+          : p.reduceImage(image)!;
+      if (history) trackPan();
       final x = reduced.width, y = reduced.height;
       small = render(x, y * levels.length, (c) {
         for (int k = 0; k < levels.length; k++) {

@@ -29,6 +29,8 @@ def build(android=False):
             "minimax",
             "updates",
             "density",
+            "pan",
+            "smooth",
         ]
         if study in sys.argv
     ]
@@ -66,7 +68,10 @@ flutter:
     - probe.frag
     - material.frag
 """)
-    shutil.copyfile(HERE.parent / "live/scenes.frag", APP / "scenes.frag")
+    scene = (HERE.parent / "live/scenes.frag").read_text()
+    if "pan" in sys.argv or "smooth" in sys.argv:
+        scene = "#define HB_PAN\n" + scene
+    (APP / "scenes.frag").write_text(scene)
     shutil.copyfile(
         HERE.parent / "live/MainFlutterWindow.swift",
         APP / "macos/Runner/MainFlutterWindow.swift",
