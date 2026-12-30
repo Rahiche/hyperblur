@@ -133,3 +133,23 @@ canvas.restore();
 Here `outlines` is the union of the panels. Give each panel a disjoint bounding rectangle in canvas coordinates. Keep the destination equal to the entire background. For intersecting bounds, clip each object separately and call `drawLevel(canvas, level, whole)` in paint order. With an opaque background and strictly increasing strengths, `drawOpaqueRegions` takes records such as `(sigma: 70.0, bounds: leftPanel)` and interpolates neighboring levels by variance. That option uses up to two draws. It is independent of the fixed-level benchmark.
 
 The atlas uses premultiplied display-space color, bilinear reconstruction and a 32-pixel grid. The default sparse mode can flash on detail aligned to its sampling pattern. Use `dense: true` for text, fine structure or unknown inputs and measure it on the target device. Both modes use a full-size source. The pipeline owns its shaders, the caller owns the source and returned atlas. Dispose each after its last use. Loading failure or a disposed pipeline returns null. See the [runnable example](../benchmarks/focus).
+
+### Animating individual widths
+
+For **opaque** sources, create a fitted bank once and reuse it. This constructor defaults to dense reduction. Vary the desired width on every frame without refiltering a static background.
+
+```dart
+final pipeline = HyperBlurAtlasPipeline.continuous(levels: 5);
+// After shader warm-up, once per new full-size background
+final atlas = pipeline.processImage(source)!;
+// In paint, with progress between 0 and 1
+canvas.save();
+canvas.clipPath(outlines);
+atlas.drawOpaqueRegions(canvas, ui.Offset.zero & size, [
+  (sigma: 48.0 + 56.0 * progress, bounds: leftPanel),
+  (sigma: 104.0 - 56.0 * progress, bounds: rightPanel),
+]);
+canvas.restore();
+```
+
+Choose 7 levels (default), 5 or 4. In the [model](../benchmarks/scale), their worst interpolation errors are bounded by 1, 2 or 4 codes per channel respectively. This compares against directly filtering the same reduced image at the requested width. The proof includes blend-weight rounding. GPU and texture rounding can add error. The stored widths are intentionally uneven. Use the width API for animation. Keep the same ownership and disjoint bounds rules as above.

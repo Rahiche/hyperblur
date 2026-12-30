@@ -169,4 +169,61 @@ void main() {
       input.dispose();
     });
   });
+  testWidgets(
+    'Fitted levels interpolate opaque regions across the whole range',
+    (tester) async {
+      await tester.runAsync(() async {
+        await HyperBlurShaders.warmUp(strict: true);
+        expect(
+          () => HyperBlurAtlasPipeline.continuous(levels: 6),
+          throwsArgumentError,
+        );
+        const size = ui.Rect.fromLTWH(0, 0, 1024, 512);
+        final recording = ui.PictureRecorder();
+        final scene = ui.Canvas(recording);
+        scene.drawColor(const ui.Color(0xff000000), ui.BlendMode.src);
+        scene.drawRect(
+          const ui.Rect.fromLTWH(512, 0, 512, 512),
+          ui.Paint()..color = const ui.Color(0xffffffff),
+        );
+        final pattern = recording.endRecording();
+        final input = await pattern.toImage(1024, 512);
+        pattern.dispose();
+        for (final n in [4, 5, 7]) {
+          final pipeline = HyperBlurAtlasPipeline.continuous(levels: n);
+          expect(pipeline.dense, isTrue);
+          final atlas = pipeline.processImage(input)!;
+          expect(atlas.sigmas.length, n);
+          expect(atlas.sigmas.first, 48);
+          expect(atlas.sigmas.last, 104);
+          final r = ui.PictureRecorder();
+          final c = ui.Canvas(r);
+          atlas.drawOpaqueRegions(c, size, [
+            for (int i = 0; i <= 56; i++)
+              (sigma: 48.0 + i, bounds: ui.Rect.fromLTWH(0, i * 8.0, 1024, 8)),
+          ]);
+          final pic = r.endRecording();
+          final image = await pic.toImage(1024, 512);
+          final raw = (await image.toByteData())!;
+          for (int i = 0; i <= 56; ++i) {
+            int width = 0;
+            final row = 4 * 1024 * (i * 8 + 4);
+            for (int x = 0; x < 1024; x++) {
+              final sample = raw.getUint8(row + x * 4);
+              if (sample >= 26 && sample <= 229) width++;
+            }
+            expect(raw.getUint8(row + 3), 255);
+            expect(raw.getUint8(row + 1023 * 4), greaterThan(253));
+            expect(width, closeTo(2.5631 * (48 + i), 10), reason: '$n / $i');
+          }
+          expect(raw.getUint8(4 * 1024 * 500 + 3), 0);
+          pic.dispose();
+          image.dispose();
+          atlas.dispose();
+          pipeline.dispose();
+        }
+        input.dispose();
+      });
+    },
+  );
 }

@@ -1,0 +1,45 @@
+# How many blur levels does a continuously varying radius need?
+
+For a fixed phase-balanced target family and a reduced scalar image in [0,255], **seven fitted levels suffice for worst-case interpolation error below one code**. Every convex blend of unmodified target levels with the exact requested variance, using widths in the same range, requires at least nine stored levels for that guarantee. The [benchmark guide](../../RESULTS.md#711-fewer-levels-for-continuous-blur) gives the hypotheses. The guarantee compares two filters on the **same reduced image**. Aliasing, color mapping, hardware rounding, optical defocus and perceptual quality are separate questions.
+
+## Reproduce the proofs and check the data
+
+Use Python 3.10+ from the repository root with assertions enabled. The first command verifies the published integer tables. The next two use integer bounds for all decisions. Floating-point printing at the end is for human readability.
+
+```sh
+python3 -B benchmarks/scale/generate.py --check
+python3 -B benchmarks/scale/certificate.py
+python3 -B benchmarks/scale/necessity.py
+python3 -B benchmarks/scale/report.py
+```
+
+To repeat the optional fit, run `python3 -B benchmarks/scale/search.py` with NumPy 2.6.0 and SciPy 1.18.1. The deterministic candidate search starts from log-spaced widths and adjusts each interior width and one quartic coefficient per level. Numerical solvers may terminate at slightly different points. `banks.py` contains the accepted designs and the integer rounding rule. `generate.py` writes Dart and C++ tables. Verify changes with both proofs before comparing results.
+
+## Native 4K experiment
+
+Apple M3 on macOS with Xcode and the Metal SDK, or NVIDIA L4 with CUDA 12.4, from the repository root. Run each binary three times retaining stdout separately. The Apple script also compiles the binary. The L4 measurements used Google Cloud Run Jobs with one GPU and separate process launches.
+
+```sh
+mkdir -p build
+benchmarks/scale/apple.sh > build/metal-scale.csv
+mkdir -p build/scale
+nvcc -O3 -arch=sm_89 -std=c++17 benchmarks/scale/nvidia.cu -o build/scale/nvidia
+build/scale/nvidia > build/scale/nvidia.csv
+```
+
+The test has nine banks. The fitted banks use 4, 5 or 7 filters. Controls are unmodified maximum-entropy filters with logarithmic spacing at 4, 5, 7, 9 or 12 levels and uniform width spacing at 8. For native control tables probability coefficients also use 24-bit fractional precision. Each renderer starts with four resident 3840×2160 RGBA8 inputs. The same procedural generator moves hard-edged color patches, checks and lines while a separate 8-bit map varies σ by pixel. No screen refresh throttling, UI, depth estimation, picture export or CPU readback enters the GPU timings.
+
+1. Each input is reduced to a guarded 124×72 half-float grid. Spectral reads 16 bilinear 2×2 averages per cell. Dense covers the full tile with a 32-lane reduction. Each backend uses its own hardware rounding.
+2. Two separable passes use 12 bilinear lookups per axis for the 23 taps and write half-float RGBA volumes. The host precomputes paired tap positions and a 256-entry table mapping width to an interpolated slice coordinate.
+3. Each 4K pixel reads its width map, then a trilinear 3D texture sample reconstructs space and interpolates strength in a single texture instruction. The draw writes an opaque RGBA8 output.
+
+Each process runs two shuffled warm-up rounds then 11 measured rounds. One measurement times 12 invocations, cycling through four images. The filter-only stage reuses an existing reduced grid. We use Metal command-buffer GPU timestamps or CUDA events. The report takes each process median, then the median across processes. Full-frame measurements include reduction.
+
+## Raw records
+
+Each [CSV](../results/scale) is one process. Record order is irrelevant. Cloud logs are sorted after removing logging prefixes. All quality checks run before timing.
+
+* `T,bank,dense,stage,round,milliseconds` gives GPU time per invocation. Stage 0 runs both filters alone and is stored once under dense=0. Stage 1 includes reduction, stage 2 includes the final draw.
+* `Q,bank,dense,input,meanAbsoluteError,peakAbsoluteError` compares RGB against a scalar double-precision reference that applies the exact requested kernel and bilinear interpolation to the downloaded GPU reduction. Each case checks 4,096 full-resolution pixel locations spanning all 256 width codes. The report averages per-input means across both reductions and takes the maximum observed peak. The C++ random number generator has a fixed seed per input. These samples include render-target and sampler errors. They cannot certify the hardware result on every image.
+
+The scripts deliberately report filtering and final drawing separately. A smaller volume saves intermediate storage and filtering work. The final pass touches the same number of pixels with every bank.

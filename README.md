@@ -8,6 +8,8 @@ Approximate wide-radius blur and frosted glass for Flutter. Capture one backgrou
 
 [Watch 100 merging drops](https://rahiche.github.io/hyperblur/demos.html?clip=live-depth) · [Measure the blur’s share of a frame on Android and macOS](https://rahiche.github.io/hyperblur/benchmarks.html#focus) · [Run the experiment](benchmarks/focus)
 
+[Continuous blur widths](https://rahiche.github.io/hyperblur/benchmarks.html#levels) · [Integer proofs and native GPU runs](benchmarks/scale)
+
 ## Try HyperBlur
 
 The repository version is 0.4.0. To try this code from GitHub, add the following dependency and run `flutter pub get`. Pin a commit for reproducible builds.

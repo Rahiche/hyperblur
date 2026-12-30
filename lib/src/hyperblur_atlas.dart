@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'hyperblur_scale_tables.dart';
 import 'hyperblur_shaders.dart';
 import 'hyperblur_tier.dart';
 
@@ -185,6 +186,43 @@ class HyperBlurAtlasPipeline {
       );
     }
     _taps = sigmas.map(weights).toList(growable: false);
+  }
+
+  /// Prepares four, five or seven levels for continuous [48, 104] widths.
+  ///
+  /// Use [HyperBlurAtlas.drawOpaqueRegions] to blend them by variance.
+  /// The levels are fitted jointly. Even at a stored width the kernel
+  /// differs from [weights]. The theoretical worst-case interpolation
+  /// errors relative to the direct filter on the *same reduced image* are
+  /// 4, 2 and 1 codes out of 255 for 4, 5 and 7 levels respectively. This
+  /// excludes render target quantization, GPU arithmetic and source sampling.
+  ///
+  /// Defaults to dense reduction to avoid phase-aligned sampling failures.
+  HyperBlurAtlasPipeline.continuous({
+    int levels = 7,
+    this.dense = true,
+    this.sampling = HyperBlurSampling.spectral,
+  }) : sigmas = _widths(levels) {
+    _taps = [
+      for (final row in scaleTables[levels]!)
+        [for (final tap in row) tap / (1 << 24)],
+    ];
+  }
+
+  static List<double> _widths(int levels) {
+    final rows = scaleTables[levels];
+    if (rows == null) {
+      throw ArgumentError.value(levels, 'levels', 'Expected 4, 5 or 7');
+    }
+    return List.unmodifiable(
+      rows.map((row) {
+        int moment = 0;
+        for (int i = 1; i < row.length; i++) {
+          moment += 2 * i * i * row[i];
+        }
+        return math.sqrt(256 + 1024 * moment / (1 << 24));
+      }),
+    );
   }
 
   /// The requested standard deviations in display order.

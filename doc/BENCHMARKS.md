@@ -110,3 +110,7 @@ The [export harness](https://github.com/Rahiche/hyperblur/tree/main/benchmarks/p
 ## Live motion and eight blur strengths
 
 [Depth in motion](../benchmarks/focus) includes a full-size moving source, 100 merging droplets, calibrated width and texture probes, a lighting sweep, and paired blur-on and blur-off trials on macOS and two physical Android models. Run `python3 -B benchmarks/focus/report.py` to validate the raw measurements with Python 3.10 or later. The [recordings](https://rahiche.github.io/hyperblur/demos.html?clip=live-depth) are separate from the performance runs.
+
+## Variable blur strength per pixel
+
+The [scale study](../benchmarks/scale) compares a fitted family to unmodified levels with Metal and CUDA and checks the upper and lower bounds with integer arithmetic. The GPU study generates a complete 4K texture from an 8-bit width map. The Flutter API uses per-region widths. The [native samples](../benchmarks/results/scale) exclude UI draw, display and CPU readback costs.
