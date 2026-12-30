@@ -158,3 +158,17 @@ Each entry shows median / p95 in milliseconds, aggregated across three runs as a
 At 4K, sharing work across 16-pixel segments yielded **3.16× on Linux and 3.14× on Windows** versus direct cubic on the same input and reducer. Plain interpolation and bit reversal were both close in speed to the corrected complementary implementation. Dense timings on the Linux VM varied appreciably. The three full 4K dense run medians were 9.13, 13.26 and 12.96 ms. This experiment tests the algorithm on two x86 operating systems, with no claims about optimized AVX2, AVX-512, multi-core or vendor implementations.
 
 The sampled Gaussian scores, frame-wide error summaries and adversarial tests were identical in the two x86 CSV reports. At 4K the corrected ramp averaged 55.73 dB over four synthetic inputs with a 2.70-level maximum sampled error. Direct cubic averaged 55.80 dB. The mean of per-frame RMS differences from direct cubic was 0.196 levels for corrected knots and 0.201 for plain knots. Both variants differed from cubic by at most one level over every RGB pixel at both resolutions. As on ARM, each translated comb returned 8 at every tested offset. The complementary mask still returned 255 instead of 16. These results validate the tested port and preserve the known sampler limitation.
+
+## Known integer scrolling
+
+The [M3 experiment](scroll.cpp) uses the same single-thread sigma-64 filter and fit16 drawing routine for all three methods. Verify the archived results from the repository root with `python3 -B benchmarks/scale/update_report.py`. For new runs on Apple Silicon use the following commands.
+
+```sh
+mkdir -p build/scale
+for k in 1 2 3; do
+  benchmarks/cpu/scroll.sh -DHB_SCALAR_COLUMNS > "build/scale/cpu-scalar-$k.csv"
+  benchmarks/cpu/scroll.sh > "build/scale/cpu-scroll-$k.csv"
+done
+```
+
+The first build retains the scalar column loop. Both use vectorized row sums. The optimized build specializes the measured strip widths 1, 4, 8 and 16. The two 31-pixel cases use a one-pixel residual. Rows give microseconds per frame averaged over four successive phases. `field` ends after filtering and `draw` includes all 4K pixels. The untimed initialization provides a valid previous grid. The program checks each tile and byte of all four transported frames against a full dense run. See [Section 7.18](../../RESULTS.md#718-exact-transport-of-block-sums) for the assumptions and losses.

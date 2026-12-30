@@ -132,3 +132,19 @@ python3 -B benchmarks/focus/report.py
 * `speed` uses 100 droplets. Compare explicit spectral reads (`sparse5`) with bilinear spectral (`tap5`), 16 shuffled footprints (`shuffle5`) and eight (`eight5`). `engineShuffle5` gives the engine the same shuffled input grid. `pattern` records the actual experimental sampler, so the report detects fallback.
 * `panel` draws eight rounded controls in the bottom eighth of the screen. `boxRegion5` and `shuffleRegion5` restrict preparation to that area with a filter margin. The calibration still uses full-screen strips. The pose samples every sixth pixel in the bottom eighth. `cropPeak` compares each restricted variant with its own full-grid pose. `rows` counts stored atlas rows per level.
 * `minimax` tests the new permutation on the same 100 droplets. The additional untimed `checks` array stores eight translations by eight strips. Entries give the mean of a 3×5 checker, the mean of the matching minimax binary mask, and the mean squared change in the checker channel versus the prior shift (zero placeholder at shift zero). The first two use a fixed central 256×8 patch. For the third, follow the patch one pixel right per frame. Pool mean squares over the seven transitions and eight widths, then take the square root. The strip positions, rounding and scene differ from the [separate CPU motion model](../scale#sparse-permutations-and-local-preparation).
+
+## Known source damage
+
+```sh
+python3 -B benchmarks/focus/updates_report.py
+python3 -B benchmarks/focus/build.py updates
+python3 -B benchmarks/focus/run.py bench --width 3840 --counts 8 --methods box5,cache5,gate5,adaptive5,engine5,engineGate5,clear --samples 132 --repeat 3 --output build/mac-updates.json
+python3 -B benchmarks/focus/build.py density
+python3 -B benchmarks/focus/run.py bench --width 3840 --counts 8 --methods box5,mass5,minimax5,engine5,engineGate5,clear --samples 132 --repeat 3 --output build/mac-density.json
+python3 -B benchmarks/focus/record.py --density
+python3 -B benchmarks/focus/record.py --fresh
+```
+
+For each Android session use `build.py android updates` or `build.py android density`, then the game-loop procedure above. The app knows the physical bounds of the edits. In these files the existing `lights` field indexes workloads 1 through 5. The first three cover a 10×10 blinking square, the same square plus a card changing every fourth build and a moving procedural full frame. The other two spread or pair alternating 8×16 lights. `actions` aligns the decision with the measured Flutter frame number. `edits` contains 30 untimed atlas readbacks per session. Values are operation, ideal pending bound, peak difference, sum of absolute differences, number of channels tested and, in the second suite, light count. The sparse comparator has no pending damage allowance. A zero in that field does not bound sampling error.
+
+The recordings use smoothly pulsing lights. Copy the generated `city-*` MP4s from `build/continuous` into `benchmarks/results/focus/video`, JSON into `benchmarks/results/focus` and JPEG into `docs/demos/comparisons`. Regenerate with `python3 -B benchmarks/video/catalog.py`. Counts of reused frames include recording warm-up, while the real playback sample count uses the timestamp list.

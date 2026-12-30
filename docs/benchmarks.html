@@ -41,10 +41,10 @@
     #focus th,#focus td {padding:11px 6px;font-size:clamp(12px,3.7vw,15px)}
     #exports th:first-child,#exports td:first-child {white-space:normal;overflow-wrap:anywhere}
   }
-  :is(#tracking,#sparse) .demo {border:1px solid var(--line);background:#0c1626;border-radius:18px;padding:clamp(12px,2.5vw,28px)}
+  :is(#tracking,#sparse,#updates) .demo {border:1px solid var(--line);background:#0c1626;border-radius:18px;padding:clamp(12px,2.5vw,28px)}
   .controls {display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
-  :is(#tracking,#sparse) select {font:inherit;font-size:15px;color:#d7e9fa;background:#15263e;border-radius:10px;border:1px solid #385571;padding:9px}
-  :is(#tracking,#sparse) input {width:100%;accent-color:var(--sky);cursor:ew-resize;margin:16px 0 22px}
+  :is(#tracking,#sparse,#updates) select {font:inherit;font-size:15px;color:#d7e9fa;background:#15263e;border-radius:10px;border:1px solid #385571;padding:9px}
+  :is(#tracking,#sparse,#updates) input {width:100%;accent-color:var(--sky);cursor:ew-resize;margin:16px 0 22px}
   #tracked-pixels {color:var(--sky);font-weight:600}
   .samples {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:stretch;gap:10px;font-size:clamp(12px,2vw,16px)}
   .samples canvas {width:100%;height:100%;min-width:0;min-height:0;image-rendering:pixelated}
@@ -52,23 +52,34 @@
   .samples div:last-child {font-variant-numeric:tabular-nums;text-align:right;color:var(--sky)}
   .samples i {display:inline-block;width:clamp(22px,6vw,68px);height:22px;border-radius:5px;vertical-align:middle;margin-right:8px}
   .samples div {min-height:168px}
-  :is(#continuous,#sparse) th,:is(#continuous,#sparse) td {white-space:normal;padding:12px clamp(5px,2vw,20px);font-size:clamp(12px,3.5vw,16px)}
+  :is(#continuous,#sparse,#updates) th,:is(#continuous,#sparse,#updates) td {white-space:normal;padding:12px clamp(5px,2vw,20px);font-size:clamp(12px,3.5vw,16px)}
   #sample-view {display:block;width:100%;height:auto;border-radius:10px;margin:18px 0}
   #sparse label {display:block;margin-top:16px}
   #sparse .controls {font-size:14px}
   #sparse output {color:var(--sky);font-variant-numeric:tabular-nums}
   @media(max-width:600px) {#sparse .controls {display:grid;grid-template-columns:1fr 1fr;gap:6px}#sparse select {min-width:0;font-size:13px;padding:9px 4px} #sparse th,#sparse td{font-size:clamp(11px,3vw,13px);padding:9px 4px}}
+  #pan-pattern,#updates img {display:block;width:100%;height:auto;margin:16px 0 10px;border-radius:10px}
+  #pan-query {color:var(--sky);font-size:1.3em}
+  #updates .data {margin:18px 0}
+  #updates label,.pan-legend {font-size:14px;color:#b7c9dd}
+  .pan-legend {display:flex;flex-wrap:wrap;gap:6px 18px}
+  .pan-legend span::before {content:"";display:inline-block;width:.8em;height:.8em;border-radius:2px;background:#71e1df;margin-right:6px}
+  .pan-legend span:nth-child(2)::before {background:#ffb88a}
+  .pan-legend span:last-child::before {background:#192e47;outline:1px solid #536376}
+  @media(max-width:500px) {#updates label{display:grid;gap:4px;flex:1}#updates .demo{padding:9px}#updates .controls{gap:6px}#updates select{min-width:0;width:100%}}
 </style>
 <script defer src="levels-data.js"></script>
+<script defer src="updates-data.js"></script>
+<script defer src="updates.js"></script>
 <script defer src="sparse.js"></script>
 <script defer src="motion-data.js"></script>
 <script defer src="motion.js"></script>
 </head>
 <body>
 <main>
-<nav aria-label="Main"><a href="index.html">◉ HyperBlur</a><a href="#focus">Android live</a><a href="#levels">Blur levels</a><a href="#sparse">Sparse blur</a><a href="#tracking">Motion test</a><a href="#continuous">Changing depths</a><a href="#particles">Particles</a><a href="#exports">Image exports</a><a href="#cpu">CPU</a><a href="#metal">Metal</a><a href="#cuda">CUDA</a><a href="#flutter">Flutter</a><a href="demos.html">Video gallery</a></nav>
+<nav aria-label="Main"><a href="index.html">◉ HyperBlur</a><a href="#focus">Android live</a><a href="#updates">Scrolling</a><a href="#levels">Blur levels</a><a href="#sparse">Sparse blur</a><a href="#tracking">Motion test</a><a href="#continuous">Changing depths</a><a href="#particles">Particles</a><a href="#exports">Image exports</a><a href="#cpu">CPU</a><a href="#metal">Metal</a><a href="#cuda">CUDA</a><a href="#flutter">Flutter</a><a href="demos.html">Video gallery</a></nav>
 <header>
-<div class="kicker">Performance measurements · 0.10</div>
+<div class="kicker">Performance measurements · 0.11</div>
 <h1>What does a blur cost?</h1>
 <p>Producing a small texture, writing a full image and drawing an app frame answer different questions. We timed each one separately.</p>
 <nav><a href="https://github.com/Rahiche/hyperblur/blob/main/RESULTS.md">Explore the results ↗</a><a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/results/comparisons">Raw samples</a><a href="https://github.com/Rahiche/hyperblur/blob/main/doc/BENCHMARKS.md">Repeat the experiments</a></nav>
@@ -112,6 +123,46 @@
 <p>The dense atlas and shared-grid method kept the two translated pattern averages within one 8-bit code of their expected values. The spectral method preserved one-pixel vertical stripes but flashed from 0 to 255 on a deliberately aligned pattern. Use dense reduction for unknown textures. The video shows the spectral version. Recording was off during measurement.</p>
 </details>
 <p><a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/focus">Reproduce these tests</a> · <a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/results/focus">Raw frame timings and probes</a></p>
+</section>
+<section id="updates">
+<div class="kicker">Scrolling · Apple M3 · 3840 × 2160</div>
+<h2>How much of a moving image needs another read?</h2>
+<p>When the background moves by a known whole number of pixels, most of each block is already accounted for. The strip entering one block leaves its neighbor. Keep the sums, read that strip once and share it. The previous full-size frame can be discarded.</p>
+<div class="demo">
+<div class="controls">
+<label>Direction <select id="pan-axis"><option value="vertical">Vertical</option><option value="horizontal">Horizontal</option></select></label>
+<label>Step <select id="pan-step"><option value="1">1 pixel</option><option value="2">2 pixels</option><option value="4" selected>4 pixels</option><option value="8">8 pixels</option><option value="16">16 pixels</option><option value="24">24 pixels</option><option value="28">28 pixels</option><option value="31">31 pixels</option></select></label>
+</div>
+<canvas id="pan-pattern" width="1152" height="384" aria-label="Illustration of the newly queried strips in a small group of tiles"></canvas>
+<div class="pan-legend"><span>New reads</span><span>Boundary</span><span>Covered by old sums</span></div>
+<p id="pan-detail"></p>
+<p><strong id="pan-query"></strong> of pixels in the full blocks of this 4K image need a fresh lookup. The illustration shows a small grid. This calculation excludes padding and partial blocks. Memory traffic can be higher.</p>
+<div class="data"><table>
+<thead><tr><th>Metal</th><th>Prepare · ms</th><th>With draw · ms</th></tr></thead>
+<tbody id="pan-rows"></tbody></table></div>
+<p id="pan-diff" aria-live="polite"></p>
+<p id="pan-cpu"></p>
+</div>
+<p>Both scrolling methods matched fresh integer reduction at every tested output pixel. Shared strips used less GPU time than fresh bilinear reduction in 48 of 48 comparisons, the two-image update in 41 and sparse minimax in 29. For vertical steps of 8 and 28 pixels, the two-image method had the lower median. Use a fresh blur when the translation is unknown or the content changes independently.</p>
+<details><summary>How to read the measurements</summary><p>These are GPU timings on resident images. Preparation includes reduction and five levels of filtering. The last column also includes all 8.3 million pixels with a changing per-pixel blur width. The CPU uses its own single-width filter and drawing code. Each value is the median of three process medians. Counts compare methods within a process across two axes and eight distances. No screen capture, input rendering or motion estimation was timed. These native kernels are separate from Flutter.</p></details>
+<h3>Small changes behind moving glass</h3>
+<div class="clips">
+<a href="demos.html?clip=city-lights"><img src="demos/comparisons/city-lights.jpg" loading="lazy" alt="A sunset skyline and morphing glass over pulsing lights">Watch the reused blur ↗</a>
+<a href="demos.html?clip=city-fresh"><img src="demos/comparisons/city-fresh.jpg" loading="lazy" alt="The same skyline rendered with fresh blur on every frame">Watch a fresh blur ↗</a>
+</div>
+<p>In Flutter we used a different shortcut. Each 128 × 128 neighborhood on the 32-pixel grid can tolerate up to 128 changed source pixels for a two-level error budget in the ideal model. We track the area of edits since the last refresh. If two lights crowd the same neighborhood, the blur refreshes.</p>
+<div class="data"><table>
+<thead><tr><th>Galaxy A14 5G · app fps</th><th>Spread out</th><th>Paired</th></tr></thead>
+<tbody>
+<tr class="focus"><td>Area limit</td><td>49.54</td><td>47.97</td></tr>
+<tr><td>Fresh dense</td><td>48.17</td><td>48.22</td></tr>
+<tr><td>Minimax</td><td>49.38</td><td>49.17</td></tr>
+<tr><td>Flutter grid</td><td>47.54</td><td>47.54</td></tr>
+<tr><td>Flutter with same reuse</td><td>49.59</td><td>47.40</td></tr>
+<tr><td>Blur off</td><td>58.76</td><td>57.10</td></tr>
+</tbody></table></div>
+<p>The 100-drop tests changed 144 lights on the Galaxy, 136 on the Pixel and 510 on the Mac. Spaced lights allowed reuse on every measured frame with at most two levels of difference in the stored blur probes. Pixel and Mac stayed near 120 and 60 app frames/s. The matched Flutter control reached similar speeds. Patching a local edit sometimes slowed drawing and remains opt-in.</p>
+<p><a href="https://github.com/Rahiche/hyperblur/blob/main/RESULTS.md#717-a-local-area-budget-for-reuse">Proof and limits</a> · <a href="https://github.com/Rahiche/hyperblur/tree/main/native/metal">Metal kernels</a> · <a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/results/scale">Native timings</a> · <a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/results/focus">Live samples</a></p>
 </section>
 <section id="levels">
 <div class="kicker">Continuous width · Native Metal and CUDA</div>

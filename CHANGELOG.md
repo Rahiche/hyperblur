@@ -1,5 +1,8 @@
 ## Unreleased
 
+* Added opt-in `HyperBlurAtlasCache` with physical damage rectangles, a local area budget for scattered edits, refresh diagnostics and experimental grid patching. Existing blur defaults are unchanged.
+* Added independent Metal and CPU scrolling experiments, live Flutter comparisons and two pairs of full-resolution city recordings.
+
 * Added `HyperBlurAtlasPipeline.processRegion` and `HyperBlurAtlas.coverage` for preparing and drawing a local atlas from a full-size source.
 * Added four opt-in bilinear sparse patterns, including a minimax permutation for smooth inputs. Dense fallback is automatic on older runtimes. Matching textures can cause severe flicker. Existing defaults are unchanged.
 

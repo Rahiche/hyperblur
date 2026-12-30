@@ -84,6 +84,10 @@ def scenes():
          'Sixteen bilinear samples per tile. Watch the neon signs through the moving glass. Compare with Fifty changing depths for full coverage.'),
         ('minimax-glass', 'minimax5', 'Minimax glass',
          'The same city and 100 moving drops with the new 16-sample permutation. Its error bound assumes smooth shading. Detailed repeating patterns can still flicker.'),
+        ('city-lights', 'mass5', 'City lights · Reuse',
+         'The skyline stays still while small lights change behind 100 moving drops. A local area limit lets the same blur serve the whole sequence. Compare with City lights · Fresh.'),
+        ('city-fresh', 'box5', 'City lights · Fresh',
+         'The same animated lights and glass with a fresh dense blur every frame. Use 1080p to compare motion and 4K to inspect the glass.'),
     ], len(CASES)+len(CLIPS)+len(LIVE)+2):
         captured = {}
         for key,width in SIZE.items():

@@ -490,6 +490,7 @@ void selfTest(){
     }
 }
 
+#ifndef HB_CPU_LIBRARY
 int main(int argc,char **argv){
     selfTest();
     if(argc==2 && !std::strcmp(argv[1],"test")) return 0;
@@ -513,3 +514,4 @@ int main(int argc,char **argv){
     std::fprintf(stderr,"Expected test, taps, quality, masks or time\n");
     return 2;
 }
+#endif

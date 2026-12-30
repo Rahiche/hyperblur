@@ -27,6 +27,8 @@ def build(android=False):
             "speed",
             "panel",
             "minimax",
+            "updates",
+            "density",
         ]
         if study in sys.argv
     ]
@@ -71,7 +73,7 @@ flutter:
     )
     for asset in ("light.frag", "probe.frag", "material.frag"):
         shutil.copy(HERE / asset, APP / asset)
-    for name in ["main.dart", "glass.dart", "patterns.dart"]:
+    for name in ["main.dart", "glass.dart", "patterns.dart", "updates.dart"]:
         shutil.copyfile(HERE / name, APP / "lib" / name)
     if android:
         src = APP / "android/app/src/main"

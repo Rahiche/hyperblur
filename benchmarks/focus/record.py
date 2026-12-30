@@ -18,6 +18,8 @@ VARIANTS = {
     "families": ("box5", "depth-five"),
     "material": ("gpuBox5", "liquid-focus"),
     "speed": ("shuffle5", "shuffled-glass"),
+    "density": ("mass5", "city-lights"),
+    "fresh": ("box5", "city-fresh"),
     "minimax": ("minimax5", "minimax-glass"),
 }
 

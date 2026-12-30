@@ -369,3 +369,7 @@ if __name__ == "__main__":
         capture(key, width, "liquid-focus", "gpuBox5")
         capture(key, width, "shuffled-glass", "shuffle5")
         capture(key, width, "minimax-glass", "minimax5")
+        capture(key, width, "city-lights", "mass5")
+        capture(key, width, "city-fresh", "box5")
+        city = json.loads((DATA / f"city-lights-{key}.json").read_text())
+        assert city["reused"] >= city["used"] - 1 and city["worst"] == 255 / 128

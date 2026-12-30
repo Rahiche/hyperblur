@@ -5,6 +5,8 @@ import 'hyperblur_scale_tables.dart';
 import 'hyperblur_shaders.dart';
 import 'hyperblur_tier.dart';
 
+part 'hyperblur_cache.dart';
+
 // Earlier Flutter versions only expose the two-argument setter.
 typedef _FilteredSampler =
     void Function(int, ui.Image, {ui.FilterQuality filterQuality});
@@ -618,8 +620,18 @@ class HyperBlurAtlasPipeline {
     if (_disposed || filter == null) return null;
     final reduced = _reduce(source, window);
     if (reduced == null) return null;
-    final width = reduced.width, height = reduced.height;
     final size = ui.Size(source.width.toDouble(), source.height.toDouble());
+    return _filter(reduced, size, filter, window);
+  }
+
+  // Consumes the grid handle, including on error.
+  HyperBlurAtlas _filter(
+    ui.Image reduced,
+    ui.Size size,
+    ui.FragmentProgram filter,
+    _Window? window,
+  ) {
+    final width = reduced.width, height = reduced.height;
     ui.Image current = reduced;
     try {
       for (int axis = 0; axis < 2; axis++) {
@@ -655,11 +667,10 @@ class HyperBlurAtlasPipeline {
         current.dispose();
         current = next;
       }
-      final result = HyperBlurAtlas._(current, sigmas, size, window);
-      current = source;
-      return result;
-    } finally {
-      if (!identical(current, source)) current.dispose();
+      return HyperBlurAtlas._(current, sigmas, size, window);
+    } catch (_) {
+      current.dispose();
+      rethrow;
     }
   }
 

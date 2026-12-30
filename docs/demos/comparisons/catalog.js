@@ -644,6 +644,44 @@ window.hyperBlurVideos = {
         "1080p": 3953348,
         "4k": 8938059
       }
+    },
+    {
+      "id": "city-lights",
+      "title": "City lights · Reuse",
+      "number": 42,
+      "category": "Live macOS",
+      "renderer": "macOS",
+      "fps": 60,
+      "source": "Full-resolution input",
+      "captured": {
+        "1080p": 471,
+        "4k": 256
+      },
+      "description": "The skyline stays still while small lights change behind 100 moving drops. A local area limit lets the same blur serve the whole sequence. Compare with City lights · Fresh.",
+      "repositoryVideo": true,
+      "bytes": {
+        "1080p": 3934185,
+        "4k": 8978994
+      }
+    },
+    {
+      "id": "city-fresh",
+      "title": "City lights · Fresh",
+      "number": 43,
+      "category": "Live macOS",
+      "renderer": "macOS",
+      "fps": 60,
+      "source": "Full-resolution input",
+      "captured": {
+        "1080p": 474,
+        "4k": 207
+      },
+      "description": "The same animated lights and glass with a fresh dense blur every frame. Use 1080p to compare motion and 4K to inspect the glass.",
+      "repositoryVideo": true,
+      "bytes": {
+        "1080p": 3911777,
+        "4k": 8970112
+      }
     }
   ]
 };

@@ -79,3 +79,28 @@ done
 ```
 
 These suites fix the bank to fit5. In T and Q rows the third field selects spectral (0), dense (1), shuffled (2), eight (3), shifted reversal (4) or minimax (5). Stage 1 includes full reduction and both filters. Stage 2 includes the entire draw. Stage 3 restricts just the draw to the top 270 rows. Stage 4 restricts reduction and horizontal dispatch to 22 rows and vertical dispatch to 11 rows, then writes those same 270 rows. Q rows check the scalar reference on the same grid. In the last two suites S rows record method, input index, stage and number of pixels checked after comparing every byte with a full render. Each restricted check starts with buffers left over from another image. The harness stops on disagreement. Readbacks precede all timed work.
+
+## Motion with known displacement or damage
+
+[Proofs and results](../../RESULTS.md#717-a-local-area-budget-for-reuse) · [Kernel bindings](../../native/metal/README.md) · [Interactive timings](https://rahiche.github.io/hyperblur/benchmarks.html#updates)
+
+Run from the repository root. The checker verifies the integer factorization for all 16 phase-balanced rows, exhausts tiny instances of the query problem, tests every signed displacement from 1 to 31 and checks the raw CPU and GPU files. Use Python 3.10 or later. To regenerate the website table from replacement measurements append `--write`.
+
+```sh
+python3 -B benchmarks/scale/update_report.py
+mkdir -p build/scale
+benchmarks/scale/updates.sh > build/scale/m3-updates-1.csv
+for k in 2 3; do
+  build/scale/updates > "build/scale/m3-updates-$k.csv"
+done
+for k in 1 2 3; do
+  for step in 1 2 4 8 16 24 28 31; do
+    build/scale/updates "$step" > "build/scale/m3-slide-$step-$k.csv"
+    build/scale/updates "$step" vertical > "build/scale/m3-vertical-$step-$k.csv"
+  done
+done
+```
+
+The Metal suite requires macOS, Xcode, the Metal compiler and 32 lanes per SIMD group. In `m3-updates` an interior 32×32 area changes or the image shifts by one tile. `tile` refilters the grid, `halo` refilters just its affected neighborhood and `rank` directly applies the response to an anchored tile change. `bounded` and `rankBound` truncate support to five cells. The fixed map retains unchanged destination pixels. In `moving` every output pixel is drawn. The 32-pixel copy control compares against full bilinear reduction.
+
+In `m3-slide` and `m3-vertical` the columns identify a fresh bilinear source average (`scroll`), exact integer sums (`exact`), sparse sampling (`minimax`), a matched two-image update (`slide`) or one-image shared strips (`strip`). `check` rows report the peak absolute channel difference, sum of absolute differences and count of differing channels relative to fresh integer reduction after a full draw. Both exact updates undergo another check of every guarded RGBA tile sum after 128 warm-up transports. `timing` rows give average GPU microseconds per invocation over 12 frames. `prepare` excludes the final draw. `radius` records the derived single-tile cutoff, used only by the two truncated methods. The study uses four resident test frames and precomputed displacement metadata. Real scenes require invalidation on any violation of the scroll model. Raw records live under `benchmarks/results/scale`.

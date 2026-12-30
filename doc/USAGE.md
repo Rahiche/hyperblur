@@ -202,3 +202,31 @@ final pipeline = HyperBlurAtlasPipeline.experimental(
 Call `HyperBlurShaders.warmUp()` first. Check `pipeline.usedSparsePattern` after processing. It is null before use and on the dense fallback when the runtime lacks filtered shader samplers or the asset is missing. As with other pipelines, a missing required shader can produce a null atlas.
 
 **Avoid sparse modes for unknown input, moving text or repeating detail.** A matching pattern can flash between black and white. The [interactive comparison](https://rahiche.github.io/hyperblur/benchmarks.html#sparse) lets you inspect one-pixel movement without autoplay. Measure whole frames on target devices before adopting a mode.
+
+### Reusing a dense atlas across local edits
+
+Call `await HyperBlurShaders.warmUp()` once. Create a cache per source sequence, keep it between frames, and call `cache.dispose()` when finished. The renderer must know which pixels changed, including where an object used to be, antialiasing and any shadows. Use physical source pixels. Moving glass on top of an unchanged background has empty source damage.
+
+```dart
+final cache = HyperBlurAtlasCache(levels: 5, tolerance: 2);
+
+void drawGlass(ui.Canvas canvas, ui.Image current, ui.Rect destination,
+    ui.Rect panel, List<ui.Rect>? changes) {
+  final atlas = changes == null
+      ? cache.update(current) // Unknown damage forces a fresh blur.
+      : cache.updateRegions(current, changes);
+  if (atlas == null) return; // Use your regular fallback before warm-up.
+  try {
+    canvas.save();
+    canvas.clipRect(panel);
+    atlas.drawLevel(canvas, 2, destination); // Entire background destination.
+    canvas.restore();
+  } finally {
+    atlas.dispose(); // The cache keeps its own handle.
+  }
+}
+```
+
+For one rectangle use `cache.update(current, damage: bounds)`. For many small edits use `updateRegions`. It tracks a box in each touched tile and checks every sliding 4×4 group of tiles. At tolerance 2, even hundreds of edits can qualify if no group contains more than 128 covered pixels. Repeated edits at one position count once. Skipped damage is retained until an actual refresh. Both calls return a full-coverage atlas. Inspect `lastUpdate` and `pendingBound` for the decision and ideal error allowance. A resize or omitted damage forces a rebuild. Call `reset()` on any break in the sequence.
+
+The default tolerance is zero. A positive tolerance counts extra error in 0–255 premultiplied SDR channel units relative to a fresh dense box atlas before rounding. It is independent of the blur's approximation error. A physical Pixel showed up to four levels of difference in a patch test. `incremental: true` enables an experimental source-grid patch when a refresh is needed. It can cost more than rebuilding, especially on macOS. Avoid using this cache to discover changes by reading the screen back. The separate [native Metal experiment](https://github.com/Rahiche/hyperblur/tree/main/native/metal) requires a known integer scroll and is not dispatched from Dart.

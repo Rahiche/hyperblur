@@ -16,6 +16,10 @@ python3 -B benchmarks/frequency.py > /tmp/hyperblur-frequencies.csv
 
 Python 3.10 or later, standard library only. Validation enumerates the 16 permutations and all cubic moments with integers. It checks each native sample count, median and nearest-rank p95, the working M3 quality thresholds, the counterexample, and all 44 Flutter cases. The frequency program evaluates the ideal infinite-grid model and reports impulse widths on stderr. The CSV contains coarse RMS error versus dense filtering for complex plane waves. It is separate from the GPU measurements.
 
+## Scrolling and source damage
+
+Run `python3 -B benchmarks/scale/update_report.py` and `python3 -B benchmarks/focus/updates_report.py` to check the proof calculations, measured samples and generated interactive data. See the [Metal](../benchmarks/scale/README.md#motion-with-known-displacement-or-damage), [CPU](../benchmarks/cpu/README.md#known-integer-scrolling) and [live Flutter](../benchmarks/focus/README.md#known-source-damage) protocols. The two scrolling implementations require exact integer translations. The Flutter cache requires trustworthy change bounds.
+
 ## Apple Metal
 
 Use macOS with Xcode and the Metal toolchain. Run from `benchmarks/metal` so the relative shader and JPEG paths resolve. The development system used macOS 26.3, Apple M3 and Metal language mode 3.2.

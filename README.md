@@ -18,6 +18,10 @@ For continuously varying blur from 48 to 104 physical pixels, the [benchmark gui
 
 For a toolbar or compact panel, start with dense blur and `processRegion`. It keeps the full-size source and reduces the area filtered. For known smooth backgrounds, `HyperBlurAtlasPipeline.experimental` offers four sparse patterns. The minimax layout reduced brightness changes on moving checks by 37–42% versus spectral sampling on three devices. All sparse layouts can flash on matching textures. Live Flutter speedups varied.
 
+[Explore scrolling costs](https://rahiche.github.io/hyperblur/benchmarks.html#updates) · [Watch reused glass](https://rahiche.github.io/hyperblur/demos.html?clip=city-lights) · [Compare fresh glass](https://rahiche.github.io/hyperblur/demos.html?clip=city-fresh)
+
+With reliable source damage, [HyperBlurAtlasCache](doc/USAGE.md#reusing-a-dense-atlas-across-local-edits) can skip changes whose influence is small. Its default tolerance is zero. Real-device gains were modest with a matched Flutter control. For known whole-pixel scrolling, the separate [Metal kernels](native/metal) reuse exact block sums. They matched the fresh integer output in our 4K M3 tests. [Read the assumptions and CPU results](RESULTS.md#718-exact-transport-of-block-sums).
+
 ## Try HyperBlur
 
 The repository version is 0.4.0. To try this code from GitHub, add the following dependency and run `flutter pub get`. Pin a commit for reproducible builds.
