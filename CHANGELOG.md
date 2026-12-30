@@ -1,5 +1,8 @@
 ## Unreleased
 
+* Added experimental `HyperBlurVideo` and `HyperBlurVideoController` for silent local AVC backgrounds. Android 10+ and iOS 17+ can filter hardware-decoded frames directly into Flutter textures without an intermediate full-size RGB image.
+* Added a runnable video example and physical phone measurements for full-size blur, a rounded panel and compact output. The measurements separate native rendering, video updates and Flutter frame spans.
+
 * Added opt-in `HyperBlurStream` for cached horizontal profiles, direct reduction of changing card stacks and symmetric sampling of individual frames. Existing rendering defaults remain unchanged.
 * Added physical Android feed and hardware-decoder studies, raw timings, quality checks and three new 1080p and 4K recording pairs.
 

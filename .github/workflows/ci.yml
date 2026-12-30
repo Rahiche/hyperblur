@@ -56,6 +56,7 @@ jobs:
           python3 -B benchmarks/focus/pan_report.py
           python3 -B benchmarks/focus/blend_report.py
           python3 -B benchmarks/focus/feed_report.py
+          python3 -B benchmarks/video_flutter/report.py
           python3 -B benchmarks/scale/stream_bound.py
           python3 -B benchmarks/scale/blend_bound.py
           python3 -B benchmarks/scale/generate.py --check
@@ -68,6 +69,8 @@ jobs:
           python3 -B benchmarks/scale/motion.py
           python3 -B benchmarks/scale/overlap.py
       - run: node --check docs/blend.js
+      - run: node --check docs/decoder.js
+      - run: node --check docs/decoder-data.js
       - run: node --check docs/blend-data.js
       - run: node --check docs/transport.js
       - run: node --check docs/transport-data.js

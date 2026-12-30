@@ -98,6 +98,13 @@
   .blend-row.selected i {background:#44e4d4}
   #blend-trials :is(th,td) {font-size:clamp(11px,2.6vw,15px);white-space:normal;padding:9px 2px}
   @media(max-width:600px){#blend :is(th,td){white-space:normal;font-size:clamp(11px,3vw,14px);padding:10px 4px}#blend #blend-trials :is(th,td){font-size:clamp(10px,2.1vw,12px);padding:9px 1px}.blend-row{font-size:clamp(12px,3.5vw,15px);grid-template-columns:7.6em 1fr 3.5em;gap:6px} .blend-controls select{font-size:.9rem}}
+
+  #decoder-note,#decoder-quality {color:#aec3d9;font-size:.9rem}
+  #decoder-delta {font-size:1.15rem;color:#87eed9}
+  #decoder-bars .blend-row {grid-template-columns:6em 1fr 6.3em}
+  #decoder-trials :is(td,th) {white-space:normal;font-variant-numeric:tabular-nums;font-size:clamp(11px,2.6vw,15px);padding:9px 3px}
+  #decoder details {margin-bottom:1rem}
+  #decoder h2 {overflow-wrap:anywhere}
 </style>
 <script defer src="levels-data.js"></script>
 <script defer src="pan-data.js"></script>
@@ -112,13 +119,44 @@
 </head>
 <body>
 <main>
-<nav aria-label="Main"><a href="index.html">◉ HyperBlur</a><a href="#stream">Feeds &amp; video</a><a href="#blend">Transitions</a><a href="#focus">Android live</a><a href="#transport">Pan cache</a><a href="#updates">Scrolling</a><a href="#levels">Blur levels</a><a href="#sparse">Sparse blur</a><a href="#tracking">Motion test</a><a href="#continuous">Changing depths</a><a href="#particles">Particles</a><a href="#exports">Image exports</a><a href="#cpu">CPU</a><a href="#metal">Metal</a><a href="#cuda">CUDA</a><a href="#flutter">Flutter</a><a href="demos.html">Video gallery</a></nav>
+<nav aria-label="Main"><a href="index.html">◉ HyperBlur</a><a href="#decoder">Video textures</a><a href="#stream">Feeds &amp; video</a><a href="#blend">Transitions</a><a href="#focus">Android live</a><a href="#transport">Pan cache</a><a href="#updates">Scrolling</a><a href="#levels">Blur levels</a><a href="#sparse">Sparse blur</a><a href="#tracking">Motion test</a><a href="#continuous">Changing depths</a><a href="#particles">Particles</a><a href="#exports">Image exports</a><a href="#cpu">CPU</a><a href="#metal">Metal</a><a href="#cuda">CUDA</a><a href="#flutter">Flutter</a><a href="demos.html">Video gallery</a></nav>
 <header>
-<div class="kicker">Performance measurements · 0.15</div>
+<div class="kicker">Performance measurements · 0.16</div>
 <h1>What does a blur cost?</h1>
 <p>Producing a small texture, writing a full image and drawing an app frame answer different questions. We timed each one separately.</p>
 <nav><a href="https://github.com/Rahiche/hyperblur/blob/main/RESULTS.md">Explore the results ↗</a><a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/results/comparisons">Raw samples</a><a href="https://github.com/Rahiche/hyperblur/blob/main/doc/BENCHMARKS.md">Repeat the experiments</a></nav>
 </header>
+<section id="decoder">
+<div class="kicker">Flutter · Hardware video decoding</div>
+<h2>Can we skip the RGB copy?</h2>
+<p>The app plays the same 1080p clip on each phone. The direct path reads each decoded frame on the GPU. The comparison first converts that frame to a full-size RGB texture. Both paths draw into a Flutter texture.</p>
+<div class="blend-card">
+<div class="blend-controls">
+<label>Phone<select id="decoder-device">
+<option value="iphone16pro">iPhone 16 Pro</option><option value="iphonese3">iPhone SE (3rd gen)</option>
+<option value="galaxy">Galaxy A14</option><option value="a05s">Galaxy A05s</option>
+<option value="pixel7">Pixel 7</option><option value="pixel">Pixel 9 Pro</option>
+</select></label>
+<label>Output<select id="decoder-mode">
+<option value="panel">Glass panel · 1080p video</option><option value="full">Full blur · 1080p output</option><option value="compact">Full blur · compact texture</option>
+</select></label>
+<label>Session<select id="decoder-study"></select></label>
+<label>Measure<select id="decoder-metric"></select></label>
+</div>
+<p id="decoder-delta" aria-live="polite"></p>
+<div id="decoder-bars"></div>
+<p id="decoder-note"></p>
+<details><summary>Three rounds and image checks</summary>
+<div class="data"><table id="decoder-trials"></table></div>
+<p id="decoder-quality"></p></details>
+<a id="decoder-file">Raw samples ↗</a> · <a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/video_flutter">Protocol ↗</a> · <a href="https://github.com/Rahiche/hyperblur/blob/main/doc/USAGE.md#hardware-decoded-video">Flutter usage ↗</a>
+</div>
+<p><strong>Where the time went</strong> &nbsp; Across two sessions, each panel update saved 0.43–0.48 ms on iPhone 16 Pro, 0.79–0.86 ms on iPhone SE and 1.40–1.78 ms on Galaxy A14. Pixel 7 took 0.24–0.40 ms longer despite a faster native render. Flutter frame spans varied. The second A14 session reported thermal status 3 throughout.</p>
+<p><strong>How to read this test</strong> &nbsp; Native render measures the path after decoding. Video update includes waiting for the next frame. Flutter frame span covers the app drawing an animated overlay while the video plays. These clocks overlap. Adding the measurements together would count some work twice.</p>
+<p>The panel keeps the background sharp outside a rounded rectangle. Both fully blurred modes read the whole decoder frame with dense sampling by default. The compact mode lets Flutter do the final enlargement. The full-size blur has native measurements only. The other two modes also have playback results.</p>
+</section>
+<script src="decoder-data.js"></script>
+<script src="decoder.js"></script>
 <section id="stream">
 <div class="kicker">Physical Android phones and iPhones · Changing backgrounds</div>
 <h2>When every frame is different</h2>

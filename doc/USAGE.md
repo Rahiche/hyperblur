@@ -372,3 +372,42 @@ For a custom render loop, call `HyperBlurShaders.warmUp()` before the first fram
 The optional [liquid glass example](../example/lib/live.dart) uses a reusable `HyperBlurDropPainter` and analytic pairs of drops. The painter takes shape coordinates in the supplied design size or destination-local units. Blur widths use source pixels. `bounded: false` disables the tight rectangles for comparison. On older Flutter versions without filtered shader samplers the factory returns null and the example draws a simple clipped panel.
 
 From the repository root, run `./example/run_live.sh` with a configured Flutter device. The script generates a temporary Android and iOS runner and prints its path. Use `--prepare` to generate it without launching. The generated iOS project needs a local development team for a device build. Tap to pause and resume. The [mobile study](../benchmarks/focus/README.md#live-glass-on-changing-frames) measures the underlying drawing paths. A [separate test](../benchmarks/focus/README.md#public-widget-on-physical-phones) measures the public widget with a fully redrawn scrolling feed. The example animation has no timing claim.
+
+## Hardware-decoded video
+
+Use the experimental `HyperBlurVideoController` when the app can give HyperBlur the path to a local, unprotected, upright H.264 video. The plugin owns the decoder and the output texture. It does not import another player's texture ID. It plays silent backgrounds at a constant rate. Use even-sized 8-bit SDR clips, with square pixels and no rotation metadata. The measured fixture is 1920×1080, BT.709, 30 fps. Variable frame rate, rotation, audio sync, HDR, network streaming and DRM are outside the tested scope.
+
+Android 10+ needs a hardware AVC decoder and OpenGL ES 3 with external texture sampling. iOS 17+ needs a hardware AVC decoder and Metal. Older systems keep the Dart image and canvas APIs. These minimums apply to this video feature. An unavailable hardware path reports an error. Rebuild the native app after adding the plugin.
+
+```dart
+// Open once. This example keeps the full-resolution image sharp outside
+// one rounded rectangle. The widget fits the video into a bounded parent.
+final video = await HyperBlurVideoController.openFile(
+  absolutePath,
+  mode: HyperBlurVideoMode.panel,
+  panel: const Rect.fromLTRB(.08, .14, .72, .62),
+  cornerRadius: 68,
+  sigma: 48,
+);
+
+// Inside build, after opening the controller
+Widget view = AspectRatio(
+  aspectRatio: video.size.aspectRatio,
+  child: HyperBlurVideo(controller: video),
+);
+
+// Start from a playback handler. The future runs until paused or stopped.
+await video.play(loop: true, fps: 30);
+```
+
+Use `video.pause()` when the app goes inactive. Await the playback future before restarting, rewinding or stepping. Use `await video.nextFrame()` to advance manually. It returns the presentation timestamp or null at end of file. Remove the widget and call `await video.close()` when finished. Errors from opening and advancing should be handled by the app. The [runnable example](../example/lib/video.dart) shows the lifecycle and mode switches. From the repository root run `./example/run_video.sh -d DEVICE_ID`. The generated runner uses the test reel. Use `--prepare` to configure its local development team in Xcode before an iPhone build.
+
+| Mode | What Flutter receives |
+|---|---|
+| `full` (default) | Full-size blur with native enlargement |
+| `panel` | Full-size video with one blurred rectangle. Coordinates are fractions of the source from the top left. The panel is fixed for the lifetime of the controller. |
+| `compact` | Fully blurred texture with 1/8 the width and height. Flutter performs the final enlargement. Use dimensions divisible by eight. |
+
+Each density setting starts at the original input resolution. Sigma is approximate, from 16 to 96 source pixels. The default Android reduction averages every 2×2 neighborhood, then reduces the result to the blur grid. On iOS the shader reads the decoder's two native planes directly. No intermediate full-size RGB conversion image is allocated in these playback paths. The final Flutter texture and small working textures are still necessary. The plugin does not promise that drivers, decoders or Flutter internals make no copies.
+
+Android also supports `androidReduction: HyperBlurAndroidReduction.singlePass` to gather every sample in one pass, or `stratified` to sample only a quarter of the pixels. The latter can flicker on repeating detail. Neither is a universal speed improvement. On iOS these settings leave the dense plane path unchanged. See the [physical device comparisons](https://rahiche.github.io/hyperblur/benchmarks.html#decoder).

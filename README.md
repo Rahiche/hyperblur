@@ -6,6 +6,8 @@ Approximate wide-radius blur and frosted glass for Flutter. Capture one backgrou
 
 [Compare live scrolling feeds and decoded video](https://rahiche.github.io/hyperblur/benchmarks.html#stream) · [Watch Field notes](https://rahiche.github.io/hyperblur/demos.html?clip=feed-rows) · [Use the experimental stream API](doc/USAGE.md#changing-backgrounds)
 
+[Play a hardware-decoded video in Flutter](doc/USAGE.md#hardware-decoded-video) · [Run the example](example/lib/video.dart) · [Compare native render and playback on six phones](https://rahiche.github.io/hyperblur/benchmarks.html#decoder)
+
 [Watch the morphing glass demo on macOS](https://rahiche.github.io/hyperblur/demos.html?clip=live-orbit-full) · [Compare native app timings](https://rahiche.github.io/hyperblur/benchmarks.html#particles) · [Run it locally](https://github.com/Rahiche/hyperblur/tree/main/benchmarks/live)
 
 [Watch 100 merging drops](https://rahiche.github.io/hyperblur/demos.html?clip=live-depth) · [Measure the blur’s share of a frame on Android and macOS](https://rahiche.github.io/hyperblur/benchmarks.html#focus) · [Run the experiment](benchmarks/focus)

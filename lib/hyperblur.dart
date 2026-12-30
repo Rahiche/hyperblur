@@ -8,3 +8,4 @@ export 'src/hyperblur_scope.dart';
 export 'src/hyperblur_shaders.dart';
 export 'src/hyperblur_tier.dart';
 export 'src/hyperblur_widget.dart';
+export 'src/hyperblur_video.dart';
