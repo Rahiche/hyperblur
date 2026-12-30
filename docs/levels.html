@@ -72,6 +72,7 @@ section+section{border-top:1px solid var(--line);padding-top:21px}
 <button data-mode="split" aria-pressed="false">Split</button>
 <button data-mode="error" aria-pressed="false">Error ×32</button>
 </div>
+<select id="family" aria-label="Target kernel on the reduced grid"><option value="balanced">Phase-balanced</option><option value="gaussian">Truncated Gaussian</option></select>
 <select id="resolution" aria-label="Render resolution"><option value="1920">1080p</option><option value="3840">4K</option></select>
 </div>
 <canvas id="screen" width="1920" height="1080" tabindex="0" aria-label="Two glass drops over an alpine print. Use arrow keys to move them or the split.">Enable JavaScript to use this interactive demo.</canvas>
@@ -104,7 +105,7 @@ section+section{border-top:1px solid var(--line);padding-top:21px}
 </div>
 <div class="foot">
 <div><h2>Look for a seam</h2><p>Split shows the direct filter on the left and two blended levels on the right. Drag the divider or animate the width. Error ×32 magnifies the absolute RGB differences on the reduced grid before rounding to screen colors. Black means the two agree.</p><a href="benchmarks.html#levels">Compare GPU measurements →</a></div>
-<div><h2>What the curve measures</h2><p>The graph shows the largest possible channel difference on any reduced image at each sampled width, including rounding the blend weight. Both paths use the same dense 32-pixel reduction. The browser draws a full-size original and computes the filters in JavaScript. This is a visual check. Rendering speed and hardware rounding vary by device.</p><a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/scale">Inspect the filters and proofs ↗</a></div>
+<div><h2>What the curve measures</h2><p>The graph shows the largest possible channel difference on any reduced image at each sampled width, including rounding the blend weight. Both paths use the same dense 32-pixel reduction. Choose a phase-balanced filter or a Gaussian truncated at ±11 grid cells with the same variance. The minimum number of levels for each displayed limit is the same for both when mixing neighbors linearly in variance. The browser draws a full-size original and computes the filters in JavaScript. This is a visual check. Rendering speed and hardware rounding vary by device.</p><a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/scale">Inspect the filters and proofs ↗</a></div>
 </div>
 </main>
 <script src="levels-data.js"></script><script src="levels.js"></script>

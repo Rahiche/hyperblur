@@ -136,16 +136,18 @@
     }
     return a;
   }
+  const gaussian=()=>$('family').value==='gaussian';
   function exact(sigma) {
+    const phases=gaussian()?1:4;
     let lo=0,hi=1;
     const t=new Float64Array(12),z=new Float64Array(4);
     for(let step=0;step<48;step++) {
       const m=(lo+hi)/2;z.fill(0);
       for(let j=0;j<12;j++){
-        t[j]=exp(-m*j*j);z[j%4]+=t[j];if(j)z[(12-j)%4]+=t[j];
+        t[j]=exp(-m*j*j);z[j%phases]+=t[j];if(j)z[(12-j)%phases]+=t[j];
       }
       let v=0;
-      for(let j=0;j<12;j++){t[j]/=4*z[j%4];v+=2*j*j*t[j];}
+      for(let j=0;j<12;j++){t[j]/=phases*z[j%phases];v+=2*j*j*t[j];}
       if(v<sigma*sigma/1024-.25)hi=m;else lo=m;
     }
     return t;
@@ -164,7 +166,7 @@
     return {a,b,t,weights,error:error*127.5};
   }
   function buildBank() {
-    levels=window.blurTables[count].map(row=>{
+    levels=(gaussian()?window.gaussianTables:window.blurTables)[count].map(row=>{
       const taps=row.map(n=>n/(1<<24));
       const v=taps.reduce((sum,t,i)=>sum+2*t*i*i,0);
       return {s:32*sqrt(v+.25),taps,field:filter(taps)};
@@ -280,6 +282,7 @@
   }
   $('play').onclick=()=>play(!playing);
   $('radius').oninput=e=>{play(false);s=Number(e.target.value);refresh();};
+  $('family').onchange=()=>{buildBank();refresh();};
   $('resolution').onchange=$('art').onchange=()=>{setup();refresh();};
   function toggle(group,select) {
     for(const b of $(group).querySelectorAll('button')){

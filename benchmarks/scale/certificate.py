@@ -29,11 +29,15 @@ def distance(a, b):
 
 
 @lru_cache(maxsize=512)
-def reference(p, depth):
+def reference(p, depth, phases=4):
+    assert phases in (1, 4)
     # x=p/2^depth=exp(-lambda). The common denominator cancels.
     r = [p ** (i * i) << (depth * (121 - i * i)) for i in range(12)]
-    z = [4 * sum(r[abs(j)] for j in OFFSETS if j % 4 == k) for k in range(4)]
-    w = [Q * t // z[i % 4] for i, t in enumerate(r)]
+    z = [
+        phases * sum(r[abs(j)] for j in OFFSETS if j % phases == k)
+        for k in range(phases)
+    ]
+    w = [Q * t // z[i % phases] for i, t in enumerate(r)]
     return moment(w), product(w)
 
 
@@ -41,8 +45,29 @@ def ceildiv(a, b):
     return (a + b - 1) // b
 
 
-def certify(levels, limit, kind="fit"):
-    w = bank(levels, kind)
+def knot_error(v, kernel, phases):
+    # Bound distance to an exact target level with the same moment as the
+    # rounded control. Bracket the parameter of that level from both sides.
+    depth = 38
+
+    def boundary(above):
+        lo, hi = 1 << (depth - 1), 1 << depth
+        while hi - lo > 1:
+            mid = (lo + hi) // 2
+            x = reference(mid, depth, phases)[0]
+            if x + (0 if above else MAX_V_ERROR) < v:
+                lo = mid
+            else:
+                hi = mid
+        return reference(hi if above else lo, depth, phases)
+
+    left, right = boundary(False), boundary(True)
+    assert left[0] + MAX_V_ERROR < v <= right[0]
+    return distance(kernel, left[1]) + distance(left[1], right[1]) + 3 * E
+
+
+def certify(levels, limit, kind="fit", phases=4):
+    w = bank(levels, kind, phases)
     knots = [moment(n) * MULT for n in w]
     assert all(a < b for a, b in pairwise(knots))
     assert knots[0] == 2 * Q and knots[-1] == 165 * Q // 16
@@ -52,6 +77,10 @@ def certify(levels, limit, kind="fit"):
     # nearest 8-bit mix adds at most 1/510 of one full segment's distance.
     slope = max(ceildiv(d, b - a) for d, (a, b) in zip(gaps, pairwise(knots)))
     alpha = ceildiv(max(gaps), 510)
+    # Replacing rounded log levels by exact ones at the same moments
+    # costs at most the maximum individual change, by convexity.
+    if kind == "log":
+        alpha += max(knot_error(v, k, phases) for v, k in zip(knots, kernels))
 
     def err(v, k):
         i = max(0, min(len(w) - 2, bisect_right(knots, v) - 1))
@@ -62,8 +91,8 @@ def certify(levels, limit, kind="fit"):
         )
         return ceildiv(255 * d, b - a)
 
-    lo = reference(1, 1)
-    hi = reference(1, 0)
+    lo = reference(1, 1, phases)
+    hi = reference(1, 0, phases)
     assert lo[0] + MAX_V_ERROR < knots[0] and hi[0] > knots[-1]
 
     def visit(p, depth, left, right):
@@ -82,7 +111,7 @@ def certify(levels, limit, kind="fit"):
         if bound <= limit * NORM:
             return 1, bound
         assert depth < 24, (levels, p, depth, bound / NORM)
-        mid = reference(2 * p + 1, depth + 1)
+        mid = reference(2 * p + 1, depth + 1, phases)
         n, a = visit(2 * p, depth + 1, left, mid)
         m, b = visit(2 * p + 1, depth + 1, mid, right)
         return n + m, max(a, b)
@@ -95,7 +124,9 @@ def certify(levels, limit, kind="fit"):
 
 
 if __name__ == "__main__":
-    for n, limit in zip(sorted(FIT), [4, 2, 1], strict=True):
-        certify(n, limit)
-    for n, limit in [(5, 4), (7, 2), (9, 1)]:
-        certify(n, limit, "log")
+    for phases in [4, 1]:
+        print("Phase-balanced" if phases == 4 else "Truncated Gaussian")
+        for n, limit in zip(sorted(FIT), [4, 2, 1], strict=True):
+            certify(n, limit, phases=phases)
+        for n, limit in [(5, 4), (7, 2), (9, 1)]:
+            certify(n, limit, "log", phases)

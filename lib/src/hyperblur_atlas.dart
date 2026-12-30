@@ -5,6 +5,10 @@ import 'hyperblur_scale_tables.dart';
 import 'hyperblur_shaders.dart';
 import 'hyperblur_tier.dart';
 
+// Earlier Flutter versions only expose the two-argument setter.
+typedef _FilteredSampler =
+    void Function(int, ui.Image, {ui.FilterQuality filterQuality});
+
 /// A set of wide blurs of one full-size image, packed vertically.
 ///
 /// Each [sigmas] entry is a physical-pixel standard deviation. The levels
@@ -12,6 +16,33 @@ import 'hyperblur_tier.dart';
 /// with [drawLevel], then release the returned texture with [dispose].
 class HyperBlurAtlas {
   HyperBlurAtlas._(this.image, this.sigmas, this.sourceSize);
+
+  /// Wraps an existing vertical atlas of prefiltered display-space images.
+  ///
+  /// Each 32-pixel grid must include two guard cells on each side and use
+  /// premultiplied color. Widths describe the requested physical-pixel
+  /// standard deviations. On success this object takes ownership of [image].
+  factory HyperBlurAtlas.fromGuardedImage(
+    ui.Image image, {
+    required int sourceWidth,
+    required int sourceHeight,
+    required Iterable<double> sigmas,
+  }) {
+    final widths = List<double>.unmodifiable(sigmas);
+    if (sourceWidth <= 0 ||
+        sourceHeight <= 0 ||
+        widths.isEmpty ||
+        widths.any((s) => !s.isFinite || s <= 0) ||
+        image.width != (sourceWidth + 31) ~/ 32 + 4 ||
+        image.height != ((sourceHeight + 31) ~/ 32 + 4) * widths.length) {
+      throw ArgumentError('Invalid atlas dimensions or widths');
+    }
+    return HyperBlurAtlas._(
+      image,
+      widths,
+      ui.Size(sourceWidth.toDouble(), sourceHeight.toDouble()),
+    );
+  }
 
   /// Internal grid texture including two guard texels around each level.
   final ui.Image image;
@@ -168,8 +199,8 @@ class HyperBlurAtlas {
 ///
 /// A scale-32 reduction and two packed separable passes replace one pipeline
 /// per blur strength. Each pass still does work proportional to its area.
-/// Intended for wide blurs on SDR UI artwork. [dense] spends two extra
-/// passes for full source coverage when regular fine detail is important.
+/// Intended for wide blurs on SDR UI artwork. [dense] uses two or three
+/// reduction passes for full source coverage on fine detail.
 /// Reuse the instance between frames and call [dispose] when done.
 class HyperBlurAtlasPipeline {
   /// Fix the set of strengths, in physical pixels, for this pipeline.
@@ -177,6 +208,7 @@ class HyperBlurAtlasPipeline {
     Iterable<double> widths, {
     this.sampling = HyperBlurSampling.spectral,
     this.dense = false,
+    this.bilinearReduction = false,
   }) : sigmas = List<double>.unmodifiable(widths) {
     if (sigmas.isEmpty || sigmas.length > 8) {
       throw ArgumentError.value(
@@ -198,19 +230,26 @@ class HyperBlurAtlasPipeline {
   /// excludes render target quantization, GPU arithmetic and source sampling.
   ///
   /// Defaults to dense reduction to avoid phase-aligned sampling failures.
+  /// Set [truncatedGaussian] for a normalized discrete Gaussian target on
+  /// the same radius-11 grid. Its parameter is chosen by second moment.
+  /// This family lacks the four-phase cancellation property. Use dense
+  /// reduction when selecting it. The same interpolation limits apply.
   HyperBlurAtlasPipeline.continuous({
     int levels = 7,
+    bool truncatedGaussian = false,
     this.dense = true,
+    this.bilinearReduction = false,
     this.sampling = HyperBlurSampling.spectral,
-  }) : sigmas = _widths(levels) {
+  }) : sigmas = _widths(levels, truncatedGaussian) {
+    final tables = truncatedGaussian ? gaussianScaleTables : scaleTables;
     _taps = [
-      for (final row in scaleTables[levels]!)
+      for (final row in tables[levels]!)
         [for (final tap in row) tap / (1 << 24)],
     ];
   }
 
-  static List<double> _widths(int levels) {
-    final rows = scaleTables[levels];
+  static List<double> _widths(int levels, bool gaussian) {
+    final rows = (gaussian ? gaussianScaleTables : scaleTables)[levels];
     if (rows == null) {
       throw ArgumentError.value(levels, 'levels', 'Expected 4, 5 or 7');
     }
@@ -233,6 +272,15 @@ class HyperBlurAtlasPipeline {
 
   /// When true, includes every source pixel instead of using sparse samples.
   final bool dense;
+
+  /// Requests 8x then 4x dense reduction with bilinear texture lookups.
+  /// Has no effect on a sparse pipeline. Falls back to explicit reads if
+  /// the Flutter runtime lacks the filterQuality parameter or the shader.
+  final bool bilinearReduction;
+  bool _usedBilinear = false;
+
+  /// Whether the last reduction used bilinear sampling.
+  bool get usedBilinearReduction => _usedBilinear;
 
   late final List<List<double>> _taps;
   final _reducers = <ui.FragmentShader>[];
@@ -279,36 +327,58 @@ class HyperBlurAtlasPipeline {
     return List<double>.unmodifiable(taps);
   }
 
-  /// Reads the caller-owned image once for reduction. Returns null before
-  /// shader warm-up or after disposal. The caller owns the resulting atlas.
-  HyperBlurAtlas? processImage(ui.Image source) {
+  /// Produces the guarded reduction only. The caller owns the result.
+  /// Use this to compare filtering implementations on an identical input.
+  ui.Image? reduceImage(ui.Image source) {
     final reduce = HyperBlurShaders.downsampleProgram;
-    final filter = HyperBlurShaders.atlasProgram;
-    if (_disposed || reduce == null || filter == null) return null;
+    if (_disposed || reduce == null) return null;
+    final block = HyperBlurShaders.blockProgram;
+    if (_reducers.isEmpty && dense && bilinearReduction && block != null) {
+      final shader = block.fragmentShader();
+      final Function bind = shader.setImageSampler;
+      if (bind is _FilteredSampler) {
+        _usedBilinear = true;
+        _reducers.add(shader);
+      } else {
+        shader.dispose();
+      }
+    }
     final width = (source.width + 31) ~/ 32 + 4;
     final height = (source.height + 31) ~/ 32 + 4;
     if (height * sigmas.length > 8192 || width > 8192) {
       throw ArgumentError('Atlas exceeds 8192 texels along one axis');
     }
-    final size = ui.Size(source.width.toDouble(), source.height.toDouble());
     ui.Image current = source;
     try {
       int scale = 1, pass = 0;
       while (scale < 32) {
-        final step = dense ? math.min(4, 32 ~/ scale) : 32;
+        final step = dense ? math.min(_usedBilinear ? 8 : 4, 32 ~/ scale) : 32;
         scale *= step;
         final pad = pass == 0 ? 64 ~/ scale : 0;
-        if (pass == _reducers.length) _reducers.add(reduce.fragmentShader());
+        if (pass == _reducers.length) {
+          _reducers.add((_usedBilinear ? block! : reduce).fragmentShader());
+        }
         final shader = _reducers[pass++]
           ..setFloat(0, current.width.toDouble())
           ..setFloat(1, current.height.toDouble())
-          ..setFloat(2, step.toDouble())
-          ..setFloat(3, dense ? 0 : 2)
-          ..setFloat(4, 0)
-          ..setFloat(5, 0)
-          ..setFloat(6, pad.toDouble())
-          ..setFloat(7, sampling == HyperBlurSampling.spectral ? 1 : 0)
-          ..setImageSampler(0, current);
+          ..setFloat(2, step.toDouble());
+        if (_usedBilinear) {
+          shader.setFloat(3, pad.toDouble());
+          final Function bind = shader.setImageSampler;
+          (bind as _FilteredSampler)(
+            0,
+            current,
+            filterQuality: ui.FilterQuality.low,
+          );
+        } else {
+          shader
+            ..setFloat(3, dense ? 0 : 2)
+            ..setFloat(4, 0)
+            ..setFloat(5, 0)
+            ..setFloat(6, pad.toDouble())
+            ..setFloat(7, sampling == HyperBlurSampling.spectral ? 1 : 0)
+            ..setImageSampler(0, current);
+        }
         final w = (current.width + step - 1) ~/ step + 2 * pad;
         final h = (current.height + step - 1) ~/ step + 2 * pad;
         final recorder = ui.PictureRecorder();
@@ -321,6 +391,24 @@ class HyperBlurAtlasPipeline {
         current = next;
       }
       assert(current.width == width && current.height == height);
+      return current;
+    } catch (_) {
+      if (!identical(current, source)) current.dispose();
+      rethrow;
+    }
+  }
+
+  /// Reads the caller-owned image once for reduction. Returns null before
+  /// shader warm-up or after disposal. The caller owns the resulting atlas.
+  HyperBlurAtlas? processImage(ui.Image source) {
+    final filter = HyperBlurShaders.atlasProgram;
+    if (_disposed || filter == null) return null;
+    final reduced = reduceImage(source);
+    if (reduced == null) return null;
+    final width = reduced.width, height = reduced.height;
+    final size = ui.Size(source.width.toDouble(), source.height.toDouble());
+    ui.Image current = reduced;
+    try {
       for (int axis = 0; axis < 2; axis++) {
         final recorder = ui.PictureRecorder();
         if (axis == _filters.length) {

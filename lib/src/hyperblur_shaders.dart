@@ -6,6 +6,24 @@ import 'package:flutter/foundation.dart';
 class HyperBlurShaders {
   HyperBlurShaders._();
 
+  static Future<ui.FragmentProgram?>? _blockFuture;
+  static ui.FragmentProgram? _blockProgram;
+
+  /// Dense factor-eight and factor-four reduction with bilinear sampling.
+  static ui.FragmentProgram? get blockProgram => _blockProgram;
+
+  /// Loads the optional bilinear reduction program.
+  static Future<ui.FragmentProgram?> loadBlock() {
+    return _blockFuture ??=
+        _loadProgram('packages/hyperblur/shaders/hyperblur_block.frag').then((
+          p,
+        ) {
+          if (p == null) _blockFuture = null;
+          _blockProgram = p;
+          return p;
+        });
+  }
+
   static const String _atlasAsset =
       'packages/hyperblur/shaders/hyperblur_atlas.frag';
   static const String _bnrcAsset =
@@ -76,6 +94,7 @@ class HyperBlurShaders {
       loadResidual(),
       loadTemporal(),
       loadAtlas(),
+      loadBlock(),
     ]);
     if (strict && programs.contains(null)) {
       throw StateError(

@@ -1,5 +1,8 @@
 ## Unreleased
 
+* Added a second continuous target with `truncatedGaussian: true`. Verified the minimum level counts for both target families under adjacent variance interpolation.
+* Added opt-in bilinear dense reduction, `reduceImage` and `HyperBlurAtlas.fromGuardedImage`. The new reduction falls back to explicit texture reads on older Flutter runtimes.
+
 * Added HyperBlurAtlasPipeline.continuous for fitted 4, 5 or 7 level banks on opaque scenes, plus independently executable interpolation bounds and 4K Metal and CUDA tests.
 * Added HyperBlurAtlasPipeline for up to eight wide blur strengths of one full-size image. Draw separate levels, batch disjoint patches, or interpolate between levels on opaque images. Existing rendering defaults are unchanged.
 * Added live Android and macOS measurements, texture probes and the Depth in motion demo.

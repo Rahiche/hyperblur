@@ -47,7 +47,7 @@
 <main>
 <nav aria-label="Main"><a href="index.html">◉ HyperBlur</a><a href="#focus">Android live</a><a href="#levels">Blur levels</a><a href="#particles">Particles</a><a href="#exports">Image exports</a><a href="#cpu">CPU</a><a href="#metal">Metal</a><a href="#cuda">CUDA</a><a href="#flutter">Flutter</a><a href="demos.html">Video gallery</a></nav>
 <header>
-<div class="kicker">Performance measurements · 0.7</div>
+<div class="kicker">Performance measurements · 0.8</div>
 <h1>What does a blur cost?</h1>
 <p>Producing a small texture, writing a full image and drawing an app frame answer different questions. We timed each one separately.</p>
 <nav><a href="https://github.com/Rahiche/hyperblur/blob/main/RESULTS.md">Explore the results ↗</a><a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/results/comparisons">Raw samples</a><a href="https://github.com/Rahiche/hyperblur/blob/main/doc/BENCHMARKS.md">Repeat the experiments</a></nav>
@@ -98,15 +98,16 @@
 <p><a href="levels.html">Move the glass and compare blur strengths in the browser →</a></p>
 <p>Imagine the glass getting steadily softer as it moves away. A renderer can store a few blurred versions, then blend neighboring levels as the desired width changes. We adjusted the stored filters so the blend stays closer to the requested blur between levels.</p>
 <div class="data"><table>
-<thead><tr><th>Allowed error</th><th>Standard min.</th><th>Fitted</th><th>Saved</th></tr></thead>
+<thead><tr><th>Allowed error</th><th>Direct min.</th><th>Fit min.</th><th>Saved</th></tr></thead>
 <tbody>
 <tr><td>1 / 255</td><td>9</td><td>7</td><td>22%</td></tr>
 <tr class="focus"><td>2 / 255</td><td>7</td><td>5</td><td>29%</td></tr>
 <tr><td>4 / 255</td><td>5</td><td>4</td><td>20%</td></tr>
 </tbody></table></div>
-<p>The standard column gives a proved lower bound for blending unmodified HyperBlur kernels with nonnegative weights and exact variance. The fitted column shows a construction that works. The percentages compare the number of stored levels. The bound covers interpolation on the same reduced image for strengths from 48 to 104 pixels. Source aliasing, hardware rounding and differences from a full-resolution Gaussian fall outside it.</p>
+<p><strong>Five levels are enough, and four cannot meet the two-code limit.</strong> The counts in both columns are minimums under the same rule. Store fixed widths spanning 48–104 pixels and blend the two neighboring levels linearly in variance. Direct stores the exact filter at each width. Fit allows each stored filter to change shape. The savings are in the number of levels.</p>
+<p>The result holds for two targets on a reduced grid, a phase-balanced filter and a discrete Gaussian truncated at 11 grid cells on each side. It covers all input values from 0 to 255 and both exact and rounded 8-bit blend weights. It excludes source aliasing, render-target rounding, nonlinear interpolation and differences from a full-resolution Gaussian.</p>
 <h3>Where the savings show up</h3>
-<p>At the two-code setting we stored five levels instead of seven. The two filter passes used about 24% less GPU time on the M3 and 15% less on the L4. Every 4K pixel still needs a sample from the finished texture. Most of the time goes there.</p>
+<p>The GPU tests use the phase-balanced target. At the two-code setting we stored five levels instead of seven. The two filter passes used about 24% less GPU time on the M3 and 15% less on the L4. Every 4K pixel still needs a sample from the finished texture. Most of the time goes there.</p>
 <div class="data"><table>
 <thead><tr><th>GPU · levels</th><th>Filter µs</th><th>4K sparse µs</th><th>4K dense µs</th></tr></thead>
 <tbody>

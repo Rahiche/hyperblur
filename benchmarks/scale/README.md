@@ -1,6 +1,6 @@
 # How many blur levels does a continuously varying radius need?
 
-For a fixed phase-balanced target family and a reduced scalar image in [0,255], **seven fitted levels suffice for worst-case interpolation error below one code**. Every convex blend of unmodified target levels with the exact requested variance, using widths in the same range, requires at least nine stored levels for that guarantee. The [benchmark guide](../../RESULTS.md#711-fewer-levels-for-continuous-blur) gives the hypotheses. The guarantee compares two filters on the **same reduced image**. Aliasing, color mapping, hardware rounding, optical defocus and perceptual quality are separate questions.
+The minimum level counts are **7, 5 and 4** for worst interpolation error ≤ 1, 2 and 4 channel codes out of 255. Storing exact samples of the target instead requires **9, 7 and 5**. These results hold separately for the phase-balanced and normalized truncated Gaussian targets on the same 23×23 grid. The [benchmark guide](../../RESULTS.md#711-fewer-levels-for-continuous-blur) specifies adjacent interpolation by variance, fixed endpoints, and exact or nearest 8-bit blend weights. Changing the blending rule or restricting the input class can change the answer. Aliasing, output rounding and perceptual quality are separate questions.
 
 ## Browser comparison
 
@@ -17,7 +17,7 @@ python3 -B benchmarks/scale/necessity.py
 python3 -B benchmarks/scale/report.py
 ```
 
-To repeat the optional fit, run `python3 -B benchmarks/scale/search.py` with NumPy 2.6.0 and SciPy 1.18.1. The deterministic candidate search starts from log-spaced widths and adjusts each interior width and one quartic coefficient per level. Numerical solvers may terminate at slightly different points. `banks.py` contains the accepted designs and the integer rounding rule. `generate.py` writes Dart, JavaScript and C++ tables. Verify changes with both proofs before comparing results.
+To repeat the optional fit, run `python3 -B benchmarks/scale/search.py` with NumPy 2.6.0 and SciPy 1.18.1. Append `--gaussian` for the second family. The deterministic candidate search starts from log-spaced widths and adjusts each interior width and one quartic coefficient per level. Numerical solvers may terminate at slightly different points. `banks.py` contains the accepted designs and the integer rounding rule. `generate.py` writes Dart, JavaScript and C++ tables. Verify changes with both proofs before comparing results.
 
 ## Native 4K experiment
 
@@ -31,7 +31,7 @@ nvcc -O3 -arch=sm_89 -std=c++17 benchmarks/scale/nvidia.cu -o build/scale/nvidia
 build/scale/nvidia > build/scale/nvidia.csv
 ```
 
-The test has nine banks. The fitted banks use 4, 5 or 7 filters. Controls are unmodified maximum-entropy filters with logarithmic spacing at 4, 5, 7, 9 or 12 levels and uniform width spacing at 8. For native control tables probability coefficients also use 24-bit fractional precision. Each renderer starts with four resident 3840×2160 RGBA8 inputs. The same procedural generator moves hard-edged color patches, checks and lines while a separate 8-bit map varies σ by pixel. No screen refresh throttling, UI, depth estimation, picture export or CPU readback enters the GPU timings.
+The test uses the phase-balanced family only. It has nine banks. The fitted banks use 4, 5 or 7 filters. Controls are unmodified maximum-entropy filters with logarithmic spacing at 4, 5, 7, 9 or 12 levels and uniform width spacing at 8. For native control tables probability coefficients also use 24-bit fractional precision. Each renderer starts with four resident 3840×2160 RGBA8 inputs. The same procedural generator moves hard-edged color patches, checks and lines while a separate 8-bit map varies σ by pixel. No screen refresh throttling, UI, depth estimation, picture export or CPU readback enters the GPU timings.
 
 1. Each input is reduced to a guarded 124×72 half-float grid. Spectral reads 16 bilinear 2×2 averages per cell. Dense covers the full tile with a 32-lane reduction. Each backend uses its own hardware rounding.
 2. Two separable passes use 12 bilinear lookups per axis for the 23 taps and write half-float RGBA volumes. The host precomputes paired tap positions and a 256-entry table mapping width to an interpolated slice coordinate.

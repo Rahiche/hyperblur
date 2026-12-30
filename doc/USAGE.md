@@ -153,3 +153,9 @@ canvas.restore();
 ```
 
 Choose 7 levels (default), 5 or 4. In the [model](../benchmarks/scale), their worst interpolation errors are bounded by 1, 2 or 4 codes per channel respectively. This compares against directly filtering the same reduced image at the requested width. The proof includes blend-weight rounding. GPU and texture rounding can add error. The stored widths are intentionally uneven. Use the width API for animation. Keep the same ownership and disjoint bounds rules as above.
+
+For a normalized Gaussian target truncated to ±11 grid cells, pass `truncatedGaussian: true` to `HyperBlurAtlasPipeline.continuous`. This fits a second set of levels with the same error limits. The default phase-balanced target assigns equal weight to each residue class. The Gaussian target lacks that periodic cancellation. Keep dense reduction enabled.
+
+For a two-pass dense reduction, opt in with `bilinearReduction: true`. It averages 8×8 blocks followed by 4×4 blocks using bilinear samples. The default uses three passes with explicit reads. Rounding can differ. The option requires runtime shader support for `setImageSampler` with `filterQuality`, tested here on Flutter 3.47.5. Older SDKs fall back to the explicit path. Check `pipeline.usedBilinearReduction` after processing. The original image remains full size in either case.
+
+An external renderer can supply its own packed image with `HyperBlurAtlas.fromGuardedImage`. Each level occupies a strip of ⌈width/32⌉ + 4 by ⌈height/32⌉ + 4 pixels, using two clamped guard cells on all sides. Stack strips vertically in the order of the supplied widths. The constructor checks dimensions. Filtering, registration and color handling remain the caller's responsibility. A successful construction transfers image ownership to the atlas. Use `image.clone()` for an independent handle.

@@ -71,6 +71,24 @@ void main() {
         other.dispose();
         pipeline.dispose();
         expect(pipeline.processImage(input), isNull);
+        expect(
+          () => HyperBlurAtlas.fromGuardedImage(
+            atlas.image,
+            sourceWidth: 1025,
+            sourceHeight: 801,
+            sigmas: [48],
+          ),
+          throwsArgumentError,
+        );
+        final clone = HyperBlurAtlas.fromGuardedImage(
+          atlas.image.clone(),
+          sourceWidth: w,
+          sourceHeight: h,
+          sigmas: levels,
+        );
+        expect(clone.sigmas, levels);
+        expect(clone.sourceSize, atlas.sourceSize);
+        clone.dispose();
         expect(atlas.image.width, 37);
         expect(atlas.image.height, 240);
         for (int k = 0; k < levels.length; k++) {
@@ -189,8 +207,19 @@ void main() {
         final pattern = recording.endRecording();
         final input = await pattern.toImage(1024, 512);
         pattern.dispose();
-        for (final n in [4, 5, 7]) {
-          final pipeline = HyperBlurAtlasPipeline.continuous(levels: n);
+        for (final (n, gaussian) in [
+          for (final size in [4, 5, 7])
+            for (final target in [false, true]) (size, target),
+        ]) {
+          final pipeline = HyperBlurAtlasPipeline.continuous(
+            levels: n,
+            truncatedGaussian: gaussian,
+          );
+          if (gaussian) {
+            final other = HyperBlurAtlasPipeline.continuous(levels: n);
+            expect(pipeline.sigmas[1], isNot(other.sigmas[1]));
+            other.dispose();
+          }
           expect(pipeline.dense, isTrue);
           final atlas = pipeline.processImage(input)!;
           expect(atlas.sigmas.length, n);
@@ -223,6 +252,55 @@ void main() {
           pipeline.dispose();
         }
         input.dispose();
+      });
+    },
+  );
+  testWidgets(
+    'Two-pass dense reduction covers one-pixel combs and partial tiles',
+    (tester) async {
+      await tester.runAsync(() async {
+        await HyperBlurShaders.warmUp(strict: true);
+        const w = 203, h = 165;
+        final a = HyperBlurAtlasPipeline([64], dense: true);
+        final b = HyperBlurAtlasPipeline(
+          [64],
+          dense: true,
+          bilinearReduction: true,
+        );
+        for (int phase = 0; phase < 4; phase++) {
+          final recorder = ui.PictureRecorder();
+          final c = ui.Canvas(recorder);
+          c.drawColor(const ui.Color(0xff000000), ui.BlendMode.src);
+          final ink = ui.Paint()
+            ..isAntiAlias = false
+            ..color = const ui.Color(0xffffffff);
+          for (int x = phase; x < w; x += 4) {
+            c.drawRect(ui.Rect.fromLTWH(x.toDouble(), 0, 1, h.toDouble()), ink);
+          }
+          final picture = recorder.endRecording();
+          final img = await picture.toImage(w, h);
+          picture.dispose();
+          final ref = a.reduceImage(img)!;
+          final actual = b.reduceImage(img)!;
+          final x = (await actual.toByteData())!, y = (await ref.toByteData())!;
+          expect(actual.width, 11);
+          expect(actual.height, 10);
+          expect(x.lengthInBytes, y.lengthInBytes);
+          for (int i = 0; i < x.lengthInBytes; i++) {
+            expect(
+              x.getUint8(i),
+              closeTo(y.getUint8(i), 2),
+              reason:
+                  'index=$i offset=$phase linear=${b.usedBilinearReduction}',
+            );
+          }
+          expect(x.getUint8((3 * actual.width + 3) * 4), closeTo(64, 1));
+          actual.dispose();
+          ref.dispose();
+          img.dispose();
+        }
+        a.dispose();
+        b.dispose();
       });
     },
   );
