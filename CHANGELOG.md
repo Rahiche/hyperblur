@@ -1,5 +1,8 @@
 ## Unreleased
 
+* Added opt-in `HyperBlurPanCache` for known integer translation. Interpolate a retained first pass using conditional partial sums, hardware filtering or nearest alignment. The default tolerance is zero.
+* Added native Metal kernels for multi-axis transport with declared damage, single-axis strip estimation and an exact line-history control. Added motion probes, two-resolution pan recordings and device results.
+
 * Added opt-in `HyperBlurAtlasCache` with physical damage rectangles, a local area budget for scattered edits, refresh diagnostics and experimental grid patching. Existing blur defaults are unchanged.
 * Added independent Metal and CPU scrolling experiments, live Flutter comparisons and two pairs of full-resolution city recordings.
 

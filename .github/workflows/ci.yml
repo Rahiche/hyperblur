@@ -50,6 +50,9 @@ jobs:
           python3 -B benchmarks/focus/report.py
           python3 -B benchmarks/focus/updates_report.py
           python3 -B benchmarks/scale/update_report.py
+          python3 -B benchmarks/scale/transport_report.py
+          python3 -B benchmarks/scale/pan_report.py
+          python3 -B benchmarks/focus/pan_report.py
           python3 -B benchmarks/scale/generate.py --check
           python3 -B benchmarks/scale/certificate.py
           python3 -B benchmarks/scale/necessity.py
@@ -59,6 +62,10 @@ jobs:
           python3 -B benchmarks/scale/sparse_report.py
           python3 -B benchmarks/scale/motion.py
           python3 -B benchmarks/scale/overlap.py
+      - run: node --check docs/transport.js
+      - run: node --check docs/transport-data.js
+      - run: node --check docs/pan-metal.js
+      - run: node --check docs/pan-data.js
       - run: node --check docs/updates.js
       - run: node --check docs/updates-data.js
       - run: node --check docs/sparse.js

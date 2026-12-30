@@ -567,8 +567,6 @@ class HyperBlurAtlasPipeline {
         final paint = ui.Paint()..shader = shader;
         if (pass == 1 && pan != null) {
           pan._draw(canvas, bounds, paint, step);
-        } else if (pass == 2 && pan != null && pan._reconstruct) {
-          pan._drawSecond(canvas, bounds, paint);
         } else {
           canvas.drawRect(bounds, paint);
         }

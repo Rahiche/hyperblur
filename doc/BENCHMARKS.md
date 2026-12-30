@@ -122,3 +122,15 @@ The [scale study](../benchmarks/scale) compares a fitted family to unmodified le
 The [motion verifier](../benchmarks/scale/overlap.py) generates the same worst-case bar inputs for the [interactive motion test](https://rahiche.github.io/hyperblur/benchmarks.html#tracking) and the mobile live benchmark. The [five-level controls](../benchmarks/focus#continuous-width-control-experiments) compare calibrated Flutter image filters and HyperBlur on the same dense grid with blur toggled on and off.
 
 The [sparse sampler study](../benchmarks/scale#sparse-permutations-and-local-preparation) includes a discrete minimax certificate, crop equivalence tests, tracked error on translated images, and Metal measurements with identical strip outputs. The [live app protocol](../benchmarks/focus#sparse-and-local-atlas-trials) gives all three device sessions, renderer controls and movement probes. [Compare footprints visually](https://rahiche.github.io/hyperblur/benchmarks.html#sparse).
+
+## Two-dimensional transport and smooth panning
+
+See [native setup](../benchmarks/scale/README.md#independent-damage-and-retained-strip-estimates), [live Flutter setup](../benchmarks/focus/README.md#full-resolution-pans) and the [benchmark guide](../RESULTS.md#720-motion-in-two-dimensions-with-independent-changes). Check the archived results without a GPU or cloud account using Python 3.10 or later.
+
+```sh
+python3 -B benchmarks/scale/transport_report.py
+python3 -B benchmarks/scale/pan_report.py
+python3 -B benchmarks/focus/pan_report.py
+```
+
+GPU times include all pixels in the final draw when draw is 1. App timings include the live raster stage. Reading these as interchangeable would overstate the advantage. Compare the [three devices](https://rahiche.github.io/hyperblur/benchmarks.html#transport) and [watch the pan](https://rahiche.github.io/hyperblur/demos.html?clip=skyline-midpoint).

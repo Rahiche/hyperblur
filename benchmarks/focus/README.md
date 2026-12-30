@@ -148,3 +148,24 @@ python3 -B benchmarks/focus/record.py --fresh
 For each Android session use `build.py android updates` or `build.py android density`, then the game-loop procedure above. The app knows the physical bounds of the edits. In these files the existing `lights` field indexes workloads 1 through 5. The first three cover a 10×10 blinking square, the same square plus a card changing every fourth build and a moving procedural full frame. The other two spread or pair alternating 8×16 lights. `actions` aligns the decision with the measured Flutter frame number. `edits` contains 30 untimed atlas readbacks per session. Values are operation, ideal pending bound, peak difference, sum of absolute differences, number of channels tested and, in the second suite, light count. The sparse comparator has no pending damage allowance. A zero in that field does not bound sampling error.
 
 The recordings use smoothly pulsing lights. Copy the generated `city-*` MP4s from `build/continuous` into `benchmarks/results/focus/video`, JSON into `benchmarks/results/focus` and JPEG into `docs/demos/comparisons`. Regenerate with `python3 -B benchmarks/video/catalog.py`. Counts of reused frames include recording warm-up, while the real playback sample count uses the timestamp list.
+
+## Full-resolution pans
+
+Use a Mac with the desktop Flutter SDK. The test generator translates a procedural skyline by integral physical pixels and draws 100 moving droplets. The source remains full resolution and the same image goes to the display and the filter. The cache sees displacement supplied by the generator. No video is recorded during frame timing.
+
+```sh
+python3 -B benchmarks/focus/build.py pan
+python3 -B benchmarks/focus/run.py bench --width 3840 --counts 8 --methods box5,pan5,minimax5,engine5,enginePan5,clear --samples 132 --repeat 3 --output build/mac-pan.json
+python3 -B benchmarks/focus/build.py smooth
+python3 -B benchmarks/focus/run.py bench --width 3840 --counts 8 --methods box5,pan5,linear5,mid5,engine5,clear --samples 132 --repeat 3 --output build/mac-early.json
+for mode in pan midpoint linear panfresh; do
+  python3 -B benchmarks/focus/record.py --"$mode"
+done
+python3 -B benchmarks/focus/pan_report.py
+```
+
+Use `build.py android pan` or `build.py android smooth` for the game loop on Firebase devices, as above. The archived `*-pan.json` and `*-smooth.json` use [commit 7e93137](https://github.com/Rahiche/hyperblur/tree/7e93137), where midpoint and linear reconstruct the second pass directly. Run the same smooth build command at that commit to reproduce those second-pass runs. The current smooth build corresponds to `*-early.json` and `mac-repeat.json`. It transfers partial sums during the first pass or uses hardware filtering for linear. Keep comparisons within each session.
+
+The lights field selects workloads 6, 7, 8 and 9 for an eight-pixel horizontal step, a one-pixel horizontal step, a diagonal (3,2) step and a three-pixel vertical step. The direction reverses after 48 builds. Actions are recorded per Flutter frame and include both exact alignments and approximate updates. Each method gets 24 warm-up samples. The exported atlas probes use 16 steps per pattern, reversing after eight. For the smooth builds, 7 and 9 use vertical bars plus horizontal thin lines. Probe 10 changes polarity across a field of one-pixel columns. Probe 11 uses a mirrored luminance ramp. Each entry lists peak and sum of absolute differences, channel count, peak temporal change in signed error, sum of squared temporal changes, ideal bound and reused area. Sparse has no bound or history. The original pan build stores just peak, sum and count per method plus the nearest cache's bound and area. Use the Python report with `--write` to regenerate the browser tables.
+
+For the gallery, copy the generated skyline MP4 files from build/continuous into benchmarks/results/focus/video, the JSON files into benchmarks/results/focus and the JPEG files into docs/demos/comparisons. Regenerate the catalog as above. The camera uses wall time during capture. The nearest and fresh clips were recorded with the earlier build, and midpoint and linear were recaptured with the updated implementation. The recordings have independent timestamps.

@@ -682,6 +682,82 @@ window.hyperBlurVideos = {
         "1080p": 3911777,
         "4k": 8970112
       }
+    },
+    {
+      "id": "skyline-pan",
+      "title": "Skyline · Nearest",
+      "number": 44,
+      "category": "Live macOS",
+      "renderer": "macOS",
+      "fps": 60,
+      "source": "Full-resolution input",
+      "captured": {
+        "1080p": 476,
+        "4k": 226
+      },
+      "description": "100 glass drops over a panning skyline. Nearest alignment can hold the blur in place before it jumps. Start with 1080p for motion.",
+      "repositoryVideo": true,
+      "bytes": {
+        "1080p": 3956330,
+        "4k": 9001868
+      }
+    },
+    {
+      "id": "skyline-midpoint",
+      "title": "Skyline · Midpoint",
+      "number": 45,
+      "category": "Live macOS",
+      "renderer": "macOS",
+      "fps": 60,
+      "source": "Full-resolution input",
+      "captured": {
+        "1080p": 475,
+        "4k": 242
+      },
+      "description": "The same pan, with each partial strip set halfway between its darkest and brightest possible sums. Watch the sun through the moving drops.",
+      "repositoryVideo": true,
+      "bytes": {
+        "1080p": 3957062,
+        "4k": 9020066
+      }
+    },
+    {
+      "id": "skyline-linear",
+      "title": "Skyline · Linear",
+      "number": 46,
+      "category": "Live macOS",
+      "renderer": "macOS",
+      "fps": 60,
+      "source": "Full-resolution input",
+      "captured": {
+        "1080p": 477,
+        "4k": 239
+      },
+      "description": "Ordinary linear interpolation of retained 8×8 averages. Compare the bright edges with Midpoint and Fresh at the same playback time.",
+      "repositoryVideo": true,
+      "bytes": {
+        "1080p": 3967270,
+        "4k": 9039456
+      }
+    },
+    {
+      "id": "skyline-fresh",
+      "title": "Skyline · Fresh",
+      "number": 47,
+      "category": "Live macOS",
+      "renderer": "macOS",
+      "fps": 60,
+      "source": "Full-resolution input",
+      "captured": {
+        "1080p": 477,
+        "4k": 218
+      },
+      "description": "A fresh dense blur every frame. Compare this reference with the three retained versions. Real-time capture holds more frames at 4K.",
+      "repositoryVideo": true,
+      "bytes": {
+        "1080p": 3956888,
+        "4k": 8977013
+      }
     }
   ]
 };

@@ -230,3 +230,47 @@ void drawGlass(ui.Canvas canvas, ui.Image current, ui.Rect destination,
 For one rectangle use `cache.update(current, damage: bounds)`. For many small edits use `updateRegions`. It tracks a box in each touched tile and checks every sliding 4×4 group of tiles. At tolerance 2, even hundreds of edits can qualify if no group contains more than 128 covered pixels. Repeated edits at one position count once. Skipped damage is retained until an actual refresh. Both calls return a full-coverage atlas. Inspect `lastUpdate` and `pendingBound` for the decision and ideal error allowance. A resize or omitted damage forces a rebuild. Call `reset()` on any break in the sequence.
 
 The default tolerance is zero. A positive tolerance counts extra error in 0–255 premultiplied SDR channel units relative to a fresh dense box atlas before rounding. It is independent of the blur's approximation error. A physical Pixel showed up to four levels of difference in a patch test. `incremental: true` enables an experimental source-grid patch when a refresh is needed. It can cost more than rebuilding, especially on macOS. Avoid using this cache to discover changes by reading the screen back. The separate [native Metal experiment](https://github.com/Rahiche/hyperblur/tree/main/native/metal) requires a known integer scroll and is not dispatched from Dart.
+
+## Panning a full-size background
+
+Use `HyperBlurPanCache` for a compositor that **knows** the physical displacement of the source. A new pixel at (x, y) must equal the previous pixel at (x + dx, y + dy) wherever they overlap. For example, if the camera moves right one source pixel and the content moves left, pass `dx: 1`. Newly exposed pixels can contain anything. Render any fixed foreground text and glass separately. Keep the input full size.
+
+```dart
+// Warm up once before using the cache.
+await HyperBlurShaders.warmUp();
+final cache = HyperBlurPanCache(
+  levels: 5,
+  tolerance: 8,
+  mode: HyperBlurPanMode.midpoint,
+);
+
+// Repeat for each full-size ui.Image. Steps are relative to the previous call.
+void paintPan(ui.Canvas canvas, ui.Image frame, int dx, int dy) {
+  final atlas = cache.update(frame, dx: dx, dy: dy);
+  final bounds = ui.Rect.fromLTWH(
+    0, 0, frame.width.toDouble(), frame.height.toDouble(),
+  );
+  if (atlas == null) {
+    canvas.drawImage(frame, ui.Offset.zero, ui.Paint());
+    return;
+  }
+  try {
+    atlas.drawLevel(canvas, 2, bounds);
+  } finally {
+    atlas.dispose();
+  }
+}
+
+// Call cache.reset() before unknown motion or any independent source edit.
+// Call cache.dispose() when the sequence ends.
+```
+
+Import `dart:ui` as `ui`. The caller owns each input image. Use one cache per sequence. The first call, a resize or an excessive residual rebuilds the field. Call `reset()` for fixed overlays baked into the source, changed text, reflow, fractional motion, zoom, video or a skipped input with uncertain displacement. Gesture deltas alone do not establish image correspondence.
+
+The default tolerance is zero. With hardware bilinear reduction the cache retains an exact alignment of 8×8 averages. At five levels the following options allow tradeoffs within a tolerance of eight additional ideal channel codes out of 255.
+
+* `midpoint` uses the range of possible partial sums. It reduces the worst-case error on narrow strips compared with assuming uniform brightness.
+* `linear` assumes a uniform cell. It did better on our smooth gradient.
+* `snap` rounds to a grid alignment. It can hold still and then jump. It supports residual displacement in both axes. For the other modes an inexact displacement on both axes or an unsupported first pass triggers a fresh reduction.
+
+Check `reusedRegion` and `lastBound` after a successful call. The bound applies after the fitted blur in ideal arithmetic relative to fresh dense reduction. GPU rounding, final blending and position changes of the foreground are separate. `reduceImage` exposes the guarded grid for custom comparisons. Its individual texels and a different downstream filter do not inherit that bound. Flutter frame rate did not consistently improve. [Compare devices and recordings](https://rahiche.github.io/hyperblur/benchmarks.html#transport).

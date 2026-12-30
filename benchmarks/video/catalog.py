@@ -88,6 +88,14 @@ def scenes():
          'The skyline stays still while small lights change behind 100 moving drops. A local area limit lets the same blur serve the whole sequence. Compare with City lights · Fresh.'),
         ('city-fresh', 'box5', 'City lights · Fresh',
          'The same animated lights and glass with a fresh dense blur every frame. Use 1080p to compare motion and 4K to inspect the glass.'),
+        ('skyline-pan', 'pan5', 'Skyline · Nearest',
+         '100 glass drops over a panning skyline. Nearest alignment can hold the blur in place before it jumps. Start with 1080p for motion.'),
+        ('skyline-midpoint', 'mid5', 'Skyline · Midpoint',
+         'The same pan, with each partial strip set halfway between its darkest and brightest possible sums. Watch the sun through the moving drops.'),
+        ('skyline-linear', 'linear5', 'Skyline · Linear',
+         'Ordinary linear interpolation of retained 8×8 averages. Compare the bright edges with Midpoint and Fresh at the same playback time.'),
+        ('skyline-fresh', 'box5', 'Skyline · Fresh',
+         'A fresh dense blur every frame. Compare this reference with the three retained versions. Real-time capture holds more frames at 4K.'),
     ], len(CASES)+len(CLIPS)+len(LIVE)+2):
         captured = {}
         for key,width in SIZE.items():

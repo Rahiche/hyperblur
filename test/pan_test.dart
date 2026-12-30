@@ -81,4 +81,65 @@ void main() {
       ref.dispose();
     });
   });
+  testWidgets(
+    'Interpolated strips survive reversals without integrating drift',
+    (tester) async {
+      await tester.runAsync(() async {
+        await HyperBlurShaders.warmUp(strict: true);
+        final ref = HyperBlurAtlasPipeline.continuous(
+          levels: 5,
+          bilinearReduction: true,
+        );
+        for (final mode in [
+          HyperBlurPanMode.midpoint,
+          HyperBlurPanMode.linear,
+        ]) {
+          final cache = HyperBlurPanCache(mode: mode, tolerance: 8);
+          var x = 0, y = 0;
+          for (final (dx, dy) in [
+            (0, 0),
+            (-1, 0),
+            (-3, 0),
+            (-1, 0),
+            (4, 0),
+            (1, 0),
+            (0, 3),
+            (0, -2),
+            (0, -1),
+            (1, 1),
+          ]) {
+            x += dx;
+            y += dy;
+            final frame = await scene([
+              for (int i = -1; i <= 6; i++)
+                ui.Rect.fromLTWH(64.0 * i - x, 67.0 - y, 33, 120),
+              ui.Rect.fromLTWH(16.0 - x, 126.0 - y, 156, 1),
+            ]);
+            final result = await read(cache.update(frame, dx: dx, dy: dy)!);
+            final control = await read(ref.processImage(frame)!);
+            final peak = Iterable.generate(
+              result.length,
+              (i) => (result[i] - control[i]).abs(),
+            ).reduce(math.max);
+            expect(
+              peak,
+              lessThanOrEqualTo(cache.lastBound.ceil() + 2),
+              reason: '$mode $x $y',
+            );
+            if (cache.usedBilinearReduction && x == -1 && y == 0) {
+              expect(
+                cache.lastBound,
+                cache.codesPerPixel *
+                    (mode == HyperBlurPanMode.linear ? 1.75 : 1),
+              );
+            }
+            if (dx == 1 && dy == 1) expect(cache.reusedRegion.isEmpty, true);
+            frame.dispose();
+          }
+          cache.dispose();
+        }
+        ref.dispose();
+      });
+    },
+  );
 }

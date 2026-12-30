@@ -48,7 +48,6 @@ class HyperBlurPanCache {
   final HyperBlurPanMode mode;
   final HyperBlurAtlasPipeline _pipeline;
   ui.FragmentShader? _shader;
-  bool _reconstruct = false;
   ui.Image? _anchor;
   ui.Size _size = ui.Size.zero;
   ui.Rect _valid = ui.Rect.zero;
@@ -127,7 +126,6 @@ class HyperBlurPanCache {
     final old = _anchor;
     final x = (_x / step).round() * step;
     final y = (_y / step).round() * step;
-    _reconstruct = false;
     final residual = (_x - x).abs() + (_y - y).abs();
     final interpolating = mode != HyperBlurPanMode.snap && residual != 0;
     final error =
@@ -168,7 +166,6 @@ class HyperBlurPanCache {
       keep.width / step,
       keep.height / step,
     );
-    _reconstruct = interpolating;
     if (!interpolating) {
       c.drawImageRect(
         old,
@@ -179,11 +176,24 @@ class HyperBlurPanCache {
           ..filterQuality = ui.FilterQuality.none
           ..isAntiAlias = false,
       );
+    } else if (mode == HyperBlurPanMode.linear) {
+      c.save();
+      c.clipRect(dst, doAntiAlias: false);
+      c.drawImage(
+        old,
+        ui.Offset(-_x / 8, -_y / 8),
+        ui.Paint()
+          ..filterQuality = ui.FilterQuality.low
+          ..blendMode = ui.BlendMode.src,
+      );
+      c.restore();
+    } else {
+      _drawMidpoint(c, dst);
     }
     _edges(c, bounds, dst, shader);
   }
 
-  void _drawSecond(ui.Canvas c, ui.Rect bounds, ui.Paint fresh) {
+  void _drawMidpoint(ui.Canvas c, ui.Rect dst) {
     final old = _anchor!;
     final dx = _x % 8, dy = _y % 8;
     final shader = _shader ??= HyperBlurShaders.panProgram!.fragmentShader();
@@ -195,16 +205,8 @@ class HyperBlurPanCache {
       ..setFloat(4, dx != 0 ? 1 : 0)
       ..setFloat(5, dy != 0 ? 1 : 0)
       ..setFloat(6, (dx + dy) / 8)
-      ..setFloat(7, mode == HyperBlurPanMode.midpoint ? 1 : 0)
       ..setImageSampler(0, old);
-    final dst = ui.Rect.fromLTWH(
-      2 + _reused.left / 32,
-      2 + _reused.top / 32,
-      _reused.width / 32,
-      _reused.height / 32,
-    );
     c.drawRect(dst, ui.Paint()..shader = shader);
-    _edges(c, bounds, dst, fresh);
   }
 
   static void _edges(

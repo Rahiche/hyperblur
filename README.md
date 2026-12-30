@@ -22,6 +22,8 @@ For a toolbar or compact panel, start with dense blur and `processRegion`. It ke
 
 With reliable source damage, [HyperBlurAtlasCache](doc/USAGE.md#reusing-a-dense-atlas-across-local-edits) can skip changes whose influence is small. Its default tolerance is zero. Real-device gains were modest with a matched Flutter control. For known whole-pixel scrolling, the separate [Metal kernels](native/metal) reuse exact block sums. They matched the fresh integer output in our 4K M3 tests. [Read the assumptions and CPU results](RESULTS.md#718-exact-transport-of-block-sums).
 
+For a rigid integer pan, [HyperBlurPanCache](doc/USAGE.md#panning-a-full-size-background) can reuse the first reduction while refreshing exposed edges. The midpoint mode bounds errors from partial strips. A separate native M3 test used about a third less GPU time than fresh dense blur, with similar speeds for simpler history methods. The Flutter Mac app saved raster time in two sessions. Neither Android device showed a reliable frame-rate improvement. [Explore the limits](https://rahiche.github.io/hyperblur/benchmarks.html#transport) · [Watch the pan](https://rahiche.github.io/hyperblur/demos.html?clip=skyline-midpoint)
+
 ## Try HyperBlur
 
 The repository version is 0.4.0. To try this code from GitHub, add the following dependency and run `flutter pub get`. Pin a commit for reproducible builds.

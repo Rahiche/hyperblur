@@ -104,3 +104,25 @@ done
 The Metal suite requires macOS, Xcode, the Metal compiler and 32 lanes per SIMD group. In `m3-updates` an interior 32×32 area changes or the image shifts by one tile. `tile` refilters the grid, `halo` refilters just its affected neighborhood and `rank` directly applies the response to an anchored tile change. `bounded` and `rankBound` truncate support to five cells. The fixed map retains unchanged destination pixels. In `moving` every output pixel is drawn. The 32-pixel copy control compares against full bilinear reduction.
 
 In `m3-slide` and `m3-vertical` the columns identify a fresh bilinear source average (`scroll`), exact integer sums (`exact`), sparse sampling (`minimax`), a matched two-image update (`slide`) or one-image shared strips (`strip`). `check` rows report the peak absolute channel difference, sum of absolute differences and count of differing channels relative to fresh integer reduction after a full draw. Both exact updates undergo another check of every guarded RGBA tile sum after 128 warm-up transports. `timing` rows give average GPU microseconds per invocation over 12 frames. `prepare` excludes the final draw. `radius` records the derived single-tile cutoff, used only by the two truncated methods. The study uses four resident test frames and precomputed displacement metadata. Real scenes require invalidation on any violation of the scroll model. Raw records live under `benchmarks/results/scale`.
+
+## Independent damage and retained strip estimates
+
+Run from the repository root on a Mac with Xcode and the Metal toolchain. The first command for each suite builds the binary. Repeat in separate processes on an idle machine. These commands write local copies under build.
+
+```sh
+mkdir -p build/scale
+for suite in transport pan; do
+  benchmarks/scale/"$suite".sh > "build/scale/$suite-1.csv"
+  for i in 2 3; do
+    "build/scale/$suite" > "build/scale/$suite-$i.csv"
+  done
+done
+python3 -B benchmarks/scale/transport_report.py
+python3 -B benchmarks/scale/pan_report.py
+```
+
+The reports validate the committed m3-transport-{1,2,3}.csv and m3-pan-{1,2,3}.csv archives and regenerate the site tables in memory for comparison. To add a separate measurement set, copy new logs to matching paths in benchmarks/results/scale, then run both checkers with `--write`. Do not combine machines within a set. The driver, kernels, bounds and resource requirements are linked in [native/metal](../../native/metal).
+
+* Transport uses edits 0 for rigid movement, 1 for a changing fixed card, 2 for the card plus many independent blinking points, 3 for a validation-only cumulative change. A timing row averages 36 frames in microseconds. Check rows compare all output channels with a fresh integer reduction. For the stateful methods blockDelta is the maximum error in integer channel sums, budget is the largest outstanding count and carried counts cells with positive debt. Dense and minimax do not expose integer state. Their zero state columns are placeholders.
+* Pan uses axes 0 and 1 for one-pixel horizontal and three-pixel vertical motion. Each timing sample averages 32 frames including four anchor builds. Rows with us equal to zero are quality checks. The columns peak and sum measure absolute differences against a fresh integer grid drawn through the same filter. Jump and squares give the maximum absolute and summed squared changes in signed error. Alpha is constant and the summary divides by RGB samples. Reference creation and CPU readbacks occur outside timing.
+* Both use draw 0 for preparation through both filter axes and draw 1 for the entire output. Every timed input and width map resides on the GPU before submission. The screen is never read back during the timed batches.
