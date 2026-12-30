@@ -14,15 +14,31 @@
     split32: 'Split 32', mirror: 'Mirror 32', split16: 'Split 16', minimax: 'Minimax 16',
     splitGrid: 'Split grid', lattice: 'Regular grid', clear: 'No blur'
   };
-  const studies = {feed:'First · cache and copy', strip:'Second · direct strips',
+  const metal = {
+    rgbDense: 'RGB + dense', pairedDense: 'Paired dense', planes: 'Dense planes',
+    thinY: 'Sparse luma', thinUV: 'Sparse chroma', thinBoth: 'Both sparse',
+    lattice: 'Grid · group', laneGrid: 'Grid · thread',
+    lane16: 'Minimax 16', lane32: 'Mirror 32',
+    triangle: 'Full triangle', cellRGB: 'Cells · RGB', cellPlanes: 'Cells · planes',
+    cellPaired: 'Cells · paired', cell16: 'Cells · minimax', cellGrid: 'Cells · grid',
+    planeDraw: 'Specialized', boundedDraw: 'Skip pose', clear: 'No blur'
+  };
+  const studies = {feed:'Cache and copy', strip:'Direct strips',
+    a:'Metal · session A', b:'Metal · session B',
+    'cells-a':'Draw controls · A', 'cells-b':'Draw controls · B',
     video:'First · direct reads', split:'Second · split reads',
     stages:'Third · isolated costs', replay:'Repeat · isolated costs'};
   const measures = {
     feed:['App frames / second', 'Build median · ms', 'Raster median · ms',
-      'Raster p95 · ms', 'Frame span p95 · ms', 'Long gaps · %'],
-    video:['Blur preparation · ms', 'Complete draw · ms', 'Unpaced frames / second', 'Acquire frame · ms']
+      'Raster p95 · ms', 'Frame span p95 · ms', 'Long gaps · %', 'Frame span median · ms',
+      'Raster median · % of frame budget', 'Frame span median · % of frame budget'],
+    video:['Blur preparation · ms', 'Complete draw · ms', 'Unpaced frames / second', 'Acquire frame · ms'],
+    metal:['Blur preparation · GPU ms', 'Complete draw · GPU ms',
+      'Preparation · % of frame budget', 'Complete draw · % of frame budget']
   };
   const isVideo = () => load.value === 'video';
+  const isApple = () => phone.value.startsWith('iphone');
+  const isMetal = () => isApple() && isVideo();
   const current = () => (isVideo() ? window.hbStream.video : window.hbStream.feed)[phone.value];
   function choices(el, entries, preferred) {
     el.replaceChildren(...entries.map(([k, title]) => new Option(title, k)));
@@ -30,45 +46,58 @@
   }
   function reset() {
     const keys = Object.keys(current());
-    choices(session, keys.map(k => [k, studies[k]]), isVideo() ? keys.at(-1) : 'feed');
+    choices(session, keys.map(k => [k, studies[k]]), isMetal() ? 'b' : isVideo() ? keys.at(-1) : 'feed');
     measuresForSession();
   }
   function measuresForSession() {
-    const options = Object.entries(isVideo() ? measures.video : measures.feed);
-    const prep = ['stages','replay'].includes(session.value);
+    let options = Object.entries(isMetal() ? measures.metal : isVideo() ? measures.video : measures.feed);
+    const prep = isMetal() || ['stages','replay'].includes(session.value);
     if (isVideo() && !prep) options.shift();
-    choices(metric, options, isVideo() && !prep ? '1' : '0');
+    if (isMetal() && current()[session.value].differences) {
+      options = options.filter(([id]) => id === '1' || id === '3');
+    }
+    const first = isVideo() ? (prep && !isMetal() ? '0' : '1') : (isApple() ? '2' : '0');
+    choices(metric, options, first);
     render();
   }
   function render() {
     const d = current()[session.value], v = isVideo(), m = Number(metric.value);
+    get('errors').hidden = !v;
+    const error = v ? Number(get('error').value) : 0;
+    const budget = v ? isMetal() && m >= 2 : m >= 7;
+    const hz = window.hbStream.feed[phone.value].feed.size[2];
+    const column = !budget ? m : v ? m - 2 : m === 7 ? 2 : 6;
+    const period = budget ? ' The reference budget is '+(1000/hz).toFixed(2)+' ms at '+hz+' Hz. The percentages describe a share of this reference interval.' : '';
     const source = v ? d.chart : d.stats[load.value];
     const rows = [];
-    for (const [k,title] of Object.entries(v ? video : feed)) {
+    for (const [k,title] of Object.entries(isMetal() ? metal : v ? video : feed)) {
       if (!source[k]) continue;
-      const values = v ? source[k][0][m] : source[k].map(x => x[m]);
+      const times = v ? source[k][0][column] : source[k].map(x => x[column]);
+      const values = budget ? times.map(t => t * hz / 10) : times;
       if (!values.length) continue;
       const quality = v ? source[k][1] : d.qa[{
         gpuRows5:'rows',gpuCopy5:'rows',gpuStrip5:'strip',gpuThin5:'thin',gpuMirror5:'mirror',
         gpuMinimax5:'minimax',gpuAll5:'all'
       }[k]];
       const [low,mid,high] = [...values].sort((a,b) => a-b);
-      rows.push({title,values,low,mid,high,peak:quality?.[v ? 1 : 0]});
+      rows.push({title,values,low,mid,high,peak:quality?.[error]});
     }
-    const rate = v ? m === 2 : m === 0;
-    const fmt = n => n.toFixed(rate ? 1 : 2);
+    const rate = v ? !isMetal() && m === 2 : m === 0;
+    const fmt = n => budget ? n.toFixed(2)+'%' : n.toFixed(rate ? 1 : isMetal() ? 3 : 2);
     const best = (rate ? Math.max : Math.min)(...rows.filter(r => !/No blur|Clear/.test(r.title)).map(r => r.mid));
     const max = Math.max(1,...rows.map(r => r.high));
     const pct = n => 100*n/max + '%';
     const heat = d.thermal.some(n=>n>0) ? ' · Thermal status ' + d.thermal.join(', ') + ' reported' : '';
-    get('meta').textContent = (v ? d.width+' × '+d.height+' · 112 decoded frames' :
-      d.size[0]+' × '+d.size[1]+' · '+d.size[2]+' Hz · 108 app frames') +
+    get('meta').textContent = (isMetal() ? d.gpu+' · ' : '') +
+      (v ? d.width+' × '+d.height+' · 112 decoded frames' :
+      d.size[0]+' × '+d.size[1]+' · '+d.size[2]+(isApple() ? ' Hz maximum' : ' Hz')+' · 108 app frames') +
       ' per round · ' + (rate ? 'Higher is better' : 'Lower is better') + heat;
     const bars = get('bars'), table = get('trials');
     bars.replaceChildren();
     table.replaceChildren();
     const head = table.createTHead().insertRow();
-    for (const title of ['Method','Run 1','Run 2','Run 3','Peak Δ']) {
+    const errorLabel = ['Peak Δ','Peak Δ','Motion Δ','Image Δ'][error];
+    for (const title of ['Method','Run 1','Run 2','Run 3',errorLabel]) {
       const cell = document.createElement('th');
       cell.scope = 'col';
       cell.textContent = title;
@@ -91,19 +120,39 @@
       [r.title,...r.values.map(fmt),r.peak ?? '—'].forEach(s => tr.insertCell().textContent = s);
     }
     get('note').textContent = 'Bars show the median. White ticks span the three rounds. Teal marks the best measured blur median for this metric. ' +
-      (v ? ['Preparation ends after all five blur levels. It includes the RGB copy where used. Each timing waits for GPU completion.',
+      (isMetal() ? [
+        'GPU time covers reduction and all five blur levels, including RGB staging where used. The decoder supplies fresh luma and chroma planes each frame.',
+        'GPU time covers preparation and a full offscreen render with moving glass. Decoding and display presentation are excluded. Android measures a different interval.'][column] +
+        period :
+      v ? ['Preparation ends after all five blur levels. It includes the RGB copy where used. Each timing waits for GPU completion.',
         'Synchronized draw includes the full video, five blur levels and droplets. Decoder acquisition and buffer swap are outside this interval.',
-        'Unpaced throughput includes acquisition, rendering, swap and pacing. The clip normally plays at 30 fps. This measures capacity, not display rate.',
+        'Unpaced throughput includes acquisition, rendering, swap and pacing. The clip normally plays at 30 fps. This measures processing capacity.',
         'Decoder acquisition ends when the new frame is latched. It can include waits for the previous frame.'][m] :
-        'Flutter reports app frames and rendering stages. A long gap spans more than 1.5 refresh periods. The last two rows use separate clips for the droplets.');
-    get('quality').textContent = 'Peak Δ is the largest channel difference over all five stored levels against fresh dense blur in ' +
-      (v ? '48 decoded frames. RGB + dense is the reference. The dense labels count decoder lookups per first-pass output.' :
-        '16 probes with a chart updating every frame. The same probes apply across all three loads.') +
-      ' Units are levels out of 255. A dash means the comparison is unavailable or inapplicable.';
-    get('file').href = 'https://github.com/Rahiche/hyperblur/blob/main/benchmarks/results/focus/'+phone.value+'-'+session.value+'.json';
+        'Flutter reports app frames and rendering stages. Frame span runs from vsync to raster finish and excludes display presentation. A long gap spans more than 1.5 refresh periods. ' +
+        (isApple() ? 'The threshold uses the screen maximum and can count intentional refresh changes. ' : '') +
+        'The last two rows use separate clips for the droplets.' + period);
+    const qualityNotes = [
+      'Peak Δ compares all five stored blur levels against fresh dense blur at 16 positions with an animated chart. The same probes apply across the three loads.',
+      'Peak Δ compares all five stored levels over '+(isMetal() ? '128' : '48')+' decoded frames.',
+      'Motion Δ measures the largest change in signed error between adjacent frames at the same stored position. It includes scene cuts. '+(isMetal() ? 'All 127 frame pairs were checked.' : 'The probes sample 31 adjacent pairs.'),
+      'Image Δ compares complete output images on '+(isMetal() ? 'the first and last frame of each shot (eight frames).' : 'four decoded frames (8, 32, 64 and 96).')
+    ];
+    get('quality').textContent = qualityNotes[error] +
+      (v ? ' The reference is RGB + dense. ' : ' ') +
+      'Differences are in color levels out of 255. A dash means the comparison is unavailable or inapplicable.';
+    if (d.differences) {
+      get('note').textContent += ' Full triangle moves the dense draw to a fragment shader. Cells share pose calculations across each droplet pair. Specialized uses a dedicated compute shader. Skip pose also avoids shape calculations outside the possible glass area. No blur uses the original draw with this shortcut disabled.';
+      const peak = Math.max(...Object.values(d.differences).map(v => v[0]));
+      get('quality').textContent += ' Across every output pixel of all 128 frames, the four alternative dense-plane draws differed from Dense planes by at most '+peak+' out of 255 per channel.';
+    }
+    const root = 'https://github.com/Rahiche/hyperblur/blob/main/';
+    get('file').href = root+'benchmarks/results/'+(isMetal() ? 'metal-video/' : 'focus/')+phone.value+'-'+session.value+'.json';
+    get('protocol').href = root+(isMetal() ? 'benchmarks/ports/metal_video'+(d.differences ? '#full-scene-composition-controls' : '') :
+      isApple() ? 'benchmarks/focus#physical-iphone-runs' : 'doc/BENCHMARKS.md#changing-backgrounds-on-android');
   }
   [phone,load].forEach(s => s.addEventListener('change',reset));
   session.addEventListener('change',measuresForSession);
   metric.addEventListener('change',render);
+  get('error').addEventListener('change',render);
   reset();
 })();

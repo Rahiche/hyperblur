@@ -158,3 +158,16 @@ python3 -B benchmarks/focus/feed_report.py
 ```
 
 The last command also validates the web data. Add `--write` to regenerate it. Report each phone and session separately. The per-frame times in the native study end at GPU completion and include host work. Flutter's raster duration and app frame intervals answer different questions.
+
+## Changing backgrounds on iPhone
+
+The [live Flutter sessions](../benchmarks/focus/README.md#physical-iphone-runs) include full-size scrolling with occasional edits, one chart changing, and all visible cards regenerated. Compare the raster and total frame-span distributions when app cadence reaches the refresh ceiling. The separate [Metal video sessions](../benchmarks/ports/metal_video) time GPU command buffers for fresh 1080p decoder frames. These exclude decoder acquisition, display and readback. The [interactive chart](https://rahiche.github.io/hyperblur/benchmarks.html#stream) links each session to its own raw data.
+
+Run the following checks from the root. The second command also verifies all Android sessions and the generated chart.
+
+```sh
+python3 -B benchmarks/ports/metal_video/report.py benchmarks/results/metal-video/*.json
+python3 -B benchmarks/focus/feed_report.py
+```
+
+Use the app’s physical dimensions for the feed. The third-generation SE in Test Lab rendered 1334×750 in landscape, although the device catalog listed 1136×640 at the time of the runs. The app dimensions agree with [Apple’s display specifications](https://support.apple.com/en-us/111866).

@@ -15,6 +15,14 @@ ROOT = DATA.parents[2]
 sys.path.insert(0, str(ROOT / "benchmarks/ports/gles"))
 from video import report as decoder
 
+sys.path.insert(0, str(ROOT / "benchmarks/ports"))
+from metal_video import report as metal
+
+IPHONES = {
+    "iphone16pro": ((2622, 1206, 120), "Apple A18 Pro GPU", "18.3"),
+    "iphonese3": ((1334, 750, 60), "Apple A15 GPU", "26.3"),
+}
+
 COMMON = "gpuRows5 gpuThin5 gpuBox5 gpuEngine5 gpuMirror5 gpuClear clear box5"
 SOURCES = {
     "feed": COMMON + " gpuCopy5 gpuMinimax5",
@@ -22,7 +30,7 @@ SOURCES = {
 }
 
 
-def check(device, study, *, iphone=None, screen=None):
+def check(device, study, *, iphone=None, screen=None, version=None):
     data = json.loads((iphone or DATA / f"{device}-{study}.json").read_text())
     if "error" in data:
         raise ValueError(data["error"])
@@ -31,6 +39,8 @@ def check(device, study, *, iphone=None, screen=None):
     meta = data["feed"]
     if iphone:
         assert data["os"] == "ios" and data["osVersion"]
+        if version:
+            assert data["osVersion"].startswith("Version " + version + ".")
         assert w > h > 0 and abs(meta["maximumHz"] - hz) < 0.5
         assert 0 < data["refresh"] <= hz + 0.5
         print(data["osVersion"], "display Hz", data["refresh"], "maximum Hz", hz)
@@ -107,7 +117,8 @@ def check(device, study, *, iphone=None, screen=None):
         assert all(a < b for k in ("frames", "vsync") for a, b in pairwise(r[k]))
         assert seen.isdisjoint(r["frames"])
         seen.update(r["frames"])
-        stats[r["lights"]][r["method"]].append([round(v, 4) for v in metrics(r, hz)])
+        times = metrics(r, hz) + [median(r["total"]) / 1000]
+        stats[r["lights"]][r["method"]].append([round(v, 4) for v in times])
     print(
         device,
         study,
@@ -149,6 +160,21 @@ if __name__ == "__main__":
         sys.exit(0)
     video = decoder.verify()
     feed = {d: {s: check(d, s) for s in SOURCES} for d in decoder.DEVICES}
+    for device, (screen, gpu, version) in IPHONES.items():
+        video[device] = {}
+        for trial in ("a", "b", "cells-a", "cells-b"):
+            path = DATA.parent / "metal-video" / f"{device}-{trial}.json"
+            result = metal.report(path)
+            assert result["gpu"] == gpu and result["os"].startswith("Version " + version + ".")
+            assert ("differences" in result) == trial.startswith("cells-")
+            video[device][trial] = result
+        feed[device] = {}
+        for study in SOURCES:
+            path = DATA / f"{device}-{study}.json"
+            feed[device][study] = check(device, study, iphone=path, screen=screen, version=version)
+    for trial in ("a", "b"):
+        result = metal.report(DATA.parent / "metal-video" / f"m3-cells-{trial}.json")
+        assert result["gpu"] == "Apple M3" and "differences" in result
     result = (
         "window.hbStream = "
         + json.dumps(dict(video=video, feed=feed), separators=(",", ":"))

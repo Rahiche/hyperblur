@@ -78,6 +78,7 @@
   #stream .clips img {object-fit:cover}
   #stream :is(th,td) {white-space:normal;font-size:clamp(11px,2.7vw,15px);padding:9px 3px}
   #stream-meta,#stream-note,#stream-quality {color:#aec3d9;font-size:.89rem}
+  #stream-errors[hidden] {display:none}
   #stream-bars .blend-row {grid-template-columns:minmax(7.6em,10em) minmax(22px,1fr) 4em}
   @media(max-width:500px){#stream-bars .blend-row {grid-template-columns:8em 1fr 3.8em;gap:7px}}
   #blend .blend-note,#blend-meta,#blend-scale {font-size:.87rem;color:#a9bed6}
@@ -116,7 +117,7 @@
 <nav><a href="https://github.com/Rahiche/hyperblur/blob/main/RESULTS.md">Explore the results ↗</a><a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/results/comparisons">Raw samples</a><a href="https://github.com/Rahiche/hyperblur/blob/main/doc/BENCHMARKS.md">Repeat the experiments</a></nav>
 </header>
 <section id="stream">
-<div class="kicker">Physical Android phones · Changing backgrounds</div>
+<div class="kicker">Physical Android phones and iPhones · Changing backgrounds</div>
 <h2>When every frame is different</h2>
 <p>Scroll a feed behind 100 moving drops or decode a video with three hard cuts. Both start from full-size pixels. The feed can keep a narrow strip of color averages for each unchanged card. The video path starts over on every frame.</p>
 <div class="clips">
@@ -124,14 +125,15 @@
 <a href="demos.html?clip=feed-fresh"><img src="demos/comparisons/feed-fresh.jpg" width="960" height="540" alt="Full-frame dense reference over the same chart">Fresh dense blur ↗</a>
 <a href="demos.html?clip=feed-thin"><img src="demos/comparisons/feed-thin.jpg" width="960" height="540" alt="Scrolling feed with a regular sample pattern">Regular grid ↗</a>
 </div>
-<p>The clips are timestamped macOS recordings. The measurements below come from Android phones with recording off. Choose a phone and workload to see the individual rounds.</p>
+<p>The clips are timestamped macOS recordings. The measurements below come from physical phones with recording off. Choose a phone and workload to see the individual rounds.</p>
 <div class="blend-card">
 <div class="blend-controls">
 <label>Phone<select id="stream-device">
+<option value="iphone16pro">iPhone 16 Pro</option><option value="iphonese3">iPhone SE (3rd gen)</option>
 <option value="galaxy">Galaxy A14</option><option value="a05s">Galaxy A05s</option><option value="pixel7">Pixel 7</option><option value="pixel">Pixel 9 Pro</option>
 </select></label>
 <label>Workload<select id="stream-load">
-<option value="16">Scroll + occasional edits</option><option value="17">One chart redrawn every frame</option><option value="18">All cards redrawn every frame</option><option value="video">Video · hardware decoder</option>
+<option value="16">Scroll + occasional edits</option><option value="17">One chart redrawn every frame</option><option value="18">All cards redrawn every frame</option><option value="video">Video · decoded frames</option>
 </select></label>
 <label>Session<select id="stream-session"></select></label>
 <label>Measure<select id="stream-metric"></select></label>
@@ -140,12 +142,22 @@
 <div id="stream-bars"></div>
 <p id="stream-note"></p>
 <details><summary>Three rounds and color differences</summary>
+<div class="blend-controls" id="stream-errors" hidden>
+<label>Compare color errors<select id="stream-error">
+<option value="1">Peak error in stored blur levels</option>
+<option value="2">Peak change in error between frames</option>
+<option value="3">Peak error in sampled full images</option>
+</select></label>
+</div>
 <div class="data"><table id="stream-trials"></table></div>
 <p id="stream-quality"></p>
 </details>
-<a id="stream-file">Raw samples ↗</a> · <a href="https://github.com/Rahiche/hyperblur/blob/main/doc/BENCHMARKS.md#changing-backgrounds-on-android">Run the tests ↗</a> · <a href="https://github.com/Rahiche/hyperblur/blob/main/benchmarks/ports/gles/reel.mp4">Decoder input ↗</a>
+<a id="stream-file">Raw samples ↗</a> · <a id="stream-protocol" href="https://github.com/Rahiche/hyperblur/blob/main/doc/BENCHMARKS.md#changing-backgrounds-on-android">Run the tests ↗</a> · <a href="https://github.com/Rahiche/hyperblur/blob/main/benchmarks/ports/gles/reel.mp4">Decoder input ↗</a>
 </div>
 <h3>What changes the cost?</h3>
+<p><strong>On iPhone, the biggest video saving came from skipping a full-size RGB copy.</strong> Reading the decoder planes directly cut complete 1080p GPU time by 48–49% on the 16 Pro and 31% on the third-generation SE. A simpler paired method that also skipped the copy was within 1.1%. These offscreen measurements start after decoding. Choose video and select a frame-budget measure to see how much of a refresh period the GPU work takes.</p>
+<p><strong>Where can a drop reach?</strong> The draw controls test skips shape calculations for pixels that stay outside every possible drop. Against the original dense draw with direct video input, this saved 13.5–14.9% of full-scene GPU time on the 16 Pro and 21.3–21.6% on the SE. Every channel stayed within one level of the original across all 128 frames. Select <em>Draw controls</em> under video to compare <em>Skip pose</em> with <em>Dense planes</em>. <a href="https://github.com/Rahiche/hyperblur/blob/main/RESULTS.md#734-how-much-time-goes-into-drawing-the-glass">See the clipping rule and controls ↗</a></p>
+<p>With occasional feed edits, cached rows brought 16 Pro raster time down from 1.02 to 0.67 ms against Flutter grid in the cache build. Both reached about 120 app frames per second. On the SE, cached rows took more raster time but shortened the median frame span. Rebuilding every card favored Flutter grid over cached rows on both phones. <a href="https://github.com/Rahiche/hyperblur/blob/main/RESULTS.md#733-live-scrolling-on-physical-iphones">See both builds and every load ↗</a></p>
 <p><strong>On Galaxy A05s, scrolling rose from 42 to 67 app frames per second</strong> with cached rows. In the second session, redrawing every card was faster with direct dense strips. That workload rose from 17.7 to 27.8 frames per second. Even clear glass reached only 35.5. The regular grid reached 28.6, with more error in the chart probes.</p>
 <p>The Galaxy A14 reached 83 app frames per second with cached rows and occasional edits. Reintroducing a full-screen copy with the same row cache brought that down to 69. The two Pixel phones often hit their refresh limits. Timing the blur separately helps distinguish work that fits within the same frame budget.</p>
 <p>With video, a dense pass can read the entire source using a single filtered lookup for each group of four pixels. This extra intermediate pass helped the Mali devices. The Adreno phone saved more preparation time with sparse sampling. A regular grid can be fast, but fine patterns can shimmer. The sparse mirror pattern can also fail on a deliberately aligned texture.</p>
@@ -533,8 +545,8 @@
 <tr class="focus"><td>HyperBlur fitted · B</td><td>15.33</td><td>83.12</td></tr>
 </tbody></table></div>
 <p>Compare A with A and B with B. Each pair alternated methods in one session. Native Android and Chrome ran separately. Timings include composing the masked blur and returning the pixels. Each value is the median of three scene medians, with ten timed exports per scene after two warmups. Test Lab may assign different phones of the same model. These figures cannot predict display frame rates.</p>
-<details><summary>iOS Simulator on M3 · no physical iPhone measurement</summary>
-<p>On the iOS 18.5 simulator, SwiftUI took 5.57 ms at 1080p and 13.88 ms at 4K. Core Image took 52.07 and 105.07 ms. The simulator uses the Mac’s resources. Firebase could not sign the builds for the physical iPhone 16 Pro.</p></details>
+<details><summary>iOS image exports · simulator only</summary>
+<p>On the iOS 18.5 simulator, SwiftUI took 5.57 ms at 1080p and 13.88 ms at 4K. Core Image took 52.07 and 105.07 ms. The simulator uses the Mac’s resources. Physical iPhone measurements cover <a href="#stream">scrolling feeds and video</a>. The earlier export builds failed at signing.</p></details>
 <p><a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/ports">Native apps and test protocol ↗</a> · <a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/results/ports">Timings, input hashes and pixel samples ↗</a></p>
 </section>
 <section id="cpu">

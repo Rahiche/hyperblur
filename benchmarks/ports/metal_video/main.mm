@@ -37,12 +37,28 @@ static NSDictionary *measure(NSString *dir) {
     require(p != nil, e.description);
     return p;
   };
+  // Only the optional --cells build links the render pipelines.
+  bool cells = [lib.functionNames containsObject:@"glassCell"];
+  auto render = [&](NSString *vertex, NSString *fragment) {
+    MTLRenderPipelineDescriptor *desc = [MTLRenderPipelineDescriptor new];
+    desc.vertexFunction = [lib newFunctionWithName:vertex];
+    desc.fragmentFunction = [lib newFunctionWithName:fragment];
+    desc.colorAttachments[0].pixelFormat = MTLPixelFormatRGBA8Unorm;
+    NSError *e = nil;
+    auto state = [d newRenderPipelineStateWithDescriptor:desc error:&e];
+    require(state != nil, e.description);
+    return state;
+  };
+  auto pixel = cells ? render(@"wholeScreen", @"glassPixel") : nil;
+  auto instance = cells ? render(@"glassCell", @"glassInstance") : nil;
+  auto planeDraw = cells ? pipeline(@"planeDraw") : nil;
+  auto boundedDraw = cells ? pipeline(@"boundedDraw") : nil;
   auto compact = pipeline(@"compact");
   auto convert = pipeline(@"convertFrame"), means = pipeline(@"means"),
        horizontal = pipeline(@"horizontal"), vertical = pipeline(@"vertical"),
        compose = pipeline(@"compose");
   require(means.threadExecutionWidth == 32, @"Expected 32-lane SIMD");
-  auto texture = [&](int w, int h, int depth, MTLPixelFormat format) {
+  auto texture = [&](int w, int h, int depth, MTLPixelFormat format, bool target = false) {
     auto t = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:format
                                                                 width:w
                                                                height:h
@@ -53,6 +69,8 @@ static NSDictionary *measure(NSString *dir) {
     }
     t.storageMode = MTLStorageModeShared;
     t.usage = MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
+    if (target)
+      t.usage |= MTLTextureUsageRenderTarget;
     auto tex = [d newTextureWithDescriptor:t];
     require(tex != nil, @"Texture allocation");
     return tex;
@@ -61,7 +79,7 @@ static NSDictionary *measure(NSString *dir) {
   auto tmp = texture(X, Y, 5, MTLPixelFormatRGBA16Float),
        atlas = texture(X, Y, 5, MTLPixelFormatRGBA16Float);
   auto copy = texture(W, H, 1, MTLPixelFormatRGBA8Unorm),
-       out = texture(W, H, 1, MTLPixelFormatRGBA8Unorm);
+       out = texture(W, H, 1, MTLPixelFormatRGBA8Unorm, cells);
   study::Bank bank(study::definitions[2]);
   CVMetalTextureCacheRef cache = nullptr;
   require(!CVMetalTextureCacheCreate(nullptr, nullptr, d, nullptr, &cache),
@@ -78,12 +96,23 @@ static NSDictionary *measure(NSString *dir) {
     @"clear", @"rgbDense", @"planes", @"thinY", @"thinUV", @"thinBoth",
     @"pairedDense", @"lattice", @"laneGrid", @"lane16", @"lane32"
   ];
+  // Each slot maps to the original reduction. All variants use the same
+  // five filters. Only the final draw changes between matched pairs.
+  constexpr unsigned source[] = {0, 1, 2, 6, 9, 7, 2, 1, 2, 6, 9, 7, 2, 2};
+  if (cells)
+    names = @[
+      @"clear", @"rgbDense", @"planes", @"pairedDense", @"lane16", @"lattice",
+      @"triangle", @"cellRGB", @"cellPlanes", @"cellPaired", @"cell16", @"cellGrid",
+      @"planeDraw", @"boundedDraw"
+    ];
+  auto pairs = [NSMutableArray array];
   std::mt19937 rng(317);
   // Three independent decodes. Use the same decoded frame for each method,
   // randomize order and time dispatches without CPU readback in the interval.
-  constexpr int modes = 10;
+  const int modes = cells ? 13 : 10;
+  const int jobs = cells ? modes + 1 : 2 * modes + 1;
   require(names.count == modes + 1, @"Method labels");
-  std::vector<int> previous[modes + 1];
+  std::vector<std::vector<int>> previous(modes + 1);
   for (int round = 0; round < 4; ++round)
     @autoreleasepool {
       auto reader = [[AVAssetReader alloc] initWithAsset:asset error:&error];
@@ -124,7 +153,8 @@ static NSDictionary *measure(NSString *dir) {
                     @"CVMetalTexture");
           Tex y = CVMetalTextureGetTexture(planes[0]),
               uv = CVMetalTextureGetTexture(planes[1]);
-          auto run = [&](unsigned mode, bool full) {
+          auto run = [&](unsigned slot, bool full) {
+            unsigned mode = cells ? source[slot] : slot;
             auto cb = [queue commandBuffer];
             auto enc = [cb computeCommandEncoder];
             auto dispatch = [&](PS ps, std::initializer_list<Tex> textures,
@@ -149,13 +179,39 @@ static NSDictionary *measure(NSString *dir) {
               dispatch(horizontal, {grid, tmp}, X, Y, 5);
               dispatch(vertical, {tmp, atlas}, X, Y, 5);
             }
-            if (full) {
-              float time = pts;
+            const bool raster = cells && slot >= 6 && slot <= 11;
+            float time = pts;
+            if (full && !raster) {
               [enc setBytes:&mode length:4 atIndex:0];
               [enc setBytes:&time length:4 atIndex:1];
-              dispatch(compose, {y, uv, copy, atlas, out}, W, H, 1);
+              if (cells && slot >= 12)
+                dispatch(slot == 12 ? planeDraw : boundedDraw, {y, uv, atlas, out}, W, H, 1);
+              else
+                dispatch(compose, {y, uv, copy, atlas, out}, W, H, 1);
             }
             [enc endEncoding];
+            if (full && raster) {
+              auto pass = [MTLRenderPassDescriptor renderPassDescriptor];
+              pass.colorAttachments[0].texture = out;
+              pass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+              pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+              auto renderer = [cb renderCommandEncoderWithDescriptor:pass];
+              [renderer setRenderPipelineState:slot == 6 ? pixel : instance];
+              [renderer setFragmentTexture:y atIndex:0];
+              [renderer setFragmentTexture:uv atIndex:1];
+              [renderer setFragmentTexture:copy atIndex:2];
+              [renderer setFragmentTexture:atlas atIndex:3];
+              if (slot == 6) {
+                [renderer setFragmentBytes:&time length:4 atIndex:0];
+                [renderer drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+              } else {
+                [renderer setVertexBytes:&time length:4 atIndex:0];
+                [renderer setFragmentBytes:&mode length:4 atIndex:1];
+                [renderer drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0
+                             vertexCount:4 instanceCount:50];
+              }
+              [renderer endEncoding];
+            }
             [cb commit];
             [cb waitUntilCompleted];
             require(cb.status == MTLCommandBufferStatusCompleted,
@@ -165,11 +221,11 @@ static NSDictionary *measure(NSString *dir) {
             return us;
           };
           if (round < 3) {
-            std::array<int, 2 * modes + 1> order;
+            std::vector<int> order(jobs);
             std::iota(order.begin(), order.end(), 0);
             std::shuffle(order.begin(), order.end(), rng);
             auto times = [NSMutableArray array];
-            for (int k = 0; k <= 2 * modes; ++k)
+            for (int k = 0; k < jobs; ++k)
               [times addObject:@0];
             for (int k : order)
               times[k] = @(run(k <= modes ? k : k - modes, k <= modes));
@@ -187,7 +243,11 @@ static NSDictionary *measure(NSString *dir) {
             // rendered surface on both sides of each hard cut.
             std::vector<int> ref(X * Y * 5 * 3);
             std::vector<_Float16> pixels(X * Y * 5 * 4);
-            std::vector<uint8_t> reference, actual;
+            std::vector<uint8_t> reference, actual, dense;
+            if (cells) {
+              dense.resize(W * H * 4);
+              actual.resize(W * H * 4);
+            }
             bool check = index % 32 == 0 || index % 32 == 31;
             if (check) {
               reference.resize(W * H * 4);
@@ -224,6 +284,23 @@ static NSDictionary *measure(NSString *dir) {
                 change = std::max(change, delta);
                 diff += delta;
               }
+              // Compare the same dense reduction across the different draw
+              // pipelines at every frame, including the interior of shots.
+              if (cells && (mode == 2 || mode == 6 || mode == 8 || mode >= 12)) {
+                [out getBytes:mode == 2 ? dense.data() : actual.data()
+                    bytesPerRow:W * 4
+                     fromRegion:MTLRegionMake2D(0, 0, W, H)
+                    mipmapLevel:0];
+                if (mode != 2) {
+                  int worst = 0, changed = 0;
+                  for (int k = 0; k < W * H * 4; ++k) {
+                    int delta = std::abs(actual[k] - dense[k]);
+                    worst = std::max(worst, delta);
+                    changed += delta != 0;
+                  }
+                  [pairs addObject:@[ @(index), @(mode), @(worst), @(changed) ]];
+                }
+              }
               if (check) {
                 [out getBytes:actual.data()
                     bytesPerRow:W * 4
@@ -258,7 +335,7 @@ static NSDictionary *measure(NSString *dir) {
               @"Unexpected frame count or decode failure");
     }
   CFRelease(cache);
-  return @{
+  NSMutableDictionary *result = [@{
     @"gpu" : d.name,
     @"os" : NSProcessInfo.processInfo.operatingSystemVersionString,
     @"methods" : names,
@@ -266,7 +343,10 @@ static NSDictionary *measure(NSString *dir) {
     @"quality" : quality,
     @"effects" : effects,
     @"channels" : @(X * Y * 5 * 3)
-  };
+  } mutableCopy];
+  if (cells)
+    result[@"pairs"] = pairs;
+  return result;
 }
 
 static NSData *report(NSString *dir) {

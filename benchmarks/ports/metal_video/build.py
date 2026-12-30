@@ -41,10 +41,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("platform", choices=("mac", "ios"))
     parser.add_argument("--sign", action="store_true")
+    parser.add_argument("--cells", action="store_true", help="Run the full-scene composition study")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     WORK.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(HERE / "video.metal", WORK / "video.metal")
+    code = (HERE / "video.metal").read_text()
+    if args.cells:
+        code += (HERE / "cells.metal").read_text()
+    (WORK / "video.metal").write_text(code)
     shutil.copyfile(HERE.parent / "gles/reel.mp4", WORK / "reel.mp4")
     if args.platform == "ios":
         project()

@@ -37,3 +37,20 @@ This measures GPU processing after texture acquisition. It excludes decode, CPU 
 All paths assume centered chroma and clamp at the source boundary. The order of clipping, averaging and rounding differs. In particular, the affine color transform commutes with averaging before clipping. That observation alone does not establish an exact RGB match.
 
 A fourth decode compares every guarded RGB channel in the five stored levels with rgbDense. Each `quality` row stores frame, method index, absolute residual sum and peak, absolute first-difference residual sum and peak, and full-render peak. The temporal metric compares errors at fixed output coordinates. It includes the cuts. Frame zero uses zero as a placeholder. Full renders are checked at the first and last frame of each shot, with −1 elsewhere. The `effects` count checks how many pixels changed by more than two RGB levels between clear and rgbDense at those eight frames. This is a limited visual check on one reel.
+
+## Full-scene composition controls
+
+Build with `--cells` to compare compute and render passes. The signed app uses the same Test Lab command above. Save the first app before building the second if you need both archives. Run the standard report script on either JSON format.
+
+```sh
+python3 -B benchmarks/ports/metal_video/build.py mac --cells --output /tmp/hb-cells.json
+python3 -B benchmarks/ports/metal_video/build.py ios --cells --sign
+```
+
+This build appends [cells.metal](cells.metal) and enables render-target use on the output texture for every method. Each row in `gpuUs` has fourteen **complete scene** timings in `methods` order. There are no preparation-only timings in this build. Compare within a session. All draws rebuild the blur from the current video frame except the clear control.
+
+* `planes` runs the original compute draw. `triangle` keeps the same dense reduction and evaluates the pose per pixel in a fullscreen fragment shader.
+* `cellPlanes` draws 50 disjoint four-vertex rectangles in one instanced call. The vertices compute the droplet offset, radius and depth. Every fragment in a rectangle uses those same values. The 10×5 rectangles cover the full frame including the unblurred background. `cellRGB`, `cellPaired`, `cell16` and `cellGrid` use the other reductions with that draw.
+* `planeDraw` specializes the compute shader for direct decoder input. `boundedDraw` also skips pose evaluation wherever the original clip cannot reach. It still decodes and writes every background pixel. This bound is specific to the test animation.
+
+On a fourth decode, each `pairs` row records frame index, draw index, maximum channel difference and number of changed RGBA channels against `planes`. These checks cover every output pixel on all 128 frames for `triangle`, `cellPlanes`, `planeDraw` and `boundedDraw`. The original eight comparisons against staged RGB remain available in `quality`. The report also checks that each matched draw preserves the same stored-level error statistics.
