@@ -9,6 +9,7 @@ part 'hyperblur_cache.dart';
 part 'hyperblur_blend.dart';
 part 'hyperblur_pan.dart';
 part 'hyperblur_stream.dart';
+part 'hyperblur_live.dart';
 
 // Earlier Flutter versions only expose the two-argument setter.
 typedef _FilteredSampler =
@@ -662,6 +663,40 @@ class HyperBlurAtlasPipeline {
     );
   }
 
+  ui.FragmentShader _axisShader(ui.FragmentProgram filter, int axis) {
+    while (_filters.length <= axis) {
+      final shader = filter.fragmentShader();
+      for (int k = 0; k < 8; k++) {
+        for (int t = 0; t < 12; t++) {
+          shader.setFloat(4 + k * 12 + t, k < sigmas.length ? _taps[k][t] : 0);
+        }
+      }
+      shader.setFloat(2, sigmas.length.toDouble());
+      shader.setFloat(3, _filters.length.toDouble());
+      _filters.add(shader);
+    }
+    return _filters[axis];
+  }
+
+  ui.ImageFilter? _joined;
+
+  /// Try to record both filter directions in a single atlas snapshot.
+  /// Call after warm-up and before processing the first image. Impeller
+  /// supplies the intermediate texture and its physical dimensions.
+  /// A false return keeps the two-snapshot path active.
+  bool enableCombinedFilter() {
+    if (_disposed) throw StateError('Disposed pipeline');
+    if (_joined != null) return true;
+    if (_filters.isNotEmpty) throw StateError('Configure before first use');
+    final program = HyperBlurShaders.atlasProgram;
+    if (!ui.ImageFilter.isShaderFilterSupported || program == null) {
+      return false;
+    }
+    final vertical = _axisShader(program, 1)..setFloat(3, 2);
+    _joined = ui.ImageFilter.shader(vertical);
+    return true;
+  }
+
   // Consumes the grid handle, including on error.
   HyperBlurAtlas _filter(
     ui.Image reduced,
@@ -672,25 +707,12 @@ class HyperBlurAtlasPipeline {
     final width = reduced.width, height = reduced.height;
     ui.Image current = reduced;
     try {
-      for (int axis = 0; axis < 2; axis++) {
+      final passes = _joined == null ? 2 : 1;
+      for (int axis = 0; axis < passes; axis++) {
         final recorder = ui.PictureRecorder();
-        if (axis == _filters.length) {
-          final shader = filter.fragmentShader();
-          for (int k = 0; k < 8; k++) {
-            for (int t = 0; t < 12; t++) {
-              shader.setFloat(
-                4 + k * 12 + t,
-                k < sigmas.length ? _taps[k][t] : 0,
-              );
-            }
-          }
-          _filters.add(shader);
-        }
-        final shader = _filters[axis]
+        final shader = _axisShader(filter, axis)
           ..setFloat(0, width.toDouble())
           ..setFloat(1, height.toDouble())
-          ..setFloat(2, sigmas.length.toDouble())
-          ..setFloat(3, axis.toDouble())
           ..setImageSampler(0, current);
         ui.Canvas(recorder).drawRect(
           ui.Rect.fromLTWH(
@@ -699,7 +721,9 @@ class HyperBlurAtlasPipeline {
             width.toDouble(),
             (height * sigmas.length).toDouble(),
           ),
-          ui.Paint()..shader = shader,
+          ui.Paint()
+            ..shader = shader
+            ..imageFilter = _joined,
         );
         final next = _finish(recorder, width, height * sigmas.length);
         current.dispose();
@@ -728,6 +752,7 @@ class HyperBlurAtlasPipeline {
     for (final s in [..._reducers, ..._filters]) {
       s.dispose();
     }
+    _joined = null;
     _filters.clear();
     _reducers.clear();
   }

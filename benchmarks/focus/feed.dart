@@ -18,12 +18,16 @@ class Feed {
   late final HyperBlurStream stream;
   late final ui.FragmentShader block;
   final dense = makeContinuous('box5'), sparse = makeContinuous('minimax5');
+  final combined = makeContinuous('box5');
   final info = <Object>[];
   final items = <(int, int), Entry>{};
   final visible = <Entry>[];
   int skip = 0, tick = 0, rebuilt = 0;
   Future<void> prepare() async {
     stream = (await HyperBlurStream.create())!;
+    if (joined && !combined.enableCombinedFilter()) {
+      throw StateError('This run requires Impeller');
+    }
     block = HyperBlurShaders.blockProgram!.fragmentShader();
   }
 
@@ -37,7 +41,10 @@ class Feed {
   }
 
   int height(int i) => h * [28, 35, 24, 31, 27][i % 5] ~/ 100 + i % 7;
-  ui.Image card(int id, int revision, int pixels) => render(w, pixels, (c) {
+  ui.Image card(int id, int revision, int pixels) =>
+      render(w, pixels, (c) => paintCard(c, id, revision, pixels));
+
+  void paintCard(Canvas c, int id, int revision, int pixels) {
     final text = [
       'Midnight sound',
       'Northbound',
@@ -150,9 +157,9 @@ class Feed {
       final left = x * .32 + j * 4.0;
       c.drawRect(Rect.fromLTWH(left, y * .5 - a, 2, 2 * a), bars);
     }
-  });
+  }
 
-  void update(int step, int load) {
+  void update(int step, int load, {Canvas? target}) {
     final scroll = (step * 9) % (6 * h);
     final pos = scroll <= 3 * h ? scroll : 6 * h - scroll;
     int first = 0;
@@ -168,6 +175,19 @@ class Feed {
           ? step
           : (i == first + 2 ? (step ~/ 13) * 13 : 0);
       final id = i + ((step ~/ 79) % 2 == 1 && i % 4 == 2 ? 35 : 0);
+      if (target != null) {
+        target.save();
+        target.translate(0, y.toDouble());
+        target.clipRect(
+          Rect.fromLTWH(0, 0, w.toDouble(), height(i).toDouble()),
+          doAntiAlias: false,
+        );
+        paintCard(target, id, revision, height(i));
+        target.restore();
+        rebuilt++;
+        y += height(i);
+        continue;
+      }
       final k = (id, revision);
       keys.add(k);
       visible.add(
@@ -336,6 +356,20 @@ class Feed {
         }
 
         row[kv.key] = [...diff(bytes, raw), ...diff(a, b)];
+        test.dispose();
+      }
+      if (joined) {
+        final test = combined.processImage(full)!;
+        final b = (await test.image.toByteData())!;
+        int peak = 0, total = 0;
+        if (b.lengthInBytes != a.lengthInBytes) throw StateError('Atlas size');
+        for (int i = 0; i < a.lengthInBytes; i++) {
+          if (i % 4 == 3) continue;
+          final delta = (a.getUint8(i) - b.getUint8(i)).abs();
+          peak = math.max(peak, delta);
+          total += delta;
+        }
+        row['combined'] = [peak, total, a.lengthInBytes ~/ 4 * 3];
         test.dispose();
       }
       info.add(row);

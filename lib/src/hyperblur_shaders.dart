@@ -188,6 +188,10 @@ class HyperBlurShaders {
     });
   }
 
+  /// Loads the optional analytic glass shader.
+  static Future<ui.FragmentProgram?> loadGlass() =>
+      _loadProgram('packages/hyperblur/shaders/hyperblur_glass.frag');
+
   /// Loads the experimental feed and video reducers on demand.
   static Future<List<ui.FragmentProgram>> loadStream() async {
     final programs = await Future.wait([

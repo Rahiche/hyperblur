@@ -41,4 +41,10 @@ def build_ios(app, here, flags, *, signed):
     if not signed:
         return
     study = "strips" if "--dart-define=HB_STRIPS=true" in flags else "feed"
+    if "--dart-define=HB_LIVE=true" in flags:
+        study = "live"
+    if "--dart-define=HB_JOINED=true" in flags:
+        study = "joined"
+    if "--dart-define=HB_WIDGET=true" in flags:
+        study = "widget"
     sign_ios(ios, "Runner", team, app / "build" / f"focus-{study}.ipa", workspace=True)

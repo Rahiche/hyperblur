@@ -13,8 +13,8 @@ DATA = ROOT / "benchmarks/results/focus"
 
 
 def build(android=False, *, ios=False):
-    if ios and (android or not {"strips", "feed"}.intersection(sys.argv)):
-        raise ValueError("Use ios with either strips or feed")
+    if ios and (android or not {"strips", "feed", "live", "joined", "widget"}.intersection(sys.argv)):
+        raise ValueError("Use ios with strips, feed, live, joined or widget")
     app = APP.with_name("hb_focus_ios") if ios else APP
     flags = [
         f"--dart-define=HB_{study.upper()}=true"
@@ -38,6 +38,9 @@ def build(android=False, *, ios=False):
             "blend",
             "feed",
             "strips",
+            "live",
+            "joined",
+            "widget",
             "confirm",
         ]
         if study in sys.argv
@@ -109,6 +112,7 @@ flutter:
         "updates.dart",
         "blend.dart",
         "feed.dart",
+        "widget.dart",
     ]:
         shutil.copyfile(HERE / name, app / "lib" / name)
     if android:

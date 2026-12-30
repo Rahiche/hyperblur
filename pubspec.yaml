@@ -28,6 +28,7 @@ dev_dependencies:
 
 flutter:
   shaders:
+    - shaders/hyperblur_glass.frag
     - shaders/hyperblur_bnrc.frag
     - shaders/hyperblur_downsample.frag
     - shaders/hyperblur_reconstruct.frag

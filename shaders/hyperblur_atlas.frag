@@ -3,7 +3,8 @@
 // One invocation per output texel. Each band selects a fixed 23-tap
 // symmetric kernel. Horizontal filtering broadcasts one input to all bands.
 // Vertical filtering clamps within the matching horizontal band.
-uniform vec4 u_layout; // guarded width, height, number of levels, vertical
+uniform vec2 u_input; // engine supplies the full packed input in filter mode
+uniform vec2 u_config; // level count, 0 horizontal / 1 vertical / 2 image filter
 uniform vec4 u_a0;
 uniform vec4 u_b0;
 uniform vec4 u_c0;
@@ -39,6 +40,9 @@ vec4 pairAt(vec2 xy,vec2 axis,float stepSize,vec2 hi,vec2 origin,vec2 inv) {
 }
 
 void main() {
+  bool joined=u_config.y>1.5;
+  vec4 u_layout=vec4(u_input.x,joined ? u_input.y/u_config.x : u_input.y,
+                     u_config.x,min(1.,u_config.y));
   vec2 xy=floor(FlutterFragCoord().xy)+0.5;
   float k=floor(xy.y/u_layout.y);
   xy.y-=k*u_layout.y;
@@ -53,6 +57,8 @@ void main() {
 
   vec2 axis=vec2(1.0-u_layout.w,u_layout.w);
   vec2 origin=vec2(0.0,k*u_layout.y*u_layout.w);
+  // Both stages render into offscreen pictures. Keep the same band order
+  // in the image filter as in the explicitly bound sampler.
   vec2 inv=1.0/(u_layout.xy*vec2(1.0,mix(1.0,u_layout.z,u_layout.w)));
   vec2 hi=u_layout.xy-0.5;
   vec4 sum=a.x*texture(u_source,(xy+origin)*inv);

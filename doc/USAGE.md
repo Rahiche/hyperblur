@@ -339,3 +339,36 @@ Draw the original cards directly at the same offsets. Draw the returned atlas th
 When items change frequently, pass the visible `List<ui.Image>` directly to `stream.strips(images, skip: topCrop, height: viewportHeight)` in place of `stack`. This route keeps no profile cache. It averages every input row. The optional `dense: false` selects a symmetric sparse pattern. To use that pattern on one new frame, call `stream.mirror(frame)`. Optional `x`, `y`, `width` and `height` specify a pixel crop. Supply the **crop** dimensions to `filterReduced`. Fine repeating details can flash with either sparse method. Prefer dense for text, barcode-like patterns and unknown content.
 
 For a precomposited frame, translucent or overlapping cards, fractional scrolling, zooming, different item widths or a null stream, use `bank.processImage(fullFrame)` on the actual visible composite. If the atlas is unavailable, draw without the effect or use a platform blur. A Flutter video texture handle is distinct from a `ui.Image`. The [native decoder study](../benchmarks/ports/gles/README.md) uses a SurfaceTexture directly. It requires an Android renderer. Copying each frame to Dart would add work outside those timings.
+
+## When the entire background changes every frame
+
+[HyperBlurLive](../lib/src/hyperblur_live_widget.dart) gives one current background to every panel. It takes a drawing callback, or a synchronous source of existing Flutter images. It uses a full-resolution image for display and a five-level atlas for glass. The default samples every input pixel. Nothing from an earlier frame contributes to this blur.
+
+For a custom feed, draw all currently visible items into the supplied canvas. Clip each item in its own save/restore pair. This avoids creating an intermediate image per item and copying those images into another full viewport. It helps most when the items are already being redrawn. Existing Flutter widget trees can keep using a scope. The callback draws canvas content and does not capture arbitrary widgets.
+
+```dart
+Widget liveFeed(Listenable ticks, void Function(Canvas, Size) drawFeed) {
+  return HyperBlurLive(
+    repaint: ticks,
+    paintBackground: drawFeed,
+    paintGlass: (canvas, size, atlas) {
+      final viewport = Offset.zero & size;
+      final panel = Rect.fromLTWH(20, 28, size.width - 40, 96);
+      canvas.save();
+      canvas.clipRRect(RRect.fromRectAndRadius(panel, const Radius.circular(24)));
+      atlas.drawLevel(canvas, 2, viewport);
+      canvas.restore();
+    },
+  );
+}
+```
+
+Use a bounded parent. The callbacks use logical coordinates. The widget records at the current device pixel ratio and draws the original image behind the glass. A repaint notification updates the canvas without a widget rebuild. The atlas belongs to the widget and is available only during the callback. For a caller-owned pipeline, pass `pipeline:` and dispose it on teardown.
+
+For an existing full-size `ui.Image`, use `HyperBlurLive.image(source: () => latestImage, repaint: ticks, paintGlass: drawGlass)`. The caller keeps ownership of its image. Use a matching viewport aspect ratio. The package clones the handle, so no extra pixel copy or readback is needed at this boundary. A hardware video player exposing only a Flutter texture ID does not directly supply a `ui.Image`. Avoid per-frame CPU readback to bridge that gap.
+
+For a custom render loop, call `HyperBlurShaders.warmUp()` before the first frame. Reuse one `HyperBlurAtlasPipeline.continuous(levels: 5, bilinearReduction: true)`. Each frame, create a `HyperBlurLiveFrame.record` in physical pixels or call `HyperBlurLiveFrame.fromImage`. Call `drawBackground`, draw from its atlas, and dispose the frame after recording. To try a single snapshot for both filter directions, call `pipeline.enableCombinedFilter()` after warm-up and before first use. A false result keeps separate snapshots. This is experimental. The measured benefit varied.
+
+The optional [liquid glass example](../example/lib/live.dart) uses a reusable `HyperBlurDropPainter` and analytic pairs of drops. The painter takes shape coordinates in the supplied design size or destination-local units. Blur widths use source pixels. `bounded: false` disables the tight rectangles for comparison. On older Flutter versions without filtered shader samplers the factory returns null and the example draws a simple clipped panel.
+
+From the repository root, run `./example/run_live.sh` with a configured Flutter device. The script generates a temporary Android and iOS runner and prints its path. Use `--prepare` to generate it without launching. The generated iOS project needs a local development team for a device build. Tap to pause and resume. The [mobile study](../benchmarks/focus/README.md#live-glass-on-changing-frames) measures the underlying drawing paths. A [separate test](../benchmarks/focus/README.md#public-widget-on-physical-phones) measures the public widget with a fully redrawn scrolling feed. The example animation has no timing claim.

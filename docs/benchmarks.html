@@ -79,8 +79,11 @@
   #stream :is(th,td) {white-space:normal;font-size:clamp(11px,2.7vw,15px);padding:9px 3px}
   #stream-meta,#stream-note,#stream-quality {color:#aec3d9;font-size:.89rem}
   #stream-errors[hidden] {display:none}
-  #stream-bars .blend-row {grid-template-columns:minmax(7.6em,10em) minmax(22px,1fr) 4em}
-  @media(max-width:500px){#stream-bars .blend-row {grid-template-columns:8em 1fr 3.8em;gap:7px}}
+  #stream-bars .blend-row {grid-template-columns:minmax(7.6em,10em) minmax(22px,1fr) 5.75em}
+  @media(max-width:500px){#stream-bars .blend-row {grid-template-columns:minmax(6em,35%) 1fr 5.75em;gap:6px}
+    #stream #stream-trials :is(th,td) {font-size:clamp(10px,2.9vw,12px);padding:9px 1px}
+    #stream #stream-trials :is(th,td):first-child {overflow-wrap:anywhere}
+  }
   #blend .blend-note,#blend-meta,#blend-scale {font-size:.87rem;color:#a9bed6}
   .blend-card {border:1px solid var(--line);border-radius:20px;padding:clamp(13px,3vw,30px);background:#0d192a}
   .blend-controls {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:16px}
@@ -111,7 +114,7 @@
 <main>
 <nav aria-label="Main"><a href="index.html">◉ HyperBlur</a><a href="#stream">Feeds &amp; video</a><a href="#blend">Transitions</a><a href="#focus">Android live</a><a href="#transport">Pan cache</a><a href="#updates">Scrolling</a><a href="#levels">Blur levels</a><a href="#sparse">Sparse blur</a><a href="#tracking">Motion test</a><a href="#continuous">Changing depths</a><a href="#particles">Particles</a><a href="#exports">Image exports</a><a href="#cpu">CPU</a><a href="#metal">Metal</a><a href="#cuda">CUDA</a><a href="#flutter">Flutter</a><a href="demos.html">Video gallery</a></nav>
 <header>
-<div class="kicker">Performance measurements · 0.14</div>
+<div class="kicker">Performance measurements · 0.15</div>
 <h1>What does a blur cost?</h1>
 <p>Producing a small texture, writing a full image and drawing an app frame answer different questions. We timed each one separately.</p>
 <nav><a href="https://github.com/Rahiche/hyperblur/blob/main/RESULTS.md">Explore the results ↗</a><a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/results/comparisons">Raw samples</a><a href="https://github.com/Rahiche/hyperblur/blob/main/doc/BENCHMARKS.md">Repeat the experiments</a></nav>
@@ -133,7 +136,7 @@
 <option value="galaxy">Galaxy A14</option><option value="a05s">Galaxy A05s</option><option value="pixel7">Pixel 7</option><option value="pixel">Pixel 9 Pro</option>
 </select></label>
 <label>Workload<select id="stream-load">
-<option value="16">Scroll + occasional edits</option><option value="17">One chart redrawn every frame</option><option value="18">All cards redrawn every frame</option><option value="video">Video · decoded frames</option>
+<option value="18">All cards redrawn every frame</option><option value="21">Flutter widget · changing feed</option><option value="19">New image · landscapes and cuts</option><option value="20">New image · gradients and shapes</option><option value="16">Scroll + occasional edits</option><option value="17">One chart redrawn every frame</option><option value="video">Video · decoded frames</option>
 </select></label>
 <label>Session<select id="stream-session"></select></label>
 <label>Measure<select id="stream-metric"></select></label>
@@ -155,6 +158,9 @@
 <a id="stream-file">Raw samples ↗</a> · <a id="stream-protocol" href="https://github.com/Rahiche/hyperblur/blob/main/doc/BENCHMARKS.md#changing-backgrounds-on-android">Run the tests ↗</a> · <a href="https://github.com/Rahiche/hyperblur/blob/main/benchmarks/ports/gles/reel.mp4">Decoder input ↗</a>
 </div>
 <h3>What changes the cost?</h3>
+<p><strong>In the Flutter widget test</strong>, drawing the feed directly on one canvas raised the median from 14.3 to 34.8 app frames per second on the Galaxy A05s and from 49.5 to 63.0 on the A14. The iPhone 16 Pro held 120 with every method and reported a shorter frame span with separate card images. Choose <em>Flutter widget · changing feed</em> for those results. Both paths use the same blur.</p>
+<p><strong>The custom renderer</strong> also tests calibrated Flutter filters. In live session A, the A05s rose from 17.7 to 34.2 app frames per second and the A14 from 44.2 to 59.9. Compare <em>Fresh dense</em> with <em>One + tight</em>. The calibrated <em>Flutter + tight</em> control reached 34.6 and 59.2 respectively. Most of the saving comes from painting the cards together.</p>
+<p><strong>When a single image already exists</strong>, there are no card copies to remove. Select the landscape workload to see what remains when the app produces a new full-size image and cuts between scenes. The gradient workload uses a cheaper source. On both iPhones, frame span helps distinguish methods that reach the same app cadence. <a href="https://github.com/Rahiche/hyperblur/blob/main/doc/USAGE.md#when-the-entire-background-changes-every-frame">Use the Flutter widget ↗</a></p>
 <p><strong>On iPhone, the biggest video saving came from skipping a full-size RGB copy.</strong> Reading the decoder planes directly cut complete 1080p GPU time by 48–49% on the 16 Pro and 31% on the third-generation SE. A simpler paired method that also skipped the copy was within 1.1%. These offscreen measurements start after decoding. Choose video and select a frame-budget measure to see how much of a refresh period the GPU work takes.</p>
 <p><strong>Where can a drop reach?</strong> The draw controls test skips shape calculations for pixels that stay outside every possible drop. Against the original dense draw with direct video input, this saved 13.5–14.9% of full-scene GPU time on the 16 Pro and 21.3–21.6% on the SE. Every channel stayed within one level of the original across all 128 frames. Select <em>Draw controls</em> under video to compare <em>Skip pose</em> with <em>Dense planes</em>. <a href="https://github.com/Rahiche/hyperblur/blob/main/RESULTS.md#734-how-much-time-goes-into-drawing-the-glass">See the clipping rule and controls ↗</a></p>
 <p>With occasional feed edits, cached rows brought 16 Pro raster time down from 1.02 to 0.67 ms against Flutter grid in the cache build. Both reached about 120 app frames per second. On the SE, cached rows took more raster time but shortened the median frame span. Rebuilding every card favored Flutter grid over cached rows on both phones. <a href="https://github.com/Rahiche/hyperblur/blob/main/RESULTS.md#733-live-scrolling-on-physical-iphones">See both builds and every load ↗</a></p>

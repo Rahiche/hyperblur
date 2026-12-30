@@ -15,6 +15,7 @@ import 'patterns.dart';
 part 'glass.dart';
 part 'blend.dart';
 part 'feed.dart';
+part 'widget.dart';
 part 'updates.dart';
 
 const names = {
@@ -94,7 +95,40 @@ const panel = bool.fromEnvironment('HB_PANEL');
 const speed = minimax || panel || bool.fromEnvironment('HB_SPEED');
 const overlap = bool.fromEnvironment('HB_OVERLAP');
 const families = bool.fromEnvironment('HB_FAMILIES');
-const strips = bool.fromEnvironment('HB_STRIPS');
+const joined = bool.fromEnvironment('HB_JOINED');
+const widgetStudy = bool.fromEnvironment('HB_WIDGET');
+const live = widgetStudy || joined || bool.fromEnvironment('HB_LIVE');
+late HyperBlurDropPainter liveGlass;
+const liveGlassMethods = {
+  'gpuJoined5',
+  'gpuBound5',
+  'gpuOpen5',
+  'gpuFused5',
+  'gpuQuick5',
+  'gpuEngineBound5',
+};
+const liveFlatMethods = {
+  'gpuJoined5',
+  'gpuFused5',
+  'gpuQuick5',
+  'gpuFlat5',
+  'gpuEngineBound5',
+};
+
+bool includeLive(int load, String method) {
+  // The clipped references still run in calibration. Single-image
+  // workloads have no individual cards to flatten or sample as strips.
+  if (method == 'box5' || method == 'clear') return false;
+  if (joined) {
+    if (method == 'gpuOpen5') return false;
+    if (load == 18 && method == 'gpuBound5') return false;
+    if (load == 19 && method == 'gpuEngine5') return false;
+  }
+  const cardOnly = {'gpuFlat5', 'gpuFused5', 'gpuAll5', 'gpuStrip5'};
+  return load == 18 || !cardOnly.contains(method);
+}
+
+const strips = live || bool.fromEnvironment('HB_STRIPS');
 const feed = strips || bool.fromEnvironment('HB_FEED');
 const material = feed || blend || mobile || bool.fromEnvironment('HB_MATERIAL');
 String pathMethod(String m) =>
@@ -107,7 +141,11 @@ const bilinear =
     material ||
     bool.fromEnvironment('HB_BILINEAR');
 const continuous = bilinear || bool.fromEnvironment('HB_CONTINUOUS');
-const movingMethods = strips
+const movingMethods = joined
+    ? 'gpuBox5,gpuEngine5,gpuOpen5,gpuBound5,gpuFused5,gpuQuick5,gpuJoined5,gpuEngineBound5,gpuClear,box5,clear'
+    : live
+    ? 'gpuBox5,gpuEngine5,gpuAll5,gpuStrip5,gpuOpen5,gpuBound5,gpuFlat5,gpuFused5,gpuQuick5,gpuEngineBound5,gpuClear,box5,clear'
+    : strips
     ? 'gpuRows5,gpuStrip5,gpuAll5,gpuThin5,gpuMirror5,gpuBox5,gpuEngine5,gpuClear,box5,clear'
     : feed
     ? 'gpuRows5,gpuCopy5,gpuThin5,gpuMinimax5,gpuMirror5,gpuBox5,gpuEngine5,gpuClear,box5,clear'
@@ -226,6 +264,7 @@ Future<void> main() async {
   if (onPhone) {
     await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   }
+  if (live) liveGlass = (await HyperBlurDropPainter.create())!;
   if (material) liquid = await ui.FragmentProgram.fromAsset('material.frag');
   pattern = await ui.FragmentProgram.fromAsset('probe.frag');
   light = await ui.FragmentProgram.fromAsset('light.frag');
@@ -233,7 +272,10 @@ Future<void> main() async {
   scenes = await ui.FragmentProgram.fromAsset('scenes.frag');
   await Future<void>.delayed(const Duration(milliseconds: 700));
   runApp(
-    const Directionality(textDirection: TextDirection.ltr, child: FocusStudy()),
+    const Directionality(
+      textDirection: TextDirection.ltr,
+      child: widgetStudy ? WidgetStudy() : FocusStudy(),
+    ),
   );
 }
 
@@ -455,12 +497,23 @@ class _FocusState extends State<FocusStudy>
               methods.contains('clear') &&
               methods.contains('gpuClear'))) {
         await checkPose();
+        if (live) await checkLive();
       }
-      final rng = math.Random(confirm ? 17404 : 4821);
+      final rng = math.Random(
+        joined
+            ? 9871
+            : confirm
+            ? 17404
+            : 4821,
+      );
       for (int i = 0; i < repeats; i++) {
         final round = [
           for (final load
-              in (feed
+              in (joined
+                  ? [18, 19, 20]
+                  : live
+                  ? [18, 19]
+                  : feed
                   ? [16, 17, 18]
                   : mobile
                   ? [12, 13, 14, 15]
@@ -477,7 +530,8 @@ class _FocusState extends State<FocusStudy>
                   : [0]))
             for (final m in methods)
               for (final n in counts)
-                if (!(mobile && (load == 14 || load == 15) && m == 'mid5'))
+                if ((!live || includeLive(load, m)) &&
+                    !(mobile && (load == 14 || load == 15) && m == 'mid5'))
                   (load: load, choice: (method: m, count: n)),
         ]..shuffle(rng);
         for (final item in round) {
@@ -522,6 +576,60 @@ class _FocusState extends State<FocusStudy>
 
   // Check that the effect actually covers the moving shapes. The calibration
   // strips alone would miss a broken pose transform or an invisible mask.
+  int auditStep = 0;
+  final drawChecks = <Object>[];
+  Future<void> checkLive() async {
+    active = true;
+    Future<ByteData> pixels(String method) async {
+      current = (method: method, count: 8);
+      setState(() {});
+      await SchedulerBinding.instance.endOfFrame;
+      final image =
+          await (key.currentContext!.findRenderObject()!
+                  as RenderRepaintBoundary)
+              .toImage(pixelRatio: dpr);
+      final bytes = (await image.toByteData())!;
+      if (image.width != fixed.width || image.height != fixed.height)
+        throw StateError('Wrong output dimensions');
+      image.dispose();
+      return bytes;
+    }
+
+    for (final step in [0, 13, 30, 79, 158]) {
+      auditStep = step;
+      time = step / 60;
+      final ref = await pixels('gpuBox5');
+      final open = await pixels('gpuOpen5');
+      final row = <String, Object>{'step': step};
+      for (final method in [
+        'gpuBound5',
+        'gpuFused5',
+        if (joined) 'gpuJoined5',
+        'gpuQuick5',
+        'gpuEngineBound5',
+      ]) {
+        final image = await pixels(method);
+        final baseline = method == 'gpuBound5' ? open : ref;
+        int max = 0, sum = 0, large = 0;
+        for (int i = 0; i < image.lengthInBytes; i++) {
+          if (i % 4 == 3) continue;
+          final v = (image.getUint8(i) - baseline.getUint8(i)).abs();
+          if (v > max) max = v;
+          if (v > 4) large++;
+          sum += v;
+        }
+        row[method] = [max, sum, large, image.lengthInBytes ~/ 4 * 3];
+      }
+      drawChecks.add(row);
+    }
+    auditStep = 0;
+    active = false;
+    first = -1;
+    time = 0;
+    minRings = 101;
+    maxRings = 0;
+  }
+
   Future<void> checkPose() async {
     time = 1.5;
     active = true;
@@ -871,6 +979,7 @@ class _FocusState extends State<FocusStudy>
         if (updates || speed || material || families || overlap)
           'pose': poseChecks,
         if (overlap) 'tracking': tracking,
+        if (live) 'drawChecks': drawChecks,
         'samples': samples,
         'runs': measurements,
       });
@@ -953,12 +1062,46 @@ class _FocusState extends State<FocusStudy>
         ..setFloat(4, move.x.toDouble())
         ..setFloat(5, move.y.toDouble());
     }
-    final list = feed && !probe ? cards : null;
+    final load = live && trial < loads.length ? loads[trial] : 18;
+    final step = live && !probe
+        ? (trial < loads.length ? cards!.tick++ : auditStep)
+        : 0;
+    final whole = live && !probe && load >= 19;
+    final flatten =
+        live && !probe && !whole && liveFlatMethods.contains(current.method);
+    if (whole) {
+      generator
+        ..setFloat(2, step / 60)
+        ..setFloat(3, ((step ~/ 45) % 3).toDouble());
+    }
+    if (flatten && version != 'engineBound5') {
+      final pipeline = version == 'joined5'
+          ? cards!.combined
+          : version == 'quick5'
+          ? cards!.sparse
+          : cards!.dense;
+      final fresh = HyperBlurLiveFrame.record(
+        pipeline,
+        width: w,
+        height: h,
+        paint: (c) => cards!.update(step, 18, target: c),
+      );
+      return Frame(fresh.background, fresh.atlas, null);
+    }
+    final list = feed && !probe && !whole && !flatten ? cards : null;
     if (list != null) {
       final measured = mode == 'bench' && trial < loads.length;
       list.update(
-        measured ? list.tick++ : (time * 60).floor(),
-        measured ? loads[trial] : 17,
+        live
+            ? step
+            : measured
+            ? list.tick++
+            : (time * 60).floor(),
+        live
+            ? load
+            : measured
+            ? loads[trial]
+            : 17,
       );
       if (const [
         'strip5',
@@ -1013,7 +1156,9 @@ class _FocusState extends State<FocusStudy>
         result.background = (c) => transition.pair.drawBackground(c, field!);
       return result;
     }
-    final image = list != null
+    final image = flatten
+        ? render(w, h, (c) => cards!.update(step, 18, target: c))
+        : list != null
         ? list.capture()
         : transition != null
         ? transition.capture(field!)
@@ -1050,6 +1195,47 @@ class _FocusState extends State<FocusStudy>
                 ..setFloat(1, shift.toDouble())
                 ..setFloat(2, checker ? 1 : 0);
               c.drawRect(Offset.zero & size, Paint()..shader = diagnostic);
+            } else if (whole && load == 20) {
+              // A new texture with low source-generation cost. All methods
+              // pay for this draw, with the same step-indexed changes.
+              final phase = step * .09;
+              final paint = Paint()
+                ..shader = ui.Gradient.linear(
+                  Offset.zero,
+                  size.bottomRight(Offset.zero),
+                  [
+                    Color.lerp(
+                      const Color(0xff261664),
+                      const Color(0xffcf3535),
+                      .5 + .5 * math.sin(phase),
+                    )!,
+                    Color.lerp(
+                      const Color(0xff3a909f),
+                      const Color(0xffde6d2f),
+                      .5 + .5 * math.cos(phase),
+                    )!,
+                  ],
+                );
+              c.drawRect(Offset.zero & size, paint);
+              paint.shader = null;
+              for (int k = 0; k < 16; k++) {
+                paint.color = Color.fromARGB(
+                  215,
+                  (step * 3 + 61 * k) % 256,
+                  (117 * k + step * 7) % 256,
+                  (k * 91 + step * 5) % 256,
+                );
+                final x = ((k * 191 + step * (3 + k)) % (w + 200)) - 100.0;
+                final y = h * (.5 + .39 * math.cos(phase + k * 1.3));
+                c.drawRect(
+                  Rect.fromCenter(
+                    center: Offset(x, y),
+                    width: k % 4 == 0 ? 1 : 135,
+                    height: h * .35,
+                  ),
+                  paint,
+                );
+              }
             } else {
               c.drawRect(Offset.zero & size, Paint()..shader = generator);
               if (!pan && (studying || scene == 4))
@@ -1090,7 +1276,29 @@ class _FocusState extends State<FocusStudy>
       }
       return Frame(image, list.filter(grid), null);
     }
+    if (probe && version == 'joined5') {
+      return Frame(image, cards!.combined.processImage(image)!, null);
+    }
+    if (whole &&
+        (version == 'joined5' ||
+            version == 'bound5' ||
+            version == 'quick5' ||
+            version == 'open5')) {
+      final fresh = HyperBlurLiveFrame.fromImage(
+        version == 'joined5'
+            ? cards!.combined
+            : version == 'quick5'
+            ? cards!.sparse
+            : cards!.dense,
+        image,
+      );
+      image.dispose();
+      return Frame(fresh.background, fresh.atlas, null);
+    }
     final variant = switch (version) {
+      'joined5' || 'flat5' || 'fused5' || 'open5' || 'bound5' => 'box5',
+      'quick5' => 'minimax5',
+      'engineBound5' => 'engine5',
       'direct5' || 'project5' || 'copy5' || 'center5' || 'quad5' => 'box5',
       'engineGate5' || 'enginePan5' => 'engine5',
       'pan5' || 'linear5' || 'mid5' => 'box5',
@@ -1323,6 +1531,7 @@ class _FocusState extends State<FocusStudy>
       touch,
       probe: probe,
       analytic: current.method.startsWith('gpu'),
+      package: live && liveGlassMethods.contains(current.method),
     );
     if (mobile && active)
       stages[view.platformDispatcher.frameData.frameNumber] = [
@@ -1394,6 +1603,8 @@ class _FocusState extends State<FocusStudy>
   void dispose() {
     SchedulerBinding.instance.removeTimingsCallback(onTimings);
     clock.dispose();
+    if (live) liveGlass.dispose();
+    cards?.combined.dispose();
     if (updates) edits.dispose();
     wipe?.dispose();
     world?.dispose();

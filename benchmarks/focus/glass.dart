@@ -4,6 +4,8 @@ part of 'main.dart';
 // design-space box. A shared curve controls the filter, tint and glints.
 class Islands {
   final bool analytic;
+  final bool package;
+  final drops = <HyperBlurDrop>[];
   final poses =
       <({double x, double y, double co, double si, double a2, double b4})>[];
   final List<Path> groups;
@@ -23,6 +25,7 @@ class Islands {
     Offset? touch, {
     bool probe = false,
     this.analytic = false,
+    this.package = false,
   }) : groups = List.generate(count, (_) => Path()) {
     if (probe) {
       for (int k = 0; k < count; k++) {
@@ -101,7 +104,20 @@ class Islands {
       Offset point(double x, double y) =>
           Offset((x0 + co * x - si * y) * sx, (y0 + si * x + co * y) * sy);
       if (analytic) {
-        poses.add((x: x0, y: y0, co: co, si: si, a2: a2, b4: b2 * b2));
+        if (package) {
+          drops.add(
+            HyperBlurDrop(
+              center: Offset(x0, y0),
+              radius: r,
+              halfSeparation: distance,
+              angle: angle,
+              sigma: variable.last.sigma,
+              clip: Rect.fromCenter(center: center, width: 96, height: 84),
+            ),
+          );
+        } else {
+          poses.add((x: x0, y: y0, co: co, si: si, a2: a2, b4: b2 * b2));
+        }
         rings += split ? 2 : 1;
       }
       for (int side = 0; !analytic && side < (split ? 2 : 1); side++) {
@@ -175,6 +191,17 @@ class FocusPaint extends CustomPainter {
   );
   void paintImplicit(Canvas canvas, Size size) {
     final atlas = source.atlas;
+    if (shapes.package && !probe) {
+      liveGlass.draw(
+        canvas,
+        atlas!,
+        Offset.zero & size,
+        shapes.drops,
+        designSize: const Size(960, 540),
+        bounded: method != 'gpuOpen5',
+      );
+      return;
+    }
     final texture = atlas?.image ?? source.full;
     final widths = atlas?.sigmas ?? const [48.0, 104.0];
     final h = texture.height / widths.length;
@@ -403,7 +430,7 @@ class FocusPaint extends CustomPainter {
       12,
       right: true,
     );
-    label(names[method]!, 24, 501, 15);
+    label(live ? "Live glass" : names[method]!, 24, 501, 15);
     label(
       '${source.full.width} × ${source.height}   •   LIVE',
       936,

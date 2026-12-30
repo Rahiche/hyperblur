@@ -242,3 +242,49 @@ python3 -B benchmarks/focus/feed_report.py --iphone /path/to/flutter.json \
 ```
 
 Use `--screen 1334 750 60` for the third-generation iPhone SE. The `--iphone` command checks a single session without modifying the chart. Running `feed_report.py` without arguments verifies all published Android and iPhone feed and video sessions against the chart. Use `--write` to regenerate it. The three groups of columns correspond to loads 16, 17 and 18. Frame rate comes from Flutter vsync intervals. The hardware maximum and Flutter's reported display rate may differ from the observed cadence. iOS thermal states come from `ProcessInfo` and use a different scale from Android. A successful build or Test Lab status alone supplies no timing evidence.
+
+### Live glass on changing frames
+
+Run two separately built game loops per model. Use the Android and iPhone device commands above. Run each APK before the next build replaces it. The iOS archives are `focus-live.ipa` and `focus-joined.ipa`. Use distinct output directories, landscape orientation, recording off and a 14-minute timeout on slower Android hardware.
+
+```sh
+python3 -B benchmarks/focus/build.py android live
+python3 -B benchmarks/focus/build.py ios live --sign
+# Submit both apps, then build the second comparison.
+python3 -B benchmarks/focus/build.py android joined
+python3 -B benchmarks/focus/build.py ios joined --sign
+python3 -B benchmarks/focus/feed_report.py
+```
+
+Store raw game-loop JSON as `{model}-live.json` for A and `{model}-live-b.json` for B. Each session shuffles its workloads three times and logs 108 Flutter timings per trial after 24 warm-ups. The original clear and clipped reference paths also run during calibration. The raw field `lights` selects the source.
+
+* 18 redraws every visible card. The recorded scroll, chart content and substitutions are indexed by produced frame. The original path snapshots each item before compositing. One image draws the same card commands with a local clip and integer translation directly into one full-size target.
+* 19 creates one new full-size image from the landscape shader per produced frame. The scene index switches every 45 steps. A still frame never supplies the next blur.
+* 20 draws a time-varying gradient, moving rectangles and one-pixel lines into a new full-size texture each step. This cheaper source runs only in B.
+
+These are Flutter scene-generation workloads. Neither single-image test includes camera or video decoding. Every method pays for generating the background. The filter consumes only the current source. The step index fixes background content while a separate wall clock animates the 100 droplets. App intervals, raster duration and frame span exclude display presentation. Recording the feed directly changes the cost of making the source. That saving cannot be assigned to the filter alone.
+
+| Raw method | Draw and reduction |
+|---|---|
+| gpuBox5 / gpuEngine5 | Original material with the dense bank or calibrated engine filters |
+| gpuAll5 / gpuStrip5 | Direct dense or mirror strips from individual card images |
+| gpuOpen5 / gpuBound5 | Package drop painter with the full cell or its conservative tight rectangle |
+| gpuFlat5 | One full-size target with the original material |
+| gpuFused5 | One target and tight rectangles, dense bank |
+| gpuEngineBound5 | Same source and tight rectangles with calibrated engine filters |
+| gpuQuick5 | Same source and tight rectangles with the approximate minimax pattern |
+| gpuJoined5 | Same source and tight rectangles with the two dense filtering directions recorded together |
+| gpuClear | Original analytic glass without blur |
+
+In B, the combined filter must be supported. The 16 atlas probes compare every RGB channel in all five guarded levels against the regular dense path. Five full-feed readbacks compare the tight painter with the open painter and the single-target variants with the original dense material. Each entry in `drawChecks` gives the peak RGB channel difference, total absolute difference, number of channels differing by more than four, and channel count. These are untimed. Calibration checks blur widths through eight strips and coverage against a separate clip painter. The initial B runs on the [A14](../results/focus/rejected/galaxy-joined-flipped.json) and [A05s](../results/focus/rejected/a05s-joined-flipped.json) used an extra input inversion in the OpenGL ES shader. Both failed width and coverage checks. We excluded those sessions, removed the inversion and repeated the full suite on both models. The Metal and Vulkan shader branches were unchanged.
+
+### Public widget on physical phones
+
+Use `python3 -B benchmarks/focus/build.py android widget` or `python3 -B benchmarks/focus/build.py ios widget --sign` and the same game-loop procedure. The iOS archive is `focus-widget.ipa`. Save each result as `{model}-widget.json`. The [benchmark](widget.dart) uses the actual `HyperBlurLive` widget and its five-level default pipeline. An integer notifier repaints the widget with a fully redrawn, scrolling feed. Every trial uses steps 1 through 132 for the feed and the glass pose, and records the last 108. Each of three shuffled rounds compares four ways of drawing the scene.
+
+* **Card snapshots** creates each card image and a composite before passing the current frame to `HyperBlurLive.image`.
+* **One input image** draws the same cards directly into one image and returns it to `HyperBlurLive.image`.
+* **Canvas** uses `HyperBlurLive` with the background callback. Its canvas already uses logical coordinates. The feed painter converts back to physical pixels.
+* **Canvas · wide** uses the same callback with tight bounds disabled on the drop painter.
+
+All four modes include creation of new content. The two image suppliers retain ownership of the current image. Each timed frame ID comes from the glass callback. The report checks that the study parent never rebuilt during the trial and rejects missing frames or mismatched physical sizes. It verifies complete RGB readbacks at steps 13 and 79 against Canvas. Each `checks` entry stores the step, method, peak channel difference, total absolute difference and count above four codes. For both the public widget and the live feed captures, the checks reject a mean difference above one code or more than 0.1% of channels above four codes in any comparison. We added these limits after rejecting an initial harness that applied the device scale twice. The report includes only the corrected runs. Use the Flutter widget workload on the [chart](https://rahiche.github.io/hyperblur/benchmarks.html#stream) for results. Its source timing, motion and repaint protocol differ from the live A and B workloads above.

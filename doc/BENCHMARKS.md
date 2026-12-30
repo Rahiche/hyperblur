@@ -171,3 +171,9 @@ python3 -B benchmarks/focus/feed_report.py
 ```
 
 Use the app’s physical dimensions for the feed. The third-generation SE in Test Lab rendered 1334×750 in landscape, although the device catalog listed 1136×640 at the time of the runs. The app dimensions agree with [Apple’s display specifications](https://support.apple.com/en-us/111866).
+
+## Full-frame Flutter workloads on iOS and Android
+
+The [live glass protocol](../benchmarks/focus/README.md#live-glass-on-changing-frames) measures a fully redrawn feed, generated landscapes with cuts and a changing gradient with moving details. It compares dense and sparse reductions, calibrated Flutter filters, tighter drawing bounds and a combined image filter. The [usage guide](USAGE.md#when-the-entire-background-changes-every-frame) shows how to use the same rendering paths in Flutter.
+
+Run `python3 -B benchmarks/focus/feed_report.py` to verify the raw device sessions, rejected orientation controls and [interactive results](https://rahiche.github.io/hyperblur/benchmarks.html#stream). Compare methods within one workload and session. The two generated image workloads include source creation and exclude video decoding.
