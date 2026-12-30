@@ -2,6 +2,7 @@
 
 from collections import Counter, defaultdict
 from itertools import pairwise, product
+import argparse
 import json
 from pathlib import Path
 import sys
@@ -21,13 +22,21 @@ SOURCES = {
 }
 
 
-def check(device, study):
-    data = json.loads((DATA / f"{device}-{study}.json").read_text())
-    w, h, hz = SCREENS[device]
+def check(device, study, *, iphone=None, screen=None):
+    data = json.loads((iphone or DATA / f"{device}-{study}.json").read_text())
+    if "error" in data:
+        raise ValueError(data["error"])
+    w, h, hz = screen if iphone else SCREENS[device]
     assert (data["width"], data["height"]) == (w, h)
-    assert abs(data["refresh"] - hz) < 0.5
     meta = data["feed"]
-    assert abs(meta["requestedHz"] - hz) < 0.5
+    if iphone:
+        assert data["os"] == "ios" and data["osVersion"]
+        assert w > h > 0 and abs(meta["maximumHz"] - hz) < 0.5
+        assert 0 < data["refresh"] <= hz + 0.5
+        print(data["osVersion"], "display Hz", data["refresh"], "maximum Hz", hz)
+    else:
+        assert abs(data["refresh"] - hz) < 0.5
+        assert abs(meta["requestedHz"] - hz) < 0.5
     quality = meta["quality"]
     assert [r["step"] for r in quality] == [
         0,
@@ -87,6 +96,8 @@ def check(device, study):
     stats = {l: defaultdict(list) for l in (16, 17, 18)}
     for r in runs:
         assert (r["width"], r["height"]) == (w, h)
+        if iphone:
+            assert r["thermal"] in range(4) and 0 < r["reportedHz"] <= hz + 0.5
         assert (
             r["continuous"] and r["count"] == 8 and r["maxRings"] > r["minRings"] >= 50
         )
@@ -124,6 +135,18 @@ def check(device, study):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--write", action="store_true")
+    parser.add_argument("--iphone", type=Path, help="Check a separate iOS game-loop result")
+    parser.add_argument("--study", choices=SOURCES)
+    parser.add_argument("--screen", type=int, nargs=3, metavar=("WIDTH", "HEIGHT", "MAX_HZ"))
+    args = parser.parse_args()
+    if args.iphone or args.study or args.screen:
+        if not (args.iphone and args.study and args.screen) or args.write:
+            parser.error("Use --iphone, --study and --screen together without --write")
+        print("Each load shows app fps, median build ms and median raster ms.")
+        check("iphone", args.study, iphone=args.iphone, screen=args.screen)
+        sys.exit(0)
     video = decoder.verify()
     feed = {d: {s: check(d, s) for s in SOURCES} for d in decoder.DEVICES}
     result = (
@@ -132,7 +155,7 @@ if __name__ == "__main__":
         + ";\n"
     )
     dest = ROOT / "docs/stream-data.js"
-    if "--write" in sys.argv:
+    if args.write:
         dest.write_text(result)
     else:
         assert dest.read_text() == result

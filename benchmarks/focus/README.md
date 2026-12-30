@@ -214,3 +214,31 @@ Each of three rounds shuffles all 30 conditions. Allow 24 warm-up and retain 108
 All methods produce the same full-width card images. Fresh dense, mirror, minimax and the Flutter grid first composite into a full-size image. The row cache retains only horizontal blur data in addition to those images. The copy ablation also builds the full-size composite for presentation. The direct strip and regularly spaced 4×4 control draw from cards without the composite. The regular control uses a low-filtered draw and replicates viewport edges. Near a card boundary sampling a band can differ from a regular lattice on a complete image. The main methods use the same analytic glass. The two non-GPU-prefixed controls use the older clip painter. The image-filter comparison replaces the reduced grid's residual filters with calibrated Flutter filters.
 
 To reproduce the separate Mac footage, build with `python3 -B benchmarks/focus/build.py feed`, then run `python3 -B benchmarks/focus/record.py --feed`, `--feedfresh` and `--feedthin` separately. The output directory is `build/continuous`. Preserve the timestamp JSON with the corresponding MP4. The browser player uses the clips in `benchmarks/results/focus/video`.
+
+### Physical iPhone runs
+
+The iOS runner uses the same live, full-resolution feed, 90 trials and untimed quality probes. Build on a Mac with Flutter, Xcode and the iOS SDK. For a compile check, omit `--sign`. For device tests, sign in to Xcode and set `HB_DEVELOPMENT_TEAM` locally. With `--sign`, Xcode can register the benchmark bundle ID and create development signing assets through automatic provisioning. The signed archive stays in the user cache.
+
+```sh
+python3 -B benchmarks/focus/build.py ios strips --sign
+python3 -B benchmarks/focus/build.py ios feed --sign
+```
+
+Set `PROJECT` to the Firebase project. Check the current Test Lab catalog before selecting a device. This example runs the strip variant on an iPhone 16 Pro. Use a new results directory for each run.
+
+```sh
+gcloud firebase test ios models list --project="$PROJECT"
+gcloud firebase test ios run --project="$PROJECT" --type=game-loop \
+  --app="$HOME/Library/Caches/HyperBlur/hb_focus_ios/build/focus-strips.ipa" \
+  --device=model=iphone16pro,version=18.3,locale=en,orientation=landscape \
+  --timeout=10m --no-record-video --results-dir="focus-strips-$(date +%s)"
+```
+
+Retrieve `GameLoopResults/flutter.json` from the test artifacts. Supply the expected landscape screen size in physical pixels and the hardware refresh ceiling independently of the file. For the other session use `focus-feed.ipa` and `--study feed`.
+
+```sh
+python3 -B benchmarks/focus/feed_report.py --iphone /path/to/flutter.json \
+  --study strip --screen 2622 1206 120
+```
+
+The iPhone report checks the session separately and leaves the Android chart unchanged. The three groups of columns correspond to loads 16, 17 and 18. Frame rate comes from Flutter vsync intervals. The hardware maximum and Flutter's reported display rate may differ from the observed cadence. iOS thermal states come from `ProcessInfo` and use a different scale from Android. A successful build or Test Lab status alone supplies no timing evidence.

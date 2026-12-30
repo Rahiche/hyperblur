@@ -78,7 +78,8 @@ const names = {
 };
 const channel = MethodChannel('org.hyperblur.replay');
 final env = Platform.environment;
-final mode = Platform.isAndroid ? 'bench' : env['HB_ACTION'] ?? 'play';
+final onPhone = Platform.isAndroid || Platform.isIOS;
+final mode = onPhone ? 'bench' : env['HB_ACTION'] ?? 'play';
 final key = GlobalKey();
 late ui.FragmentProgram scenes, pattern, light, liquid;
 const density = bool.fromEnvironment('HB_DENSITY');
@@ -222,7 +223,7 @@ class Frame {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  if (Platform.isAndroid) {
+  if (onPhone) {
     await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   }
   if (material) liquid = await ui.FragmentProgram.fromAsset('material.frag');
@@ -260,9 +261,9 @@ class _FocusState extends State<FocusStudy>
   final watch = Stopwatch();
   int heat = -1;
   Future<void> thermal() async {
-    if ((mobile || blend || feed) && Platform.isAndroid) {
+    if ((mobile || blend || feed) && onPhone) {
       heat = (await channel.invokeMethod<int>('thermal'))!;
-      if (blend || feed)
+      if ((blend || feed) && Platform.isAndroid)
         observedHz = (await channel.invokeMethod<double>('rate'))!;
     }
   }
@@ -339,7 +340,7 @@ class _FocusState extends State<FocusStudy>
             ? '5'
             : paired
             ? '4'
-            : Platform.isAndroid && !extended && !continuous
+            : onPhone && !extended && !continuous
             ? '2'
             : '3'),
   );
@@ -364,7 +365,7 @@ class _FocusState extends State<FocusStudy>
     SchedulerBinding.instance.addPostFrameCallback((_) {
       begin().catchError((Object e, StackTrace s) async {
         debugPrintSynchronously('HB_FAILED $e $s');
-        if (Platform.isAndroid)
+        if (onPhone)
           await channel.invokeMethod('done', jsonEncode({'error': '$e'}));
       });
     });
@@ -383,13 +384,16 @@ class _FocusState extends State<FocusStudy>
     final view = View.of(context);
     dpr = view.devicePixelRatio;
     fixed = view.physicalSize;
-    if (!Platform.isAndroid &&
+    if (Platform.isIOS && fixed.width <= fixed.height) {
+      throw StateError('Expected landscape on iPhone, got $fixed');
+    }
+    if (!onPhone &&
         mode != 'play' &&
         fixed.width != double.parse(env['HB_WIDTH'] ?? '1920')) {
       throw StateError('Unexpected size $fixed');
     }
     if (feed) {
-      if (Platform.isAndroid)
+      if (onPhone)
         selectedHz = (await channel.invokeMethod<double>('fastest'))!;
       cards = Feed(fixed.width.toInt(), fixed.height.toInt());
       await cards!.prepare();
@@ -399,7 +403,7 @@ class _FocusState extends State<FocusStudy>
       }
     }
     if (blend) {
-      if (Platform.isAndroid)
+      if (onPhone)
         selectedHz = (await channel.invokeMethod<double>('fastest'))!;
       wipe = Wipe(fixed.width.toInt(), fixed.height.toInt());
       await wipe!.prepare();
@@ -801,7 +805,7 @@ class _FocusState extends State<FocusStudy>
       'method': current.method,
       if (mobile) 'cost': [for (final f in measured) stages[f.frameNumber]],
       if (mobile || blend || feed) 'thermal': heat,
-      if (blend || feed) 'observedHz': observedHz,
+      if ((blend || feed) && Platform.isAndroid) 'observedHz': observedHz,
       if (blend || feed) 'reportedHz': refresh,
       if (mobile) 'viewport': [fixed.width, fixed.height],
       if (continuous) 'bank': frame!.atlas?.sigmas ?? const <double>[],
@@ -848,12 +852,21 @@ class _FocusState extends State<FocusStudy>
         'width': fixed.width,
         'height': fixed.height,
         'dpr': dpr,
+        'os': Platform.operatingSystem,
+        'osVersion': Platform.operatingSystemVersion,
         'refresh': refresh,
         'calibration': calibration,
         'textures': textures,
         if (minimax) 'checks': checks,
         if (updates) 'edits': editChecks,
-        if (feed) 'feed': {'quality': cards!.info, 'requestedHz': selectedHz},
+        if (feed)
+          'feed': {
+            'quality': cards!.info,
+            if (Platform.isIOS)
+              'maximumHz': selectedHz
+            else
+              'requestedHz': selectedHz,
+          },
         if (blend) 'blend': {...wipe!.info, 'requestedHz': selectedHz},
         if (updates || speed || material || families || overlap)
           'pose': poseChecks,
@@ -861,7 +874,7 @@ class _FocusState extends State<FocusStudy>
         'samples': samples,
         'runs': measurements,
       });
-      if (Platform.isAndroid) {
+      if (onPhone) {
         channel.invokeMethod('done', text);
       } else {
         save(text);

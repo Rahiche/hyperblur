@@ -12,7 +12,10 @@ BIN = APP / "build/macos/Build/Products/Profile/hb_focus.app/Contents/MacOS/hb_f
 DATA = ROOT / "benchmarks/results/focus"
 
 
-def build(android=False):
+def build(android=False, *, ios=False):
+    if ios and (android or not {"strips", "feed"}.intersection(sys.argv)):
+        raise ValueError("Use ios with either strips or feed")
+    app = APP.with_name("hb_focus_ios") if ios else APP
     flags = [
         f"--dart-define=HB_{study.upper()}=true"
         for study in [
@@ -41,22 +44,22 @@ def build(android=False):
     ]
     if len(flags) > 1:
         raise ValueError("Select one experiment per build")
-    if not (APP / "macos").exists():
+    if not (app / ("ios" if ios else "macos")).exists():
         sp.run(
             [
                 "flutter",
                 "create",
                 "--no-pub",
-                "--platforms=macos,android",
+                "--platforms=ios" if ios else "--platforms=macos,android",
                 "--org",
                 "org.hyperblur",
                 "--project-name",
                 "hb_focus",
-                APP,
+                app,
             ],
             check=True,
         )
-    (APP / "pubspec.yaml").write_text(f"""name: hb_focus
+    (app / "pubspec.yaml").write_text(f"""name: hb_focus
 version: 1.0.0+1
 publish_to: none
 environment:
@@ -79,17 +82,18 @@ flutter:
     scene = (HERE.parent / "live/scenes.frag").read_text()
     if any(s in sys.argv for s in ("pan", "smooth", "mobile")):
         scene = "#define HB_PAN\n" + scene
-    (APP / "scenes.frag").write_text(scene)
+    (app / "scenes.frag").write_text(scene)
     sys.path.insert(0, str(HERE.parent / "ports/gles"))
     from direct import direct
 
-    (APP / "direct.frag").write_text(
+    (app / "direct.frag").write_text(
         direct((ROOT / "shaders/hyperblur_sparse.frag").read_text())
     )
-    shutil.copyfile(
-        HERE.parent / "live/MainFlutterWindow.swift",
-        APP / "macos/Runner/MainFlutterWindow.swift",
-    )
+    if not ios:
+        shutil.copyfile(
+            HERE.parent / "live/MainFlutterWindow.swift",
+            app / "macos/Runner/MainFlutterWindow.swift",
+        )
     for asset in (
         "light.frag",
         "probe.frag",
@@ -97,7 +101,7 @@ flutter:
         "wipe.frag",
         "means.frag",
     ):
-        shutil.copy(HERE / asset, APP / asset)
+        shutil.copy(HERE / asset, app / asset)
     for name in [
         "main.dart",
         "glass.dart",
@@ -106,9 +110,9 @@ flutter:
         "blend.dart",
         "feed.dart",
     ]:
-        shutil.copyfile(HERE / name, APP / "lib" / name)
+        shutil.copyfile(HERE / name, app / "lib" / name)
     if android:
-        src = APP / "android/app/src/main"
+        src = app / "android/app/src/main"
         kotlin = (
             (HERE.parent / "ports/MainActivity.kt")
             .read_text()
@@ -129,8 +133,12 @@ flutter:
                 'android:screenOrientation="landscape" android:launchMode=',
             )
             manifest.write_text(text)
-    sp.run(["flutter", "pub", "get"], cwd=APP, check=True)
-    if android:
+    sp.run(["flutter", "pub", "get"], cwd=app, check=True)
+    if ios:
+        from iphone import build_ios
+
+        build_ios(app, HERE, flags, signed="--sign" in sys.argv)
+    elif android:
         sp.run(
             [
                 "flutter",
@@ -141,21 +149,21 @@ flutter:
                 "--target-platform=android-arm64",
                 *flags,
             ],
-            cwd=APP,
+            cwd=app,
             check=True,
         )
         (ROOT / "build/ports").mkdir(exist_ok=True, parents=True)
         shutil.copyfile(
-            APP / "build/app/outputs/flutter-apk/app-release.apk",
+            app / "build/app/outputs/flutter-apk/app-release.apk",
             ROOT / "build/ports/focus.apk",
         )
     else:
         sp.run(
             ["flutter", "build", "macos", "--profile", "--no-pub", *flags],
-            cwd=APP,
+            cwd=app,
             check=True,
         )
 
 
 if __name__ == "__main__":
-    build("android" in sys.argv)
+    build("android" in sys.argv, ios="ios" in sys.argv)
