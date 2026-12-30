@@ -67,6 +67,11 @@
       (study.value==='stratified'?' Sparse sampling can shimmer on fine patterns.':'')+
       ' Compare within one session. Android and iOS use different timers.';
     const [peak,mean,large]=d.quality;
+    const slot = runs => [0,1].map(i=>med(runs.map(r=>r[i])).toFixed(3)).join(' / ');
+    const firstCount=d.directFirstCount.reduce((a,b)=>a+b,0);
+    get('order').textContent='Native render by draw order, in ms (direct / RGB copy). When drawn first, '+slot(d.first)+
+      '. When drawn second, '+slot(d.second)+'. Direct ran first on '+firstCount+' of 324 frames. '+
+      'Each comparison uses different frames assigned at random. The playback trials ran each path on its own.';
     get('quality').textContent='Hardware decoder · '+dataset.decoder+'. Across five native frame checks, peak and mean absolute RGB differences from the copy path were '+peak+' and '+mean.toFixed(3)+' out of 255. '+large.toFixed(4)+'% of channels differed by more than four levels. '+
       'The Flutter readback check compared coarse color blocks with an independent reference. Its mean difference was '+d.screen.toFixed(2)+' levels.'+
       (dataset.thermal.some(t=>t>0)?' The device reported thermal states '+dataset.thermal.join(', ')+'.':'');

@@ -52,6 +52,9 @@ def analyze(d, device):
     for m in MODES:
         out = result[m] = {
             "native": [],
+            "first": [],
+            "second": [],
+            "directFirstCount": [],
             "update": [],
             "update95": [],
             "span": [],
@@ -101,6 +104,16 @@ def analyze(d, device):
         timed = [row for i, row in enumerate(rows) if i >= 16 and i not in PROBES]
         assert len(timed) == 108 and 20 < sum(x[4] for x in timed) < 88
         out["native"].append([ms(median(x[k] for x in timed)) for k in (2, 3)])
+        # row[4] means RGB ran first. Compare the same position across
+        # randomly assigned, disjoint frames to check for order effects.
+        out["directFirstCount"].append(sum(not x[4] for x in timed))
+        for pos, label in enumerate(("first", "second")):
+            out[label].append(
+                [
+                    ms(median(x[2 + path] for x in timed if x[4] == (path != pos)))
+                    for path in (0, 1)
+                ]
+            )
         out.setdefault("wins", []).append(sum(x[2] < x[3] for x in timed))
     assert len(d["live"]) == 12
     for i in range(3):
