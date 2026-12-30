@@ -242,6 +242,8 @@ class HyperBlurPipeline {
             7,
             sampling == HyperBlurSampling.spectral && grid.scale == 32 ? 1 : 0,
           )
+          ..setFloat(8, 0)
+          ..setFloat(9, 0)
           ..setImageSampler(0, current);
         final next = _renderShaderSync(
           shader,

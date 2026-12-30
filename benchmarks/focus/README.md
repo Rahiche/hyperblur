@@ -110,3 +110,25 @@ For Android add `android` before the study name on each build command. Each APK 
 For `material`, `families` and `overlap`, an untimed pose at 1.5 seconds checks that blur actually covers the moving droplets. Compare the filtered pose with its own clear control on every sixth pixel in x and y, excluding the top and bottom eighths. The affected mask marks a summed absolute RGB change above 24. Report overlap as the intersection over union with the mask for `box5`. Report absolute RGB error against the filtered `box5` on **all** sampled pixels. The sample includes unchanged background. This check can catch missing glass and large misalignment. It cannot establish visual equivalence.
 
 New recordings go to `build/continuous`. For the gallery, copy their MP4 files to `benchmarks/results/focus/video`, timestamp JSON to `benchmarks/results/focus` and posters to `docs/demos/comparisons`. Regenerate the gallery with `python3 -B benchmarks/video/catalog.py`. The two new pairs stream from the GitHub repository to keep the Pages site under its size limit. Preview a new local recording directly before publishing it.
+
+### Sparse and local atlas trials
+
+Each build selects a separate benchmark. Use the same Flutter version as the bilinear suite. For Android use `build.py android speed`, `build.py android panel` or `build.py android minimax`, then the same seven-minute Firebase game loop procedure. Keep the session names separate. Timings use three shuffled rounds of 240 frames per method after 24 warmups. Each includes a blur-off control and the 13-step width calibration for each engine control.
+
+```sh
+python3 -B benchmarks/focus/build.py speed
+python3 -B benchmarks/focus/run.py bench --width 3840 --counts 8 --methods shuffle5,tap5,eight5,sparse5,box5,engine5,engineShuffle5,clear --samples 240 --repeat 3 --output benchmarks/results/focus/mac-speed.json
+python3 -B benchmarks/focus/record.py --speed
+
+python3 -B benchmarks/focus/build.py panel
+python3 -B benchmarks/focus/run.py bench --width 3840 --counts 8 --methods box5,boxRegion5,shuffle5,shuffleRegion5,engine5,clear --samples 240 --repeat 3 --output benchmarks/results/focus/mac-panel.json
+
+python3 -B benchmarks/focus/build.py minimax
+python3 -B benchmarks/focus/run.py bench --width 3840 --counts 8 --methods minimax5,tap5,shuffle5,box5,engine5,clear --samples 240 --repeat 3 --output benchmarks/results/focus/mac-minimax.json
+python3 -B benchmarks/focus/record.py --minimax
+python3 -B benchmarks/focus/report.py
+```
+
+* `speed` uses 100 droplets. Compare explicit spectral reads (`sparse5`) with bilinear spectral (`tap5`), 16 shuffled footprints (`shuffle5`) and eight (`eight5`). `engineShuffle5` gives the engine the same shuffled input grid. `pattern` records the actual experimental sampler, so the report detects fallback.
+* `panel` draws eight rounded controls in the bottom eighth of the screen. `boxRegion5` and `shuffleRegion5` restrict preparation to that area with a filter margin. The calibration still uses full-screen strips. The pose samples every sixth pixel in the bottom eighth. `cropPeak` compares each restricted variant with its own full-grid pose. `rows` counts stored atlas rows per level.
+* `minimax` tests the new permutation on the same 100 droplets. The additional untimed `checks` array stores eight translations by eight strips. Entries give the mean of a 3×5 checker, the mean of the matching minimax binary mask, and the mean squared change in the checker channel versus the prior shift (zero placeholder at shift zero). The first two use a fixed central 256×8 patch. For the third, follow the patch one pixel right per frame. Pool mean squares over the seven transitions and eight widths, then take the square root. The strip positions, rounding and scene differ from the [separate CPU motion model](../scale#sparse-permutations-and-local-preparation).

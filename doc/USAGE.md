@@ -161,3 +161,44 @@ For a two-pass dense reduction, opt in with `bilinearReduction: true`. It averag
 For fine structures in motion, try `HyperBlurAtlasPipeline.continuous(levels: 5, overlap: HyperBlurOverlap.fitted)`. The overlap modes use bilinear dense reduction automatically on supported runtimes. The last pass overlaps neighboring averages. Both `.tent` and `.fitted` add 96 square pixels to the average per-axis variance, widening a nominal σ of 48 to about 49. They have similar motion behavior in the [tracking test](https://rahiche.github.io/hyperblur/benchmarks.html#tracking). The fitted coefficients target the five-level phase-balanced bank. The interpolation bound still compares filters on the same reduced input. Sparse reduction ignores the overlap option. On a runtime without the required sampler support, `usedBilinearReduction` is false and dense reduction uses nonoverlapping boxes.
 
 An external renderer can supply its own packed image with `HyperBlurAtlas.fromGuardedImage`. Each level occupies a strip of ⌈width/32⌉ + 4 by ⌈height/32⌉ + 4 pixels, using two clamped guard cells on all sides. Stack strips vertically in the order of the supplied widths. The constructor checks dimensions. Filtering, registration and color handling remain the caller's responsibility. A successful construction transfers image ownership to the atlas. Use `image.clone()` for an independent handle.
+
+### Small panels and experimental sampling
+
+For a toolbar, prepare only the neighborhood that affects it. Keep the input at its original resolution. The region uses **physical source pixels**. Draw with the full background destination in canvas units. When several panels are near each other, pass a bounding rectangle containing all of them. The returned atlas automatically clips to its visible `coverage`.
+
+```dart
+await HyperBlurShaders.warmUp();
+final pipeline = HyperBlurAtlasPipeline.continuous(
+  levels: 5,
+  bilinearReduction: true,
+);
+// Each time the image or panel coverage changes
+final bounds = ui.Rect.fromLTWH(0, 0, source.width.toDouble(), source.height / 8);
+final atlas = pipeline.processRegion(source, bounds);
+if (atlas != null) {
+  atlas.drawLevel(canvas, 2, ui.Offset.zero & size);
+  atlas.dispose();
+}
+// When the pipeline is no longer needed
+pipeline.dispose();
+```
+
+The method keeps the sampling grid aligned to the original image, including the filter neighborhood at the panel edges. A compact atlas can save work when the area is small relative to the background. For widely dispersed surfaces or glass moving over a static image, it may be cheaper to reuse a full atlas.
+
+For a controlled scene with broad gradients or large, softly shaded shapes, compare this constructor with the dense one above. Both work with `processImage` and `processRegion`.
+
+```dart
+final pipeline = HyperBlurAtlasPipeline.experimental(
+  levels: 5,
+  pattern: HyperBlurSparsePattern.minimax,
+);
+```
+
+* `minimax` uses 16 bilinear reads and minimizes a worst-case error bound for smooth shading in the [specified permutation family](../RESULTS.md#715-sparse-sampling-with-a-sharp-smoothness-bound).
+* `shuffled` (experimental constructor default) moves the 16 sample locations between tiles. It keeps the same positions across frames.
+* `spectral` uses the footprints of the older spectral path with one linear lookup per 2×2 block.
+* `eight` uses only eight lookups. Even thin horizontal and vertical lines can disappear.
+
+Call `HyperBlurShaders.warmUp()` first. Check `pipeline.usedSparsePattern` after processing. It is null before use and on the dense fallback when the runtime lacks filtered shader samplers or the asset is missing. As with other pipelines, a missing required shader can produce a null atlas.
+
+**Avoid sparse modes for unknown input, moving text or repeating detail.** A matching pattern can flash between black and white. The [interactive comparison](https://rahiche.github.io/hyperblur/benchmarks.html#sparse) lets you inspect one-pixel movement without autoplay. Measure whole frames on target devices before adopting a mode.

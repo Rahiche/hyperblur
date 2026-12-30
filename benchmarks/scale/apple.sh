@@ -7,4 +7,4 @@ xcrun -sdk macosx metallib build/scale/atlas.air -o build/scale/atlas.metallib
 xcrun clang++ -std=c++17 -O3 -fobjc-arc -framework Metal -framework Foundation \
   -framework MetalPerformanceShaders -framework ImageIO -framework CoreGraphics \
   benchmarks/scale/apple.mm -o build/scale/atlas
-build/scale/atlas
+build/scale/atlas "$@"

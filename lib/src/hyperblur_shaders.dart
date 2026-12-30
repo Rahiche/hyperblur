@@ -24,6 +24,24 @@ class HyperBlurShaders {
         });
   }
 
+  static Future<ui.FragmentProgram?>? _sparseFuture;
+  static ui.FragmentProgram? _sparseProgram;
+
+  /// Optional single-pass bilinear sparse reducer.
+  static ui.FragmentProgram? get sparseProgram => _sparseProgram;
+
+  /// Loads the experimental texture-sampling patterns.
+  static Future<ui.FragmentProgram?> loadSparse() {
+    return _sparseFuture ??=
+        _loadProgram('packages/hyperblur/shaders/hyperblur_sparse.frag').then((
+          program,
+        ) {
+          if (program == null) _sparseFuture = null;
+          _sparseProgram = program;
+          return program;
+        });
+  }
+
   static const String _atlasAsset =
       'packages/hyperblur/shaders/hyperblur_atlas.frag';
   static const String _bnrcAsset =
@@ -95,6 +113,7 @@ class HyperBlurShaders {
       loadTemporal(),
       loadAtlas(),
       loadBlock(),
+      loadSparse(),
     ]);
     if (strict && programs.contains(null)) {
       throw StateError(

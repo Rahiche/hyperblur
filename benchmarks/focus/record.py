@@ -13,12 +13,20 @@ SECONDS = 8
 OUT = ROOT / "docs/demos/comparisons"
 
 
-def record(key, width, material=False, families=False):
-    dest = ROOT / "build/continuous" if material or families else OUT
+VARIANTS = {
+    "default": ("atlas", "live-depth"),
+    "families": ("box5", "depth-five"),
+    "material": ("gpuBox5", "liquid-focus"),
+    "speed": ("shuffle5", "shuffled-glass"),
+    "minimax": ("minimax5", "minimax-glass"),
+}
+
+
+def record(key, width, variant="default"):
+    dest = OUT if variant == "default" else ROOT / "build/continuous"
     dest.mkdir(parents=True, exist_ok=True)
-    method = "box5" if families else "gpuBox5" if material else "atlas"
+    method, stem = VARIANTS[variant]
     height = width * 9 // 16
-    stem = "depth-five" if families else "liquid-focus" if material else "live-depth"
     path = dest / f"{stem}-{key}.mp4"
     scratch = path.with_suffix(".tmp.mp4")
     row = run("record", width, method, "8", 1, 100)
@@ -102,7 +110,7 @@ def record(key, width, material=False, families=False):
         enc.stdin.close()
         assert enc.wait() == 0
     scratch.replace(path)
-    ((dest if material or families else DATA) / f"{stem}-{key}.json").write_text(
+    ((DATA if variant == "default" else dest) / f"{stem}-{key}.json").write_text(
         json.dumps(row) + "\n"
     )
     if key == "1080p":
@@ -137,10 +145,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("resolution", nargs="?", choices=("1080p", "4k"))
     variant = parser.add_mutually_exclusive_group()
-    variant.add_argument("--material", action="store_true")
-    variant.add_argument("--families", action="store_true")
+    for v in VARIANTS:
+        if v != "default":
+            variant.add_argument(
+                "--" + v, dest="variant", action="store_const", const=v
+            )
+    parser.set_defaults(variant="default")
     args = parser.parse_args()
 
     for key, width in [("1080p", 1920), ("4k", 3840)]:
         if args.resolution in (None, key):
-            record(key, width, args.material, args.families)
+            record(key, width, args.variant)

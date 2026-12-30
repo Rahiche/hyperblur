@@ -6,6 +6,7 @@ uniform vec2 u_srcSize;
 uniform vec4 u_params; // block width, number of sparse permutations, decode, edge flags
 uniform float u_guard;
 uniform float u_spectral;
+uniform vec2 u_gridOrigin; // first output tile in full grid coordinates
 uniform sampler2D u_srcTex;
 out vec4 frag_color;
 
@@ -21,7 +22,7 @@ vec4 fetchSource(vec2 p) {
 }
 
 void main() {
-  vec2 cell = floor(FlutterFragCoord().xy) - u_guard;
+  vec2 cell = floor(FlutterFragCoord().xy) + u_gridOrigin - u_guard;
   float width = u_params.x;
   vec2 origin = cell * width;
   vec4 sum = vec4(0.0);

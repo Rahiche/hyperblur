@@ -14,6 +14,10 @@ For continuously varying blur from 48 to 104 physical pixels, the [benchmark gui
 
 [Move a pattern and test for shimmer](https://rahiche.github.io/hyperblur/benchmarks.html#tracking) · [Watch the changing widths](https://rahiche.github.io/hyperblur/demos.html?clip=depth-five) · [Compare five-level filters on three devices](https://rahiche.github.io/hyperblur/benchmarks.html#continuous)
 
+[Compare the experimental samplers](https://rahiche.github.io/hyperblur/benchmarks.html#sparse) · [Watch Minimax glass](https://rahiche.github.io/hyperblur/demos.html?clip=minimax-glass) · [Use a local atlas](doc/USAGE.md#small-panels-and-experimental-sampling)
+
+For a toolbar or compact panel, start with dense blur and `processRegion`. It keeps the full-size source and reduces the area filtered. For known smooth backgrounds, `HyperBlurAtlasPipeline.experimental` offers four sparse patterns. The minimax layout reduced brightness changes on moving checks by 37–42% versus spectral sampling on three devices. All sparse layouts can flash on matching textures. Live Flutter speedups varied.
+
 ## Try HyperBlur
 
 The repository version is 0.4.0. To try this code from GitHub, add the following dependency and run `flutter pub get`. Pin a commit for reproducible builds.

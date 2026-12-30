@@ -606,6 +606,44 @@ window.hyperBlurVideos = {
         "1080p": 3956483,
         "4k": 9017673
       }
+    },
+    {
+      "id": "shuffled-glass",
+      "title": "Shuffled glass",
+      "number": 40,
+      "category": "Live macOS",
+      "renderer": "macOS",
+      "fps": 60,
+      "source": "Full-resolution input",
+      "captured": {
+        "1080p": 472,
+        "4k": 206
+      },
+      "description": "Sixteen bilinear samples per tile. Watch the neon signs through the moving glass. Compare with Fifty changing depths for full coverage.",
+      "repositoryVideo": true,
+      "bytes": {
+        "1080p": 3957393,
+        "4k": 9124942
+      }
+    },
+    {
+      "id": "minimax-glass",
+      "title": "Minimax glass",
+      "number": 41,
+      "category": "Live macOS",
+      "renderer": "macOS",
+      "fps": 60,
+      "source": "Full-resolution input",
+      "captured": {
+        "1080p": 478,
+        "4k": 248
+      },
+      "description": "The same city and 100 moving drops with the new 16-sample permutation. Its error bound assumes smooth shading. Detailed repeating patterns can still flicker.",
+      "repositoryVideo": true,
+      "bytes": {
+        "1080p": 3953348,
+        "4k": 8938059
+      }
     }
   ]
 };

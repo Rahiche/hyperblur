@@ -52,8 +52,12 @@ jobs:
           python3 -B benchmarks/scale/certificate.py
           python3 -B benchmarks/scale/necessity.py
           python3 -B benchmarks/scale/report.py
+          c++ -O3 -std=c++17 benchmarks/scale/minimax.cpp -o /tmp/minimax
+          /tmp/minimax
+          python3 -B benchmarks/scale/sparse_report.py
           python3 -B benchmarks/scale/motion.py
           python3 -B benchmarks/scale/overlap.py
+      - run: node --check docs/sparse.js
       - run: node --check docs/motion.js
       - run: node --check docs/motion-data.js
       - run: node --check docs/levels.js

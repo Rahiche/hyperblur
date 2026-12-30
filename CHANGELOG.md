@@ -1,5 +1,8 @@
 ## Unreleased
 
+* Added `HyperBlurAtlasPipeline.processRegion` and `HyperBlurAtlas.coverage` for preparing and drawing a local atlas from a full-size source.
+* Added four opt-in bilinear sparse patterns, including a minimax permutation for smooth inputs. Dense fallback is automatic on older runtimes. Matching textures can cause severe flicker. Existing defaults are unchanged.
+
 * Added optional triangular and fitted overlap for moving detail, a tracked translation test and live comparisons with matching filter counts.
 
 * Added a second continuous target with `truncatedGaussian: true`. Verified the minimum level counts for both target families under adjacent variance interpolation.

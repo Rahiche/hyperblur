@@ -41,10 +41,10 @@
     #focus th,#focus td {padding:11px 6px;font-size:clamp(12px,3.7vw,15px)}
     #exports th:first-child,#exports td:first-child {white-space:normal;overflow-wrap:anywhere}
   }
-  #tracking .demo {border:1px solid var(--line);background:#0c1626;border-radius:18px;padding:clamp(12px,2.5vw,28px)}
+  :is(#tracking,#sparse) .demo {border:1px solid var(--line);background:#0c1626;border-radius:18px;padding:clamp(12px,2.5vw,28px)}
   .controls {display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
-  #tracking select {font:inherit;font-size:15px;color:#d7e9fa;background:#15263e;border-radius:10px;border:1px solid #385571;padding:9px}
-  #tracking input {width:100%;accent-color:var(--sky);cursor:ew-resize;margin:16px 0 22px}
+  :is(#tracking,#sparse) select {font:inherit;font-size:15px;color:#d7e9fa;background:#15263e;border-radius:10px;border:1px solid #385571;padding:9px}
+  :is(#tracking,#sparse) input {width:100%;accent-color:var(--sky);cursor:ew-resize;margin:16px 0 22px}
   #tracked-pixels {color:var(--sky);font-weight:600}
   .samples {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:stretch;gap:10px;font-size:clamp(12px,2vw,16px)}
   .samples canvas {width:100%;height:100%;min-width:0;min-height:0;image-rendering:pixelated}
@@ -52,17 +52,23 @@
   .samples div:last-child {font-variant-numeric:tabular-nums;text-align:right;color:var(--sky)}
   .samples i {display:inline-block;width:clamp(22px,6vw,68px);height:22px;border-radius:5px;vertical-align:middle;margin-right:8px}
   .samples div {min-height:168px}
-  #continuous th,#continuous td {white-space:normal;padding:12px clamp(5px,2vw,20px);font-size:clamp(12px,3.5vw,16px)}
+  :is(#continuous,#sparse) th,:is(#continuous,#sparse) td {white-space:normal;padding:12px clamp(5px,2vw,20px);font-size:clamp(12px,3.5vw,16px)}
+  #sample-view {display:block;width:100%;height:auto;border-radius:10px;margin:18px 0}
+  #sparse label {display:block;margin-top:16px}
+  #sparse .controls {font-size:14px}
+  #sparse output {color:var(--sky);font-variant-numeric:tabular-nums}
+  @media(max-width:600px) {#sparse .controls {display:grid;grid-template-columns:1fr 1fr;gap:6px}#sparse select {min-width:0;font-size:13px;padding:9px 4px} #sparse th,#sparse td{font-size:clamp(11px,3vw,13px);padding:9px 4px}}
 </style>
 <script defer src="levels-data.js"></script>
+<script defer src="sparse.js"></script>
 <script defer src="motion-data.js"></script>
 <script defer src="motion.js"></script>
 </head>
 <body>
 <main>
-<nav aria-label="Main"><a href="index.html">◉ HyperBlur</a><a href="#focus">Android live</a><a href="#levels">Blur levels</a><a href="#tracking">Motion test</a><a href="#continuous">Changing depths</a><a href="#particles">Particles</a><a href="#exports">Image exports</a><a href="#cpu">CPU</a><a href="#metal">Metal</a><a href="#cuda">CUDA</a><a href="#flutter">Flutter</a><a href="demos.html">Video gallery</a></nav>
+<nav aria-label="Main"><a href="index.html">◉ HyperBlur</a><a href="#focus">Android live</a><a href="#levels">Blur levels</a><a href="#sparse">Sparse blur</a><a href="#tracking">Motion test</a><a href="#continuous">Changing depths</a><a href="#particles">Particles</a><a href="#exports">Image exports</a><a href="#cpu">CPU</a><a href="#metal">Metal</a><a href="#cuda">CUDA</a><a href="#flutter">Flutter</a><a href="demos.html">Video gallery</a></nav>
 <header>
-<div class="kicker">Performance measurements · 0.9</div>
+<div class="kicker">Performance measurements · 0.10</div>
 <h1>What does a blur cost?</h1>
 <p>Producing a small texture, writing a full image and drawing an app frame answer different questions. We timed each one separately.</p>
 <nav><a href="https://github.com/Rahiche/hyperblur/blob/main/RESULTS.md">Explore the results ↗</a><a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/results/comparisons">Raw samples</a><a href="https://github.com/Rahiche/hyperblur/blob/main/doc/BENCHMARKS.md">Repeat the experiments</a></nav>
@@ -154,6 +160,64 @@
 <h3>Changing the renderer</h3>
 <p>In a separate run the GPU drew the liquid rim, lighting and neighboring blur levels together. On Galaxy, cadence rose from <strong>48.0 to 53.7 frames/s</strong>. Giving the same shape renderer to Flutter’s eight grid filters yielded 52.0. Pixel raster time fell from 3.11 to 1.52 ms. Mac cadence fell from 60.0 to 52.9 frames/s. The rim and glints differ slightly between the two implementations.</p>
 <p><a href="https://github.com/Rahiche/hyperblur/blob/main/RESULTS.md#713-continuously-changing-glass-on-three-devices">Read the analysis</a> · <a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/results/focus">Raw device logs</a> · <a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/focus">Reproduce all controls</a></p>
+</section>
+<section id="sparse">
+<div class="kicker">Experimental · Full-size inputs</div>
+<h2>How much detail can we skip?</h2>
+<p>Try a photo first. Then switch to small checks, move the image a few pixels and look for bands. The sparse filters read 64 of every 1,024 pixels, or 32 with eight lookups. <strong>Use dense blur for unpredictable content.</strong> A texture aligned to any one of these sparse layouts can cause severe flashing.</p>
+<div class="demo">
+<div class="controls">
+<select id="sample-scene" aria-label="Background"><option value="tokyo_neon">Tokyo lights</option><option value="alpine_golden">Alpine lake</option><option value="checks">Small checks</option><option value="grid">Fine grid</option></select>
+<select id="sample-rule" aria-label="Sample layout"><option value="minimax">Minimax · 16</option><option value="shuffled">Shuffled · 16</option><option value="spectral">Spectral · 16</option><option value="reverse">Bit reversal · 16</option><option value="eight">Shuffled · 8</option></select>
+<select id="sample-level" aria-label="Blur width"><option value="0">σ 48 px</option><option value="4">σ 104 px</option></select>
+<select id="sample-display" aria-label="Preview"><option value="split">Split view</option><option value="error">Error ×8</option><option value="source">Source</option></select>
+</div>
+<canvas id="sample-view" width="1280" height="704" role="img" aria-label="Filter comparison" aria-describedby="sample-legend"></canvas>
+<div class="controls"><span id="sample-legend">Dense on left · selected sampler on right</span><output id="sample-result">Loading photo…</output></div>
+<label for="sample-shift">Move source left &nbsp;<output id="sample-amount" for="sample-shift">0 px</output></label>
+<input id="sample-shift" type="range" min="0" max="31" step="1" value="0">
+</div>
+<p>The preview evaluates the first or last fitted width on a native 1280 × 704 crop. The shift wraps horizontally. The peak compares filtered grid values before packing, excluding guard cells. Browser scaling and display rounding affect the picture. This is a visual check, separate from the timing runs.</p>
+<p>Watch <a href="demos.html?clip=minimax-glass">Minimax glass</a>, <a href="demos.html?clip=shuffled-glass">Shuffled glass</a> and <a href="demos.html?clip=depth-five">dense glass</a> in 1080p or 4K. Each scene uses one hundred moving droplets. Choose 1080p to inspect motion.</p>
+<h3>How steady were moving checks?</h3>
+<p>We followed pixels across a 3 × 5 checker pattern, with seven one-pixel shifts at eight widths. Smaller numbers mean less change. Entries are root mean square brightness changes on a 0–255 scale.</p>
+<div class="data"><table>
+<thead><tr><th>Sampler</th><th>Mac M3</th><th>Pixel 9 Pro</th><th>Galaxy A14</th></tr></thead>
+<tbody>
+<tr><td>Spectral</td><td>3.82</td><td>3.43</td><td>3.50</td></tr>
+<tr><td>Shuffled</td><td>2.63</td><td>2.42</td><td>2.80</td></tr>
+<tr class="focus"><td>Minimax</td><td>2.23</td><td>2.15</td><td>2.06</td></tr>
+<tr><td>Dense</td><td>0.00</td><td>0.15</td><td>0.00</td></tr>
+<tr><td>Flutter grid</td><td>0.00</td><td>0.20</td><td>0.00</td></tr>
+</tbody></table></div>
+<p>Minimax reduced this measure by 37–42% compared with spectral, with some regressions at individual widths. Its mathematical guarantee applies to smooth shading within a tile. On the binary mask designed to hit its samples it still swung from 0 to 254 or 255 on every device. Dense held at 16. <a href="https://github.com/Rahiche/hyperblur/blob/main/RESULTS.md#715-sparse-sampling-with-a-sharp-smoothness-bound">Read the assumptions and counterexample</a>.</p>
+<h3>Where the GPU time went</h3>
+<p>Each column starts with a full 4K source and a map of changing blur widths on Apple M3. The last two columns both draw the top 270 rows. The last one also skips preparation outside the rows that feed those pixels. <strong>Every strip matched its own full render byte for byte</strong> across the four test frames.</p>
+<div class="data"><table>
+<thead><tr><th>GPU ms</th><th>Full 4K</th><th>Strip</th><th>Strip + local prep</th></tr></thead>
+<tbody>
+<tr><td>Dense</td><td>1.066</td><td>0.466</td><td>0.187</td></tr>
+<tr><td>Spectral</td><td>0.620</td><td>0.196</td><td>0.104</td></tr>
+<tr><td>Bit reversal</td><td>0.647</td><td>0.197</td><td>0.105</td></tr>
+<tr><td>Shuffled</td><td>0.638</td><td>0.188</td><td>0.104</td></tr>
+<tr class="focus"><td>Minimax</td><td>0.620</td><td>0.190</td><td>0.102</td></tr>
+<tr><td>Eight reads</td><td>0.643</td><td>0.143</td><td>0.087</td></tr>
+</tbody></table></div>
+<p>Metal GPU timestamps from three processes. Medians of 11 batches per process, 12 invocations per batch. The 16-read layouts cluster closely on the strip. Eight reads can miss thin lines. These times exclude background drawing, UI and display.</p>
+<h3>Eight glass controls in a live Flutter toolbar</h3>
+<p>The toolbar occupies the bottom eighth of the screen. Each cell gives app frames/s and median raster milliseconds. The dense local atlas retained the full-size background and cut stored rows from 72 to 23 at 4K. At sampled points, switching to local preparation changed channels by at most one code on the two phones and zero on Mac.</p>
+<div class="data"><table>
+<thead><tr><th>Preparation</th><th>Mac M3</th><th>Pixel 9 Pro</th><th>Galaxy A14</th></tr></thead>
+<tbody>
+<tr><td>Blur off</td><td>60 / 3.59</td><td>120 / 1.43</td><td>60 / 3.34</td></tr>
+<tr><td>Dense</td><td>60 / 2.25</td><td>119.6 / 1.27</td><td>54.9 / 4.53</td></tr>
+<tr class="focus"><td>Dense local</td><td>60 / 2.18</td><td>120 / 1.10</td><td>56.4 / 4.27</td></tr>
+<tr><td>Shuffled</td><td>60 / 2.96</td><td>120 / 1.11</td><td>56.7 / 6.96</td></tr>
+<tr><td>Shuffled local</td><td>60 / 2.88</td><td>119.6 / 1.27</td><td>57.8 / 6.29</td></tr>
+<tr><td>Flutter grid</td><td>60 / 2.20</td><td>120 / 1.00</td><td>54.1 / 4.15</td></tr>
+</tbody></table></div>
+<p>Three shuffled trials of 240 frames per case. Both controls and glass use the same live background. Flutter grid uses five calibrated image filters on a dense grid. Raster duration includes the whole scene and can move in the opposite direction to frame rate. The desktop GPU savings did not carry over proportionally to the app.</p>
+<p><a href="https://github.com/Rahiche/hyperblur/blob/main/benchmarks/scale/minimax.cpp">Check the permutation proof</a> · <a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/results/scale">GPU and motion data</a> · <a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/results/focus">Phone and app logs</a></p>
 </section>
 <section id="tracking">
 <div class="kicker">Interactive · Motion stress test</div>

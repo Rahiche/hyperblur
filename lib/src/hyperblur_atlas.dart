@@ -15,7 +15,26 @@ typedef _FilteredSampler =
 /// have independent clamp borders. Draw them through different canvas clips
 /// with [drawLevel], then release the returned texture with [dispose].
 class HyperBlurAtlas {
-  HyperBlurAtlas._(this.image, this.sigmas, this.sourceSize);
+  HyperBlurAtlas._(this.image, this.sigmas, this.sourceSize, [this._window]);
+
+  final _Window? _window;
+
+  /// Usable part of the source, in physical pixels.
+  ui.Rect get coverage => _window?.bounds ?? ui.Offset.zero & sourceSize;
+
+  ui.Rect _clip(ui.Rect destination) {
+    final window = _window;
+    if (window == null) return destination;
+    final r = window.bounds;
+    final sx = destination.width / sourceSize.width;
+    final sy = destination.height / sourceSize.height;
+    return ui.Rect.fromLTRB(
+      destination.left + sx * r.left,
+      destination.top + sy * r.top,
+      destination.left + sx * r.right,
+      destination.top + sy * r.bottom,
+    );
+  }
 
   /// Wraps an existing vertical atlas of prefiltered display-space images.
   ///
@@ -68,13 +87,13 @@ class HyperBlurAtlas {
     // The visible rectangle is inside the source crop, so the engine can
     // sample guard pixels at either edge even on a partial last tile.
     canvas.save();
-    canvas.clipRect(destination, doAntiAlias: false);
+    canvas.clipRect(_clip(destination), doAntiAlias: false);
     canvas.drawImageRect(
       image,
       ui.Rect.fromLTWH(0, level * h, w, h),
       ui.Rect.fromLTWH(
-        destination.left - 2 * dx,
-        destination.top - 2 * dy,
+        destination.left + ((_window?.x ?? 0) - 2) * dx,
+        destination.top + ((_window?.y ?? 0) - 2) * dy,
         w * dx,
         h * dy,
       ),
@@ -159,17 +178,18 @@ class HyperBlurAtlas {
     final h = image.height ~/ sigmas.length;
     final transforms = <ui.RSTransform>[];
     final sources = <ui.Rect>[];
+    final clip = _clip(destination);
     for (final region in regions) {
       RangeError.checkValidIndex(region.level, sigmas, 'level');
-      final rect = region.bounds.intersect(destination);
+      final rect = region.bounds.intersect(clip);
       if (rect.isEmpty) continue;
       final x = (rect.left - destination.left) / dx;
       final y = (rect.top - destination.top) / dy;
       transforms.add(ui.RSTransform(1, 0, x, y));
       sources.add(
         ui.Rect.fromLTWH(
-          2 + x,
-          2 + y + h * region.level,
+          2 + x - (_window?.x ?? 0),
+          2 + y + h * region.level - (_window?.y ?? 0),
           rect.width / dx,
           rect.height / dy,
         ),
@@ -195,6 +215,10 @@ class HyperBlurAtlas {
   void dispose() => image.dispose();
 }
 
+// Coarse indices in the original guarded grid. Keep the sampling phase
+// tied to the background even while the visible region is moving.
+typedef _Window = ({ui.Rect bounds, int x, int y, int width, int height});
+
 /// Optional overlap between neighboring 32-pixel source averages.
 enum HyperBlurOverlap {
   /// Each tile uses its own nonoverlapping box.
@@ -206,6 +230,25 @@ enum HyperBlurOverlap {
   /// Adjust the triangle to minimize worst tracked translation error
   /// for the phase-balanced five-level bank at equal second moment.
   fitted,
+}
+
+/// Experimental patterns of 2×2 bilinear footprints per 32×32 tile.
+/// All can alias. Avoid text, fine patterns and content of unknown origin.
+enum HyperBlurSparsePattern {
+  /// The periodic spectral pattern, using 16 linear lookups.
+  spectral,
+
+  /// A tile-dependent offset in each of 16 strata. Covers every row and
+  /// column once in footprint units, without the short spectral period.
+  shuffled,
+
+  /// Eight strata. Even isolated thin lines can be missed.
+  eight,
+
+  /// Sixteen reads. Minimizes worst mixed-difference error over all
+  /// XOR shifts of a 16-column permutation. See the scope in RESULTS.md.
+  /// A matching 128-pixel texture can cause extreme flicker.
+  minimax,
 }
 
 /// Filters a single full-size frame at one to eight strengths.
@@ -223,7 +266,8 @@ class HyperBlurAtlasPipeline {
     this.dense = false,
     this.bilinearReduction = false,
     this.overlap = HyperBlurOverlap.none,
-  }) : sigmas = List<double>.unmodifiable(widths) {
+  }) : experimentalPattern = null,
+       sigmas = List<double>.unmodifiable(widths) {
     if (sigmas.isEmpty || sigmas.length > 8) {
       throw ArgumentError.value(
         sigmas.length,
@@ -251,11 +295,47 @@ class HyperBlurAtlasPipeline {
   HyperBlurAtlasPipeline.continuous({
     int levels = 7,
     bool truncatedGaussian = false,
-    this.dense = true,
-    this.bilinearReduction = false,
-    this.overlap = HyperBlurOverlap.none,
-    this.sampling = HyperBlurSampling.spectral,
-  }) : sigmas = _widths(levels, truncatedGaussian) {
+    bool dense = true,
+    bool bilinearReduction = false,
+    HyperBlurOverlap overlap = HyperBlurOverlap.none,
+    HyperBlurSampling sampling = HyperBlurSampling.spectral,
+  }) : this._continuous(
+         levels,
+         truncatedGaussian,
+         dense,
+         bilinearReduction,
+         overlap,
+         sampling,
+         null,
+       );
+
+  /// Opt-in approximation for wide blur on known, low-detail backgrounds.
+  /// Reads 64 or 32 of 1024 source pixels per full tile. A matching input
+  /// can flash from white to black during translation. No temporal history.
+  /// Call [HyperBlurShaders.warmUp] first. If filtered samplers or the
+  /// shader are unavailable, uses dense reduction. Inspect [usedSparsePattern].
+  HyperBlurAtlasPipeline.experimental({
+    int levels = 5,
+    HyperBlurSparsePattern pattern = HyperBlurSparsePattern.shuffled,
+  }) : this._continuous(
+         levels,
+         false,
+         false,
+         false,
+         HyperBlurOverlap.none,
+         HyperBlurSampling.spectral,
+         pattern,
+       );
+
+  HyperBlurAtlasPipeline._continuous(
+    int levels,
+    bool truncatedGaussian,
+    this.dense,
+    this.bilinearReduction,
+    this.overlap,
+    this.sampling,
+    this.experimentalPattern,
+  ) : sigmas = _widths(levels, truncatedGaussian) {
     final tables = truncatedGaussian ? gaussianScaleTables : scaleTables;
     _taps = [
       for (final row in tables[levels]!)
@@ -298,6 +378,13 @@ class HyperBlurAtlasPipeline {
   /// mode implies [bilinearReduction] and adds 96 px² to mean variance.
   /// Sparse or unsupported pipelines retain their original reduction.
   final HyperBlurOverlap overlap;
+
+  /// Pattern requested with [HyperBlurAtlasPipeline.experimental].
+  final HyperBlurSparsePattern? experimentalPattern;
+
+  /// Active experimental pattern, or null before use or on dense fallback.
+  HyperBlurSparsePattern? get usedSparsePattern =>
+      _usedBilinear ? experimentalPattern : null;
 
   bool _usedBilinear = false;
 
@@ -351,9 +438,22 @@ class HyperBlurAtlasPipeline {
 
   /// Produces the guarded reduction only. The caller owns the result.
   /// Use this to compare filtering implementations on an identical input.
-  ui.Image? reduceImage(ui.Image source) {
+  ui.Image? reduceImage(ui.Image source) => _reduce(source, null);
+
+  ui.Image? _reduce(ui.Image source, _Window? window) {
     final reduce = HyperBlurShaders.downsampleProgram;
     if (_disposed || reduce == null) return null;
+    final sparse = HyperBlurShaders.sparseProgram;
+    if (_reducers.isEmpty && experimentalPattern != null && sparse != null) {
+      final shader = sparse.fragmentShader();
+      final Function bind = shader.setImageSampler;
+      if (bind is _FilteredSampler) {
+        _usedBilinear = true;
+        _reducers.add(shader);
+      } else {
+        shader.dispose();
+      }
+    }
     final block = HyperBlurShaders.blockProgram;
     if (_reducers.isEmpty &&
         dense &&
@@ -368,16 +468,40 @@ class HyperBlurAtlasPipeline {
         shader.dispose();
       }
     }
-    final width = (source.width + 31) ~/ 32 + 4;
-    final height = (source.height + 31) ~/ 32 + 4;
+    final width = window?.width ?? (source.width + 31) ~/ 32 + 4;
+    final height = window?.height ?? (source.height + 31) ~/ 32 + 4;
     if (height * sigmas.length > 8192 || width > 8192) {
       throw ArgumentError('Atlas exceeds 8192 texels along one axis');
     }
+    final pattern = usedSparsePattern;
+    if (pattern != null) {
+      final shader = _reducers.single
+        ..setFloat(0, source.width.toDouble())
+        ..setFloat(1, source.height.toDouble())
+        ..setFloat(2, pattern.index.toDouble())
+        ..setFloat(3, window?.x.toDouble() ?? 0)
+        ..setFloat(4, window?.y.toDouble() ?? 0);
+      final Function bind = shader.setImageSampler;
+      (bind as _FilteredSampler)(
+        0,
+        source,
+        filterQuality: ui.FilterQuality.low,
+      );
+      final recorder = ui.PictureRecorder();
+      ui.Canvas(recorder).drawRect(
+        ui.Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
+        ui.Paint()..shader = shader,
+      );
+      return _finish(recorder, width, height);
+    }
+    final useDense = dense || experimentalPattern != null;
     ui.Image current = source;
     try {
       int scale = 1, pass = 0;
       while (scale < 32) {
-        final step = dense ? math.min(_usedBilinear ? 8 : 4, 32 ~/ scale) : 32;
+        final step = useDense
+            ? math.min(_usedBilinear ? 8 : 4, 32 ~/ scale)
+            : 32;
         scale *= step;
         final pad = pass == 0 ? 64 ~/ scale : 0;
         if (pass == _reducers.length) {
@@ -387,6 +511,13 @@ class HyperBlurAtlasPipeline {
           ..setFloat(0, current.width.toDouble())
           ..setFloat(1, current.height.toDouble())
           ..setFloat(2, step.toDouble());
+        final offset = _usedBilinear ? 5 : 8;
+        final factor = 32 ~/ scale;
+        final x = pass == 1 ? (window?.x ?? 0) * factor : 0;
+        final y = pass == 1 ? (window?.y ?? 0) * factor : 0;
+        shader
+          ..setFloat(offset, x.toDouble())
+          ..setFloat(offset + 1, y.toDouble());
         if (_usedBilinear) {
           shader.setFloat(3, pad.toDouble());
           shader.setFloat(
@@ -407,15 +538,22 @@ class HyperBlurAtlasPipeline {
           );
         } else {
           shader
-            ..setFloat(3, dense ? 0 : 2)
+            ..setFloat(3, useDense ? 0 : 2)
             ..setFloat(4, 0)
             ..setFloat(5, 0)
             ..setFloat(6, pad.toDouble())
             ..setFloat(7, sampling == HyperBlurSampling.spectral ? 1 : 0)
             ..setImageSampler(0, current);
         }
-        final w = (current.width + step - 1) ~/ step + 2 * pad;
-        final h = (current.height + step - 1) ~/ step + 2 * pad;
+        // Keep the true extent of a partial tile at the far edge.
+        final w = math.min(
+          width * factor,
+          (current.width + step - 1) ~/ step + 2 * pad - x,
+        );
+        final h = math.min(
+          height * factor,
+          (current.height + step - 1) ~/ step + 2 * pad - y,
+        );
         final recorder = ui.PictureRecorder();
         ui.Canvas(recorder).drawRect(
           ui.Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()),
@@ -435,10 +573,50 @@ class HyperBlurAtlasPipeline {
 
   /// Reads the caller-owned image once for reduction. Returns null before
   /// shader warm-up or after disposal. The caller owns the resulting atlas.
-  HyperBlurAtlas? processImage(ui.Image source) {
+  HyperBlurAtlas? processImage(ui.Image source) => _process(source, null);
+
+  /// Prepares just the source neighborhood needed inside [bounds], given
+  /// in physical source pixels. Intersects with the source and rejects
+  /// empty or nonfinite regions. Pass the full destination to the draw
+  /// methods as usual. They clip to [HyperBlurAtlas.coverage].
+  ///
+  /// Useful for a toolbar or a cluster of glass panels. Use [processImage]
+  /// when the panels span most of the frame or a static atlas can be reused.
+  HyperBlurAtlas? processRegion(ui.Image source, ui.Rect bounds) {
+    final frame = ui.Rect.fromLTWH(
+      0,
+      0,
+      source.width.toDouble(),
+      source.height.toDouble(),
+    );
+    final rect = frame.intersect(bounds);
+    if (!bounds.isFinite || rect.isEmpty) {
+      throw ArgumentError.value(
+        bounds,
+        'bounds',
+        'Expected a visible finite region',
+      );
+    }
+    // Position p uses grid coordinate p/32 + 1.5. Include both linear
+    // neighbors, all 11 symmetric taps, and any overlapping reduction bins.
+    final margin = overlap == HyperBlurOverlap.none ? 11 : 12;
+    int start(double p) => math.max(0, (p / 32 + 1.5).floor() - margin);
+    int end(double p, int size) =>
+        math.min((size + 31) ~/ 32 + 4, (p / 32 + 1.5).ceil() + 1 + margin);
+    final x = start(rect.left), y = start(rect.top);
+    return _process(source, (
+      bounds: rect,
+      x: x,
+      y: y,
+      width: end(rect.right, source.width) - x,
+      height: end(rect.bottom, source.height) - y,
+    ));
+  }
+
+  HyperBlurAtlas? _process(ui.Image source, _Window? window) {
     final filter = HyperBlurShaders.atlasProgram;
     if (_disposed || filter == null) return null;
-    final reduced = reduceImage(source);
+    final reduced = _reduce(source, window);
     if (reduced == null) return null;
     final width = reduced.width, height = reduced.height;
     final size = ui.Size(source.width.toDouble(), source.height.toDouble());
@@ -477,7 +655,7 @@ class HyperBlurAtlasPipeline {
         current.dispose();
         current = next;
       }
-      final result = HyperBlurAtlas._(current, sigmas, size);
+      final result = HyperBlurAtlas._(current, sigmas, size, window);
       current = source;
       return result;
     } finally {

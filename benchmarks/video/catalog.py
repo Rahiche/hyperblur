@@ -80,6 +80,10 @@ def scenes():
          'Each moving pair continuously changes its blur. Five fitted levels share one dense reduction. Compare the changing outlines with the next clip.'),
         ('liquid-focus', 'gpuBox5', 'Glass drawn in a shader',
          'The same blur, drawn through a GPU calculation of the liquid rim and glints. This experimental renderer was slower on the Mac.'),
+        ('shuffled-glass', 'shuffle5', 'Shuffled glass',
+         'Sixteen bilinear samples per tile. Watch the neon signs through the moving glass. Compare with Fifty changing depths for full coverage.'),
+        ('minimax-glass', 'minimax5', 'Minimax glass',
+         'The same city and 100 moving drops with the new 16-sample permutation. Its error bound assumes smooth shading. Detailed repeating patterns can still flicker.'),
     ], len(CASES)+len(CLIPS)+len(LIVE)+2):
         captured = {}
         for key,width in SIZE.items():

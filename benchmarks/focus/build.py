@@ -24,6 +24,9 @@ def build(android=False):
             "material",
             "families",
             "overlap",
+            "speed",
+            "panel",
+            "minimax",
         ]
         if study in sys.argv
     ]

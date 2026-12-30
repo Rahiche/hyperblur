@@ -43,6 +43,26 @@ class Islands {
       }
       return;
     }
+    if (panel) {
+      final width = size.width / count, height = size.height / 8;
+      for (int i = 0; i < count; i++) {
+        final rect = Rect.fromLTWH(
+          width * i,
+          size.height - height,
+          width,
+          height,
+        ).deflate(height * .07);
+        outline.addRRect(
+          RRect.fromRectAndRadius(rect, Radius.circular(height * .19)),
+        );
+        variable.add((
+          sigma: 76 + 28 * math.sin(2.4 * i + seconds * 1.7),
+          bounds: rect,
+        ));
+        rings++;
+      }
+      return;
+    }
     final sx = size.width / 960, sy = size.height / 540;
     final t = seconds * math.pi / 4;
     for (int i = 0; i < 50; i++) {
@@ -310,7 +330,7 @@ class FocusPaint extends CustomPainter {
       ..strokeCap = StrokeCap.round;
     c.drawPath(shapes.lights, p);
     p.strokeWidth = 1.9 * unit;
-    c.drawPoints(ui.PointMode.points, shapes.dust, p);
+    if (!panel) c.drawPoints(ui.PointMode.points, shapes.dust, p);
     c.scale(unit, size.height / 540);
     p
       ..style = PaintingStyle.fill
@@ -350,6 +370,13 @@ class FocusPaint extends CustomPainter {
       painter.dispose();
     }
 
+    if (panel) {
+      label('Depth controls', 24, 17, 23);
+      for (int i = 0; i < 8; i++) {
+        label('0${i + 1}', 48 + 120.0 * i, 494, 15);
+      }
+      return;
+    }
     label('Depth in motion', 24, 17, 23);
     label(
       continuous

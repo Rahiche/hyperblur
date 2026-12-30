@@ -15,6 +15,13 @@ part 'glass.dart';
 
 const names = {
   'tent5': 'Dense / triangle',
+  'boxRegion5': 'Dense / local atlas',
+  'shuffleRegion5': 'Shuffled / local atlas',
+  'minimax5': 'Minimax / 16 reads',
+  'tap5': 'Spectral / 16 reads',
+  'shuffle5': 'Shuffled / 16 reads',
+  'eight5': 'Shuffled / 8 reads',
+  'engineShuffle5': 'Flutter / shuffled grid',
   'motion5': 'Dense / fitted overlap',
   'gauss5': 'Gaussian target / 5 fitted',
   'engine5': 'Flutter grid / 5 levels',
@@ -47,15 +54,28 @@ final env = Platform.environment;
 final mode = Platform.isAndroid ? 'bench' : env['HB_ACTION'] ?? 'play';
 final key = GlobalKey();
 late ui.FragmentProgram scenes, pattern, light, liquid;
+const minimax = bool.fromEnvironment('HB_MINIMAX');
+const panel = bool.fromEnvironment('HB_PANEL');
+const speed = minimax || panel || bool.fromEnvironment('HB_SPEED');
 const overlap = bool.fromEnvironment('HB_OVERLAP');
 const families = bool.fromEnvironment('HB_FAMILIES');
 const material = bool.fromEnvironment('HB_MATERIAL');
 String pathMethod(String m) =>
     m.startsWith('gpu') ? m[3].toLowerCase() + m.substring(4) : m;
 const bilinear =
-    overlap || families || material || bool.fromEnvironment('HB_BILINEAR');
+    speed ||
+    overlap ||
+    families ||
+    material ||
+    bool.fromEnvironment('HB_BILINEAR');
 const continuous = bilinear || bool.fromEnvironment('HB_CONTINUOUS');
-const movingMethods = overlap
+const movingMethods = minimax
+    ? 'minimax5,tap5,shuffle5,box5,engine5,clear'
+    : panel
+    ? 'box5,boxRegion5,shuffle5,shuffleRegion5,engine5,clear'
+    : speed
+    ? 'shuffle5,tap5,eight5,sparse5,box5,engine5,engineShuffle5,clear'
+    : overlap
     ? 'motion5,box5,tent5,clear'
     : families
     ? 'box5,gauss5,engine5,box7,engine7,fit5'
@@ -65,6 +85,18 @@ const movingMethods = overlap
     ? 'fit5,box5,log7,box7,grid,boxGrid,sparse5,clear'
     : 'fit4,log5,fit5,log7,fit7,sparse5,grid,clear';
 HyperBlurAtlasPipeline makeContinuous(String method) {
+  if (method.endsWith('Region5')) {
+    return makeContinuous(method.replaceFirst('Region', ''));
+  }
+  final pattern = switch (method) {
+    'minimax5' => HyperBlurSparsePattern.minimax,
+    'tap5' => HyperBlurSparsePattern.spectral,
+    'shuffle5' || 'engineShuffle5' => HyperBlurSparsePattern.shuffled,
+    'eight5' => HyperBlurSparsePattern.eight,
+    _ => null,
+  };
+  if (pattern != null)
+    return HyperBlurAtlasPipeline.experimental(pattern: pattern);
   final n = int.parse(method.substring(method.length - 1));
   if (method.startsWith('log') || method == 'box7') {
     return HyperBlurAtlasPipeline(
@@ -157,6 +189,8 @@ class _FocusState extends State<FocusStudy>
   final generator = scenes.fragmentShader();
   final diagnostic = pattern.fragmentShader();
   final lamps = List.generate(8, (_) => light.fragmentShader());
+  bool checker = false;
+  final checks = <String, List<Object>>{};
   final textures = <String, List<Object>>{};
   final poseChecks = <String, Object>{};
   // Adjacent runs differ only by enabling the blur work. Alternate
@@ -269,12 +303,18 @@ class _FocusState extends State<FocusStudy>
         if (pathMethod(m) == 'clear') continue;
         await calibrate(m);
         if (!stress && (!paired || families)) await checkTexture(m);
+        if (minimax) {
+          checker = true;
+          await checkTexture(m);
+          checker = false;
+        }
         shift = 0;
         if (overlap) await checkTracking(m);
       }
       probe = false;
       if (families) calibrated['clear'] = List.of(strengths);
-      if (overlap ||
+      if (speed ||
+          overlap ||
           families ||
           (material &&
               methods.contains('clear') &&
@@ -326,7 +366,11 @@ class _FocusState extends State<FocusStudy>
       image.dispose();
       if (w != fixed.width || h != fixed.height) throw StateError('Pose size');
       return [
-        for (int y = h ~/ 8; y < h * 7 ~/ 8; y += 6)
+        for (
+          int y = panel ? h * 7 ~/ 8 : h ~/ 8;
+          y < (panel ? h : h * 7 ~/ 8);
+          y += 6
+        )
           for (int x = 3; x < w; x += 6)
             for (int c = 0; c < 3; c++) bytes.getUint8(4 * (w * y + x) + c),
       ];
@@ -336,6 +380,7 @@ class _FocusState extends State<FocusStudy>
         gpuClear = material ? await sample('gpuClear') : clear;
     if (methods.contains('box5')) {
       final reference = await sample('box5');
+      final shuffled = panel ? await sample('shuffle5') : null;
       for (final m in methods) {
         if (pathMethod(m) == 'clear') continue;
         final row = await sample(m);
@@ -353,6 +398,13 @@ class _FocusState extends State<FocusStudy>
           if (delta > 24 && refDelta > 24) common++;
         }
         poseChecks[m] = {
+          if (panel && m.endsWith('Region5'))
+            'cropPeak': Iterable<int>.generate(
+              row.length,
+              (i) =>
+                  (row[i] - (m == 'boxRegion5' ? reference[i] : shuffled![i]))
+                      .abs(),
+            ).reduce(math.max),
           'pixels': row.length ~/ 3,
           'changed': changed,
           'intersection': common,
@@ -380,7 +432,7 @@ class _FocusState extends State<FocusStudy>
         m == 'strips';
     // Some devices need a wider engine setting. Keep the atlas coordinates
     // fixed. Select one multiplier for all knots by worst probe error.
-    final tune = families && m.startsWith('engine');
+    final tune = (speed || families) && m.startsWith('engine');
     final steps = tune
         ? 13
         : atlas
@@ -480,7 +532,8 @@ class _FocusState extends State<FocusStudy>
   }
 
   Future<void> checkTexture(String m) async {
-    final rows = textures[m] = [];
+    final rows = (checker ? checks : textures)[m] = [];
+    final prior = List.filled(8 * 256 * 8, 0);
     // Eight one-pixel translations include a complete cycle of the
     // 1/8-scale control's horizontal sampling grid. Readbacks are untimed.
     for (shift = 0; shift < 8; shift++) {
@@ -496,16 +549,22 @@ class _FocusState extends State<FocusStudy>
       final bars = <List<double>>[];
       for (int k = 0; k < 8; k++) {
         final mid = ((k + .5) * h / 8).floor();
-        int g = 0, b = 0, n = 0;
+        int g = 0, b = 0, n = 0, delta = 0;
         for (int y = mid - 4; y < mid + 4; y++) {
           for (int x = w ~/ 2 - 128; x < w ~/ 2 + 128; x++) {
             final off = (y * w + x) * 4;
             g += data.getUint8(off + 1);
+            if (checker) {
+              final p = data.getUint8(off + 4 * shift + 1);
+              final i = k * 2048 + n;
+              if (shift > 0) delta += (prior[i] - p) * (prior[i] - p);
+              prior[i] = p;
+            }
             b += data.getUint8(off + 2);
             n++;
           }
         }
-        bars.add([g / n, b / n]);
+        bars.add([g / n, b / n, if (checker) delta / n]);
       }
       rows.add(bars);
     }
@@ -572,6 +631,8 @@ class _FocusState extends State<FocusStudy>
       'method': current.method,
       if (continuous) 'bank': frame!.atlas?.sigmas ?? const <double>[],
       if (continuous) 'continuous': true,
+      if (panel) 'rows': (frame!.atlas?.image.height ?? 0) ~/ 5,
+      if (speed) 'pattern': passes[current]?.usedSparsePattern?.name,
       if (bilinear) 'linear': passes[current]?.usedBilinearReduction ?? false,
       if (paired) 'enabled': enabled[trial],
       'lights': loads[trial],
@@ -604,7 +665,8 @@ class _FocusState extends State<FocusStudy>
         'refresh': refresh,
         'calibration': calibration,
         'textures': textures,
-        if (material || families || overlap) 'pose': poseChecks,
+        if (minimax) 'checks': checks,
+        if (speed || material || families || overlap) 'pose': poseChecks,
         if (overlap) 'tracking': tracking,
         'samples': samples,
         'runs': measurements,
@@ -662,7 +724,8 @@ class _FocusState extends State<FocusStudy>
       } else if (probe) {
         diagnostic
           ..setFloat(0, w.toDouble())
-          ..setFloat(1, shift.toDouble());
+          ..setFloat(1, shift.toDouble())
+          ..setFloat(2, checker ? 1 : 0);
         c.drawRect(Offset.zero & size, Paint()..shader = diagnostic);
       } else {
         c.drawRect(Offset.zero & size, Paint()..shader = generator);
@@ -672,11 +735,19 @@ class _FocusState extends State<FocusStudy>
     if (!blurOn || variant == 'clear') return Frame(image, null, null);
     HyperBlurAtlas? atlas;
     ui.Image? small;
-    final matched = variant == 'engine5' || variant == 'engine7';
+    final matched =
+        variant == 'engineShuffle5' ||
+        variant == 'engine5' ||
+        variant == 'engine7';
     final grid = matched || variant == 'grid' || variant == 'boxGrid';
     if (continuous && !grid) {
       final p = passes.putIfAbsent(current, () => makeContinuous(variant));
-      atlas = p.processImage(image)!;
+      atlas = panel && !probe && variant.endsWith('Region5')
+          ? p.processRegion(
+              image,
+              Rect.fromLTRB(0, size.height * 7 / 8, size.width, size.height),
+            )!
+          : p.processImage(image)!;
     } else if (variant == 'atlas' ||
         variant == 'dense' ||
         variant == 'strips') {
@@ -690,7 +761,13 @@ class _FocusState extends State<FocusStudy>
       final p = passes.putIfAbsent(
         current,
         () => matched
-            ? makeContinuous(variant == 'engine5' ? 'box5' : 'box7')
+            ? makeContinuous(
+                variant == 'engineShuffle5'
+                    ? variant
+                    : variant == 'engine5'
+                    ? 'box5'
+                    : 'box7',
+              )
             : HyperBlurAtlasPipeline(
                 strengths,
                 dense: true,

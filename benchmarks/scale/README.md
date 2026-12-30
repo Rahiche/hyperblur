@@ -53,3 +53,29 @@ The scripts deliberately report filtering and final drawing separately. A smalle
 Run `python3 -B benchmarks/scale/motion.py` for single-step changes in the continuous interpolation weight, and `python3 -B benchmarks/scale/overlap.py` for tracked translations of arbitrary bounded input on the five-level phase-balanced bank. The latter verifies that the bar patterns used by the Flutter and web tests match the extremal inputs. Use `--write` to regenerate both files after an intentional change. The reported integer results exclude hardware rounding and finite borders.
 
 The second script uses a fixed rational candidate and a lower-bound witness. To find the candidate, minimize the maximum of the absolute-response sums over the single free parameter a. Each term is the absolute value of an affine function. Cutting planes from signs of active differences reduce this to a linear program. Equivalently use convex bisection on the subgradient. Verification requires neither a numerical solver nor the search history. The lower bound comes from two responses with opposite slopes at one output phase and displacement.
+
+## Sparse permutations and local preparation
+
+The [finite certificate](minimax.cpp) uses only C++17, integer costs and assertions. It proves the minimum over all permutations under all column XOR shifts for the mixed-difference criterion in [§7.15](../../RESULTS.md#715-sparse-sampling-with-a-sharp-smoothness-bound). It verifies both control scores, enumerates the normalized minimizers of the mean and maximum together, and reproduces the tie break against the three earlier masks. The hardware tests and motion report use the selected tables directly.
+
+```sh
+mkdir -p build/scale
+c++ -O3 -std=c++17 benchmarks/scale/minimax.cpp -o build/scale/minimax
+build/scale/minimax
+python3 -B benchmarks/scale/sparse_report.py
+```
+
+To regenerate the optional model rows with NumPy 2.6.0, SciPy 1.18.1 and Pillow 13.0.0, use `python3 -B benchmarks/scale/sparse_motion.py > build/scale/motion.csv`. Fonts and JPEG decoding can vary between systems. The two 1376×768 photos are cropped at native scale. All 14 inputs are 1280×704. Shift horizontally left with wrap by 0 through 31 pixels, extend by clamping at the visible edges, reduce, apply the endpoint filters and reconstruct bilinearly. Sample every eighth pixel from (224,192) through (1080,504), moving the sample positions with the content. Error is sparse minus dense in display codes at the same position and width. Delta is the current error minus the preceding error. For each frame and width save RMS and peak absolute error, the same statistics for delta after the first frame, and output mean. The report pools equal-size frames by mean square. The finite clamped borders affect some samples at σ 104.
+
+To rerun the M3 measurements, build and run the Metal harness on macOS. Each suite uses its own separately shuffled order and three process launches. Keep stdout files separate. The archived `m3-sparse` runs restrict only the final draw, `m3-window` adds restricted preparation, and `m3-minimax` adds the selected permutation to that comparison.
+
+```sh
+for suite in sparse window minimax; do
+  benchmarks/scale/apple.sh "--$suite" > "build/scale/m3-$suite-1.csv"
+  for i in 2 3; do
+    build/scale/atlas "--$suite" > "build/scale/m3-$suite-$i.csv"
+  done
+done
+```
+
+These suites fix the bank to fit5. In T and Q rows the third field selects spectral (0), dense (1), shuffled (2), eight (3), shifted reversal (4) or minimax (5). Stage 1 includes full reduction and both filters. Stage 2 includes the entire draw. Stage 3 restricts just the draw to the top 270 rows. Stage 4 restricts reduction and horizontal dispatch to 22 rows and vertical dispatch to 11 rows, then writes those same 270 rows. Q rows check the scalar reference on the same grid. In the last two suites S rows record method, input index, stage and number of pixels checked after comparing every byte with a full render. Each restricted check starts with buffers left over from another image. The harness stops on disagreement. Readbacks precede all timed work.

@@ -18,6 +18,19 @@ SIZES = {
 }
 BASIC = ("atlas", "dense", "strips", "engine", "backdrop", "small")
 LONG = ("atlas", "dense", "engine", "grid", "small")
+MINIMAX = tuple("minimax5,tap5,shuffle5,box5,engine5,clear".split(","))
+PANEL = tuple("box5,boxRegion5,shuffle5,shuffleRegion5,engine5,clear".split(","))
+SPEED = tuple(
+    "shuffle5,tap5,eight5,sparse5,box5,engine5,engineShuffle5,clear".split(",")
+)
+PATTERNS = {
+    "minimax5": "minimax",
+    "tap5": "spectral",
+    "shuffle5": "shuffled",
+    "shuffleRegion5": "shuffled",
+    "eight5": "eight",
+    "engineShuffle5": "shuffled",
+}
 OVERLAP = ("motion5", "box5", "tent5", "clear")
 FAMILIES = ("box5", "gauss5", "engine5", "box7", "engine7", "fit5")
 MATERIAL = (
@@ -73,10 +86,19 @@ def summarize(device, study=""):
     paired = families or study == "-paired"
     material = study == "-material"
     overlap = study == "-overlap"
-    linear = overlap or families or material or study == "-bilinear"
+    panel = study == "-panel"
+    minimax = study == "-minimax"
+    speed = minimax or panel or study == "-speed"
+    linear = speed or overlap or families or material or study == "-bilinear"
     continuous = linear or study == "-continuous"
     methods = (
-        OVERLAP
+        MINIMAX
+        if minimax
+        else PANEL
+        if panel
+        else SPEED
+        if speed
+        else OVERLAP
         if overlap
         else FAMILIES
         if families
@@ -116,14 +138,33 @@ def summarize(device, study=""):
     prev = -1
     for r in data["runs"]:
         assert (r["width"], r["height"]) == (w, h)
-        assert 50 <= r["minRings"] < r["maxRings"] <= 100
+        if panel:
+            assert r["minRings"] == r["maxRings"] == 8
+            rows = math.ceil(h / 32) + 4
+            if r["method"].endswith("Region5"):
+                rows -= max(0, math.floor(7 * h / 256 + 1.5) - 11)
+            assert r["rows"] == (0 if r["method"] == "clear" else rows)
+        else:
+            assert 50 <= r["minRings"] < r["maxRings"] <= 100
         if continuous:
             assert r["continuous"]
             m = r["method"]
             bank = r["bank"]
+            if speed:
+                assert r["pattern"] == PATTERNS.get(m)
             if linear:
                 assert r["linear"] == base(m).startswith(
-                    ("box", "engine", "gauss", "motion", "tent")
+                    (
+                        "box",
+                        "engine",
+                        "gauss",
+                        "motion",
+                        "tent",
+                        "minimax",
+                        "tap",
+                        "shuffle",
+                        "eight",
+                    )
                 )
             assert len(bank) == (level_count(m) if r.get("enabled", True) else 0)
             if bank:
@@ -188,18 +229,62 @@ def summarize(device, study=""):
                 assert 28 <= delta[0] <= 34
             else:
                 assert max(delta) <= 13 and min(delta[1:]) >= 6
-    if material or families or overlap:
+    if speed:
+        banks = [r["bank"] for r in data["runs"] if r["method"] != "clear"]
+        assert all(b == banks[0] for b in banks)
+        for m in probes.intersection(("engine5", "engineShuffle5")):
+            assert len(data["calibration"][m]) == 14
+        for m in methods:
+            print(
+                m,
+                "raster ms per round",
+                [round(x[2], 3) for x in groups[8, 0, m, True]],
+            )
+    if minimax:
+        assert set(data["checks"]) == probes
+        for m, frames in data["checks"].items():
+            assert len(frames) == 8 and all(len(f) == 8 for f in frames)
+            assert all(
+                len(row) == 3
+                and 0 <= row[0] <= 255
+                and 0 <= row[1] <= 255
+                and 0 <= row[2] <= 255**2
+                for f in frames
+                for row in f
+            )
+            assert all(r[2] == 0 for r in frames[0])
+            vals = [r[1] for f in frames for r in f]
+            rms = [math.sqrt(sum(f[i][2] for f in frames[1:]) / 7) for i in range(8)]
+            print(
+                m,
+                "pooled checker RMS",
+                round(math.sqrt(sum(x * x for x in rms) / 8), 4),
+                "checker RMS by width",
+                *(round(x, 3) for x in rms),
+                "aligned mask",
+                round(min(vals), 2),
+                round(max(vals), 2),
+            )
+            if m == "minimax5":
+                assert min(vals) < 4 and max(vals) > 251
+            if m == "box5":
+                assert max(abs(x - 16) for x in vals) < 2
+    if material or families or overlap or speed:
         assert set(data["pose"]) == probes
         for m, pose in data["pose"].items():
             n, union, common = pose["pixels"], pose["union"], pose["intersection"]
-            assert n == len(range(3, w, 6)) * len(range(h // 8, h * 7 // 8, 6))
+            rows = range(h * 7 // 8, h, 6) if panel else range(h // 8, h * 7 // 8, 6)
+            assert n == len(range(3, w, 6)) * len(rows)
+            if panel and m.endswith("Region5"):
+                print(m, "max RGB change versus full atlas", pose["cropPeak"])
+                assert 0 <= pose["cropPeak"] <= 2
             assert 0 < common <= pose["changed"] <= union <= n
             error = pose["rgbError"] / (3 * n)
             print(
                 f"{m} pose changed {100 * pose['changed'] / n:.2f}%, IoU {100 * common / union:.2f}%, RGB MAE {error:.3f}"
             )
             assert (
-                0.04 < pose["changed"] / n < 0.20
+                0.04 < pose["changed"] / n < (0.99 if panel else 0.20)
                 and common / union > 0.90
                 and 0 <= error < 3
             )
@@ -226,7 +311,11 @@ def summarize(device, study=""):
             for i, target in enumerate([8, 16]):
                 values = [pair[i] for shift in arr for pair in shift]
                 assert 0 <= min(values) <= max(values) <= 255
-                if m == "dense" or (continuous and base(m) != "sparse5"):
+                if (
+                    m == "dense"
+                    or (continuous and base(m) != "sparse5" and m not in PATTERNS)
+                    or (i == 0 and m in PATTERNS and m != "eight5")
+                ):
                     assert max(abs(x - target) for x in values) <= 2
                 print(
                     f"   target {target}: {min(values):.2f} to {max(values):.2f}",
@@ -271,7 +360,12 @@ if __name__ == "__main__":
         summarize(device, "-material")
         summarize(device, "-families")
         summarize(device, "-overlap")
+        summarize(device, "-speed")
+        summarize(device, "-panel")
+        summarize(device, "-minimax")
     for key, width in [("1080p", 1920), ("4k", 3840)]:
         capture(key, width)
         capture(key, width, "depth-five", "box5")
         capture(key, width, "liquid-focus", "gpuBox5")
+        capture(key, width, "shuffled-glass", "shuffle5")
+        capture(key, width, "minimax-glass", "minimax5")
