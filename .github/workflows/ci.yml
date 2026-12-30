@@ -52,6 +52,8 @@ jobs:
           python3 -B benchmarks/scale/certificate.py
           python3 -B benchmarks/scale/necessity.py
           python3 -B benchmarks/scale/report.py
+      - run: node --check docs/levels.js
+      - run: node --check docs/levels-data.js
       - run: node --check docs/app.js
       - run: node --check docs/demos.js
       - run: node --check docs/demos/comparisons/catalog.js

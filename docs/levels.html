@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1118">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%237df3dd'/%3E%3C/svg%3E">
+<title>Between blur levels · HyperBlur</title>
+<style>
+:root{color-scheme:dark;--base:#0b1118;--ink:#f6f9ff;--soft:#a2b3c5;--line:#2a3542;--mint:#83f1d6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--base);color:var(--ink);font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1390px,93%);margin:auto;padding-bottom:56px}
+nav,header,.row,.bar,.switch{display:flex;align-items:center;gap:14px}
+nav{padding:22px 0;gap:26px;border-bottom:1px solid var(--line);font-size:.9rem}
+nav a:first-child{font-weight:750;font-size:1.1rem;letter-spacing:-.03em;margin-right:auto;color:var(--ink)}
+nav a:first-child:before{content:'';display:inline-block;background:var(--mint);margin-right:9px;border-radius:50%;width:11px;height:11px}
+nav a{text-decoration:none;color:#c1cbd8}
+a{color:var(--mint);text-underline-offset:4px}
+header{justify-content:space-between;align-items:end;margin:36px 0 26px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(33px,4.1vw,68px);font-weight:620;line-height:1.1;letter-spacing:-.055em}
+h2{font-size:1.15rem;letter-spacing:-.03em}
+p{color:var(--soft)}
+header p{font-size:1rem;margin-top:10px}
+.panel{display:grid;grid-template-columns:minmax(0,1fr) clamp(285px,25vw,352px);border:1px solid var(--line);border-radius:22px;overflow:hidden;background:#101923}
+.viewer{padding:18px;min-width:0;align-self:center}
+.bar,.row{justify-content:space-between}
+.bar{margin-bottom:16px;flex-wrap:wrap}
+button,select{appearance:none;font:inherit;cursor:pointer;color:var(--ink);background:transparent;border:0}
+select{font-weight:600;font-size:14px;background:#202d3b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23abbdc9' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center;padding:9px 34px 9px 14px;border-radius:10px}
+:focus-visible{outline:3px solid #fcab6e;outline-offset:2px}
+button:hover,nav a:hover{color:white;background:#223445}
+.switch{gap:3px;background:#080f17;padding:4px;border-radius:12px}
+button{padding:8px 14px;border-radius:9px;font-size:.91rem;font-weight:560}
+[aria-pressed=true]{background:#28394b;color:white}
+#levels [aria-pressed=true],#play{background:var(--mint);color:#08221e}
+#play{font-size:14px;font-weight:700}
+#play:hover{background:#befff2}
+#screen{display:block;width:100%;height:auto;border-radius:12px;touch-action:none;cursor:grab;aspect-ratio:16/9}
+#screen:active{cursor:grabbing}
+.caption{font-size:.88rem;padding-top:14px;gap:12px}
+#legend{color:#e6f4fc}
+aside{padding:24px;border-left:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;gap:21px}
+.knob{display:block;font-size:clamp(42px,4vw,62px);letter-spacing:-.045em;font-weight:540;line-height:1.23;margin-top:8px}
+.knob small{font-size:.34em;color:var(--soft);letter-spacing:0}
+input{accent-color:var(--mint);width:100%;cursor:pointer;margin:12px 0 0}
+small,.muted,aside p{color:var(--soft);font-size:14px}
+#levels{margin:12px 0}
+#levels button{flex:1}
+section+section{border-top:1px solid var(--line);padding-top:21px}
+.label{font-size:14px;font-weight:650}
+#mix{font:13px/1.5 ui-monospace,monospace;color:var(--mint)}
+#plot{width:100%;display:block;margin:10px 0}
+#bound{font-weight:650;color:var(--mint)}
+.foot{margin:30px 0;display:grid;grid-template-columns:1fr 1fr;gap:48px}
+.foot p{font-size:15px;margin-top:8px;max-width:67ch}
+.foot a{display:inline-block;margin-top:9px;font-size:15px}
+@media(max-width:940px){.panel{display:block}aside{border:0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;align-items:start}section+section{padding:0;border:0}section:last-child{grid-column:span 2}#plot{max-height:92px}header{margin:24px 0}.foot{gap:18px}}
+@media(max-width:600px){main{width:94%}nav{gap:12px;font-size:13px;padding:14px 0}nav a:first-child{font-size:16px}.viewer{padding:10px}header p{font-size:.91rem}.bar{gap:8px;margin-bottom:10px}.caption{display:block;font-size:13px;min-height:52px}button,select{font-size:13px;padding:7px 8px}select{padding-right:26px;background-position:right 8px center}.switch{gap:1px}aside{display:flex;padding:16px;align-items:stretch;gap:19px}.foot{display:block;margin-top:24px}.foot div{margin:18px 0}.knob{font-size:40px}.panel{border-radius:16px}}
+</style>
+</head>
+<body>
+<main>
+<nav><a href="index.html">HyperBlur</a><a href="benchmarks.html#levels">Results</a><a href="demos.html">Videos</a><a href="https://github.com/Rahiche/hyperblur/blob/main/RESULTS.md#711-fewer-levels-for-continuous-blur">Results ↗</a></nav>
+<header><div><h1>Between blur levels</h1><p>Drag the glass across the scene. Change its softness without rebuilding the stored blurs.</p></div></header>
+<div class="panel">
+<div class="viewer">
+<div class="bar">
+<div class="switch" id="modes" role="group" aria-label="View">
+<button data-mode="glass" aria-pressed="true">Glass</button>
+<button data-mode="split" aria-pressed="false">Split</button>
+<button data-mode="error" aria-pressed="false">Error ×32</button>
+</div>
+<select id="resolution" aria-label="Render resolution"><option value="1920">1080p</option><option value="3840">4K</option></select>
+</div>
+<canvas id="screen" width="1920" height="1080" tabindex="0" aria-label="Two glass drops over an alpine print. Use arrow keys to move them or the split.">Enable JavaScript to use this interactive demo.</canvas>
+<div class="row caption"><div><strong id="legend">Fitted glass</strong> <span id="hint" class="muted">· Drag or use arrow keys</span></div>
+<select id="art" aria-label="Background"><option value="mountain">Solstice</option><option value="tiles">Color study</option><option value="lines">Fine lines</option></select>
+</div>
+</div>
+<aside>
+<section>
+<div class="row"><label for="radius" class="label">Blur width · σ</label><button id="play">Animate</button></div>
+<output for="radius" class="knob"><span id="sigma">72.0</span> <small>px</small></output>
+<input type="range" min="48" max="104" value="72" step=".1" id="radius">
+<div class="row"><small>48 px</small><small>104 px</small></div>
+</section>
+<section>
+<div class="row"><span class="label">Stored levels</span><span id="bound"></span></div>
+<div id="levels" class="switch" role="group" aria-label="Level count"><button data-level="4" aria-pressed="false">4</button><button data-level="5" aria-pressed="true">5</button><button data-level="7" aria-pressed="false">7</button></div>
+<p id="mix"></p>
+</section>
+<section>
+<div class="row"><span class="label">Worst-case error</span><strong id="value"></strong></div>
+<svg id="plot" viewBox="0 0 300 100" role="img" aria-label="Worst-case error by blur width, from 48 to 104 pixels" preserveAspectRatio="none">
+<path d="M0 2H300M0 50H300M0 98H300" fill="none" stroke="#344559" stroke-dasharray="3 4"/>
+<path id="fill" fill="#83f1d620"/><path id="stroke" stroke="#83f1d6" stroke-width="1.8" fill="none"/>
+<path id="cursor" stroke="#e6f4fc" stroke-width="1"/><circle id="point" fill="white" r="3.2"/>
+</svg>
+<p id="scale"></p>
+</section>
+</aside>
+</div>
+<div class="foot">
+<div><h2>Look for a seam</h2><p>Split shows the direct filter on the left and two blended levels on the right. Drag the divider or animate the width. Error ×32 magnifies the absolute RGB differences on the reduced grid before rounding to screen colors. Black means the two agree.</p><a href="benchmarks.html#levels">Compare GPU measurements →</a></div>
+<div><h2>What the curve measures</h2><p>The graph shows the largest possible channel difference on any reduced image at each sampled width, including rounding the blend weight. Both paths use the same dense 32-pixel reduction. The browser draws a full-size original and computes the filters in JavaScript. This is a visual check. Rendering speed and hardware rounding vary by device.</p><a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/scale">Inspect the filters and proofs ↗</a></div>
+</div>
+</main>
+<script src="levels-data.js"></script><script src="levels.js"></script>
+</body></html>

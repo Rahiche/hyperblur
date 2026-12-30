@@ -2,6 +2,10 @@
 
 For a fixed phase-balanced target family and a reduced scalar image in [0,255], **seven fitted levels suffice for worst-case interpolation error below one code**. Every convex blend of unmodified target levels with the exact requested variance, using widths in the same range, requires at least nine stored levels for that guarantee. The [benchmark guide](../../RESULTS.md#711-fewer-levels-for-continuous-blur) gives the hypotheses. The guarantee compares two filters on the **same reduced image**. Aliasing, color mapping, hardware rounding, optical defocus and perceptual quality are separate questions.
 
+## Browser comparison
+
+[Between blur levels](https://rahiche.github.io/hyperblur/levels.html) uses the generated coefficient tables and an independent JavaScript implementation. It draws one original at 1920×1080 or 3840×2160, computes dense clamped block averages and filters those averages in double precision. Moving the glass or changing its width reuses the stored fields. Split and Error views additionally compute the direct requested kernel. The graph evaluates 301 widths with 8-bit blend weights. The numerical error view amplifies the field differences before 8-bit packing. The final canvas uses browser image scaling. This is a visual diagnostic, separate from the native GPU benchmark.
+
 ## Reproduce the proofs and check the data
 
 Use Python 3.10+ from the repository root with assertions enabled. The first command verifies the published integer tables. The next two use integer bounds for all decisions. Floating-point printing at the end is for human readability.
@@ -13,7 +17,7 @@ python3 -B benchmarks/scale/necessity.py
 python3 -B benchmarks/scale/report.py
 ```
 
-To repeat the optional fit, run `python3 -B benchmarks/scale/search.py` with NumPy 2.6.0 and SciPy 1.18.1. The deterministic candidate search starts from log-spaced widths and adjusts each interior width and one quartic coefficient per level. Numerical solvers may terminate at slightly different points. `banks.py` contains the accepted designs and the integer rounding rule. `generate.py` writes Dart and C++ tables. Verify changes with both proofs before comparing results.
+To repeat the optional fit, run `python3 -B benchmarks/scale/search.py` with NumPy 2.6.0 and SciPy 1.18.1. The deterministic candidate search starts from log-spaced widths and adjusts each interior width and one quartic coefficient per level. Numerical solvers may terminate at slightly different points. `banks.py` contains the accepted designs and the integer rounding rule. `generate.py` writes Dart, JavaScript and C++ tables. Verify changes with both proofs before comparing results.
 
 ## Native 4K experiment
 
