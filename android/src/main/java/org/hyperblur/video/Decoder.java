@@ -60,6 +60,9 @@ final class Decoder {
   Map<String, Object> info() {
     Map<String, Object> m = new HashMap<>();
     m.put("width", w);
+    m.put("duration",
+        format.containsKey(MediaFormat.KEY_DURATION) ? format.getLong(MediaFormat.KEY_DURATION)
+                                                     : 0L);
     m.put("height", h);
     m.put("fps", format.getInteger(MediaFormat.KEY_FRAME_RATE, 30));
     m.put("decoder", decoderName);
@@ -79,7 +82,41 @@ final class Decoder {
     codec.start();
   }
 
+  // One outstanding codec buffer at most. Latch only on demand so that
+  // image coordinates and the presentation timestamp always travel together.
+  boolean ready;
+  private long discardBefore = Long.MIN_VALUE;
+  long queuedUs, signalUs, latchUs;
+  private Exception preloadFailure;
+
+  void preload() {
+    if (ready || ended || preloadFailure != null)
+      return;
+    try {
+      prepare();
+    } catch (Exception e) {
+      preloadFailure = e;
+    }
+  }
+
   boolean next() throws Exception {
+    if (preloadFailure != null)
+      throw preloadFailure;
+    if (!ready && !prepare())
+      return false;
+    ready = false;
+    long start = System.nanoTime();
+    texture.updateTexImage();
+    texture.getTransformMatrix(transform);
+    if (texture.getTimestamp() / 1000 != pts)
+      throw new IllegalStateException(
+          "Unexpected video timestamp " + texture.getTimestamp() / 1000 + " vs " + pts);
+    latchUs = (System.nanoTime() - start) / 1000;
+    return true;
+  }
+
+  private boolean prepare() throws Exception {
+    long start = System.nanoTime();
     if (ended)
       return false;
     long deadline = System.nanoTime() + 5_000_000_000L;
@@ -109,25 +146,42 @@ final class Decoder {
           return false;
         continue;
       }
+      if (output.presentationTimeUs < discardBefore && !ended) {
+        codec.releaseOutputBuffer(index, false);
+        continue;
+      }
+      discardBefore = Long.MIN_VALUE;
       pts = output.presentationTimeUs;
       codec.releaseOutputBuffer(index, true);
+      long release = System.nanoTime();
+      queuedUs = (release - start) / 1000;
       if (!available.tryAcquire(3, TimeUnit.SECONDS))
         throw new IllegalStateException("No surface frame");
-      texture.updateTexImage();
-      texture.getTransformMatrix(transform);
-      if (texture.getTimestamp() / 1000 != pts)
-        throw new IllegalStateException(
-            "Unexpected video timestamp " + texture.getTimestamp() / 1000 + " vs " + pts);
+      signalUs = (System.nanoTime() - release) / 1000;
+      ready = true;
       return true;
     }
     throw new IllegalStateException("Decoder timeout");
   }
 
   void rewind() {
+    seek(0);
+  }
+
+  void seek(long us) {
+    // Releasing codec output already queued a frame, and consumed the
+    // availability signal. Drain that buffer before flushing. Otherwise a
+    // subsequent release can replace it without generating a fresh signal.
+    if (ready) {
+      texture.updateTexImage();
+      ready = false;
+    }
     if (codec != null)
       codec.flush();
-    extractor.seekTo(0, MediaExtractor.SEEK_TO_CLOSEST_SYNC);
-    ended = inputEnd = false;
+    extractor.seekTo(us, MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
+    discardBefore = us;
+    ready = ended = inputEnd = false;
+    preloadFailure = null;
   }
 
   void close() {

@@ -320,7 +320,42 @@ final class VideoGL {
     return new int[] {peak, (int) sum, large, (int) light};
   }
 
+  private boolean prepared;
+  private long prepUs;
+  private EGLSurface preparedOn;
+  private Exception deferred;
+
+  // Draw into the back buffer. The negotiated Flutter window stays unchanged
+  // until a later next() swaps it. Keep one latched decoder frame in case the
+  // engine replaces its surface between preparation and display.
+  void prepareNext(Surface output) {
+    if (prepared || deferred != null || output == null || !output.isValid())
+      return;
+    long start = System.nanoTime();
+    try {
+      init(output);
+      if (!decoder.next())
+        return;
+      draw(false, true);
+      int error = glGetError();
+      if (error != GL_NO_ERROR)
+        throw new IllegalStateException("GL error " + error);
+      prepared = true;
+      preparedOn = target;
+      prepUs = (System.nanoTime() - start) / 1000;
+    } catch (Exception e) {
+      deferred = e;
+    }
+  }
+
+  private void discardPrepared() {
+    prepared = false;
+    preparedOn = null;
+    deferred = null;
+  }
+
   Map<String, Object> next(Surface output, MethodCall request) throws Exception {
+    long begin = System.nanoTime();
     init(output);
     boolean pair = Boolean.TRUE.equals(request.argument("pair"));
     boolean staged = Boolean.TRUE.equals(request.argument("staged"));
@@ -328,11 +363,34 @@ final class VideoGL {
     if (pair || staged)
       reference();
     long acquire = System.nanoTime();
+    Number targetUs = request.argument("seekUs");
+    if (targetUs != null) {
+      discardPrepared();
+      decoder.seek(targetUs.longValue());
+    }
+    if (deferred != null)
+      throw deferred;
+    if (prepared) {
+      // A recreated surface has no back buffer contents. Redraw the same
+      // latched frame, never advance the decoder to replace a lost buffer.
+      if (preparedOn != target)
+        draw(false, true);
+      eglCheck(eglSwapBuffers(display, target));
+      discardPrepared();
+      Map<String, Object> result = new HashMap<>();
+      result.put("pts", decoder.pts);
+      result.put("prepUs", prepUs);
+      return result;
+    }
+    boolean ahead = decoder.ready;
     if (!decoder.next())
       return null;
     Map<String, Object> row = new HashMap<>();
-    row.put("acquire", (System.nanoTime() - acquire) / 1000);
+    long acquired = System.nanoTime();
+    row.put("acquire", (acquired - acquire) / 1000);
     row.put("pts", decoder.pts);
+    if (ahead)
+      row.put("prepUs", decoder.queuedUs + decoder.signalUs);
     if (pair) {
       if (check && a == null) {
         a = ByteBuffer.allocateDirect(width * height * 4);
@@ -352,10 +410,27 @@ final class VideoGL {
     int error = glGetError();
     if (error != GL_NO_ERROR)
       throw new IllegalStateException("GL error " + error);
+    long submitted = System.nanoTime();
     eglCheck(eglSwapBuffers(display, target));
+    if (Boolean.TRUE.equals(request.argument("profile"))) {
+      long swapped = System.nanoTime();
+      if (Boolean.TRUE.equals(request.argument("sync")))
+        glFinish();
+      row.put("steps",
+          new long[] {(acquire - begin) / 1000, decoder.queuedUs, decoder.signalUs, decoder.latchUs,
+              (submitted - acquired) / 1000, (swapped - submitted) / 1000,
+              (System.nanoTime() - swapped) / 1000, ahead ? 1 : 0});
+    }
     return row;
   }
+  void rewind(Surface surface) throws Exception {
+    discardPrepared();
+    if (decoder.ready)
+      init(surface);
+    decoder.rewind();
+  }
   void detachSurface() {
+    preparedOn = null;
     if (owner != null) {
       eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
       eglDestroySurface(display, target);

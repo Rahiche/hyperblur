@@ -12,6 +12,7 @@ PORTS = HERE.parent / "ports"
 
 
 def build(ios, signed=False):
+    player = "player" in sys.argv
     target = "ios" if ios else "android"
     app = Path.home() / "Library/Caches/HyperBlur" / ("hb_texture_" + target)
     app.parent.mkdir(exist_ok=True, parents=True)
@@ -30,6 +31,14 @@ def build(ios, signed=False):
             ],
             check=True,
         )
+    extra = (
+        f"""  video_player: 2.14.1
+  hyperblur_video_player:
+    path: {ROOT}/packages/hyperblur_video_player
+"""
+        if player
+        else ""
+    )
     (app / "pubspec.yaml").write_text(f"""name: hb_focus
 version: 1.0.0+1
 publish_to: none
@@ -40,11 +49,21 @@ dependencies:
     sdk: flutter
   hyperblur:
     path: {ROOT}
-flutter:
+{extra}flutter:
   assets:
     - reel.mp4
 """)
-    shutil.copyfile(HERE / "main.dart", app / "lib/main.dart")
+    shutil.copyfile(
+        HERE
+        / (
+            "player.dart"
+            if player
+            else "pipeline.dart"
+            if "pipeline" in sys.argv
+            else "main.dart"
+        ),
+        app / "lib/main.dart",
+    )
     src = PORTS / "gles/reel.mp4"
     print("AVC fixture", hashlib.sha256(src.read_bytes()).hexdigest())
     shutil.copyfile(src, app / "reel.mp4")
@@ -85,7 +104,11 @@ flutter:
             "--no-pub",
             "--target-platform=android-arm64",
             "--dart-define=HB_REDUCER="
-            + (sys.argv[2] if len(sys.argv) > 2 else "dense"),
+            + (
+                sys.argv[2]
+                if len(sys.argv) > 2 and "pipeline" not in sys.argv and not player
+                else "dense"
+            ),
         ],
         cwd=app,
         check=True,
@@ -97,11 +120,17 @@ flutter:
 
 if __name__ == "__main__":
     if sys.argv[1:] not in [
+        ["android", "pipeline"],
+        ["android", "player"],
+        ["ios", "player", "--sign"],
+        ["ios", "player"],
         ["android", "singlePass"],
         ["android", "stratified"],
         ["android"],
         ["ios"],
         ["ios", "--sign"],
     ]:
-        raise SystemExit("Select android [singlePass|stratified], ios or ios --sign")
+        raise SystemExit(
+            "Select android [singlePass|stratified|pipeline|player], ios [player] [--sign]"
+        )
     build("ios" in sys.argv, "--sign" in sys.argv)

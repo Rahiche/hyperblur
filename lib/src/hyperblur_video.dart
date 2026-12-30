@@ -47,6 +47,7 @@ class HyperBlurVideoController {
         (info['textureWidth'] as num).toDouble(),
         (info['textureHeight'] as num).toDouble(),
       ),
+      duration = Duration(microseconds: (info['duration'] as int?) ?? 0),
       decoder = info['decoder'] as String,
       frameRate = (info['fps'] as num).toDouble();
 
@@ -54,11 +55,19 @@ class HyperBlurVideoController {
 
   /// Opens an upright, even-sized SDR H.264 file at its absolute [path].
   /// Supports Android 10+ and iOS 17+ when hardware decoding is available.
+  /// [renderAhead] draws one unpublished output after each request and
+  /// takes priority over [androidReadAhead]. It can improve request latency
+  /// at the cost of one buffered frame and speculative work on pause.
+  /// [androidReadAhead] lets the codec prepare one surface after replying.
+  /// This moves work outside the next request and can consume a buffer
+  /// even if playback stops. iOS ignores it.
   /// [sigma] and [cornerRadius] use source pixels. [panel] uses fractions of
   /// the width and height from the upper left. Widths are approximate.
   static Future<HyperBlurVideoController> openFile(
     String path, {
     double sigma = 48,
+    bool androidReadAhead = false,
+    bool renderAhead = false,
     HyperBlurVideoMode mode = HyperBlurVideoMode.full,
     HyperBlurAndroidReduction androidReduction =
         HyperBlurAndroidReduction.dense,
@@ -88,6 +97,8 @@ class HyperBlurVideoController {
     }
     final info = await _channel.invokeMapMethod<Object?, Object?>('open', {
       'path': path,
+      'readAhead': androidReadAhead,
+      'renderAhead': renderAhead,
       'mode': mode.name,
       'androidReduction': androidReduction.name,
       'taps': _weights(sigma),
@@ -128,20 +139,30 @@ class HyperBlurVideoController {
   final int textureId;
   final Size size, textureSize;
   final String decoder;
+
+  /// Track length, or zero if the container has no duration metadata.
+  final Duration duration;
   final double frameRate;
   bool _closed = false, _pending = false, _playing = false;
   int _epoch = 0;
   Duration? _position;
+  Duration _preparation = Duration.zero;
+
+  /// Work scheduled after the previous request for the current frame.
+  /// May overlap this request when the worker queue is busy.
+  Duration get lastPreparation => _preparation;
   Duration? get position => _position;
   bool get isPlaying => _playing;
 
-  Future<Duration?> _advance() async {
+  Future<Duration?> _advance([Duration? target]) async {
     if (_closed || _pending) throw StateError('Closed or already decoding');
     _pending = true;
     try {
       final data = await _channel.invokeMapMethod<Object?, Object?>('next', {
         'id': textureId,
+        if (target != null) 'seekUs': target.inMicroseconds,
       });
+      _preparation = Duration(microseconds: data?['prepUs'] as int? ?? 0);
       if (data == null) return null;
       return _position = Duration(microseconds: data['pts'] as int);
     } finally {
@@ -155,13 +176,36 @@ class HyperBlurVideoController {
     return _advance();
   }
 
+  /// Display the closest frame at or after [target], clamped at the end.
+  /// Only for short constant-rate clips starting at time zero. iOS may
+  /// decode from the start to preserve dependencies across B-frames.
+  Future<Duration?> seekFrame(Duration target) {
+    if (_playing) throw StateError('Pause before seeking');
+    if (duration <= Duration.zero) throw StateError('Unknown duration');
+    final last = math.max(
+      0,
+      duration.inMicroseconds - (1000000 / frameRate).round(),
+    );
+    // Integer MP4 presentation times can differ by a microsecond.
+    return _advance(
+      Duration(
+        microseconds: math.max(0, target.inMicroseconds.clamp(0, last) - 2),
+      ),
+    );
+  }
+
   /// Restart at frame zero after the next advance.
   Future<void> rewind() async {
     if (_playing || _pending || _closed) {
       throw StateError('Pause before rewinding');
     }
-    await _channel.invokeMethod<void>('rewind', {'id': textureId});
-    _position = null;
+    _pending = true;
+    try {
+      await _channel.invokeMethod<void>('rewind', {'id': textureId});
+      _position = null;
+    } finally {
+      _pending = false;
+    }
   }
 
   /// Runs until paused, closed or at end of stream. Wait for the returned

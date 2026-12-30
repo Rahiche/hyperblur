@@ -5,6 +5,7 @@ benchmarks/
 docs/
 doc/assets/
 RESULTS.md
+packages/hyperblur_video_player/
 build/
 **/build/
 .dart_tool/

@@ -34,6 +34,7 @@ public final class HyperBlurPlugin implements FlutterPlugin, MethodChannel.Metho
     final VideoGL gl;
     volatile Surface output;
     volatile boolean closed;
+    boolean readAhead, renderAhead;
 
     Session(Decoder decoder, VideoGL gl) {
       this.decoder = decoder;
@@ -54,13 +55,23 @@ public final class HyperBlurPlugin implements FlutterPlugin, MethodChannel.Metho
       if (!closed)
         output = entry.getSurface();
     }
-    void close() {
+    void close(MethodChannel.Result completion) {
       closed = true;
       entry.setCallback(null);
-      worker.post(() -> {
+      // Engine teardown cannot post a later unregister against detached JNI.
+      if (completion == null)
+        entry.release();
+      Handler queue = worker;
+      queue.post(() -> {
         gl.close();
         decoder.close();
-        main.post(entry::release);
+        if (completion != null)
+          main.post(() -> {
+            if (queue != worker)
+              return;
+            entry.release();
+            completion.success(null);
+          });
       });
     }
   }
@@ -68,8 +79,8 @@ public final class HyperBlurPlugin implements FlutterPlugin, MethodChannel.Metho
   @Override
   public void onDetachedFromEngine(FlutterPluginBinding binding) {
     channel.setMethodCallHandler(null);
+    for (Session s : players.values()) s.close(null);
     registry = null;
-    for (Session s : players.values()) s.close();
     players.clear();
     if (thread != null)
       thread.quitSafely();
@@ -106,6 +117,8 @@ public final class HyperBlurPlugin implements FlutterPlugin, MethodChannel.Metho
             }
             try {
               Session s = new Session(decoder, gl);
+              s.renderAhead = Boolean.TRUE.equals(call.argument("renderAhead"));
+              s.readAhead = Boolean.TRUE.equals(call.argument("readAhead"));
               long id = s.entry.id();
               players.put(id, s);
               Map<String, Object> info = decoder.info();
@@ -130,24 +143,39 @@ public final class HyperBlurPlugin implements FlutterPlugin, MethodChannel.Metho
     if (call.method.equals("close")) {
       if (s != null) {
         players.remove(id);
-        s.close();
-      }
-      result.success(null);
+        s.close(result);
+      } else
+        result.success(null);
     } else if (s == null) {
       result.error("closed", "Unknown video texture", null);
     } else if (call.method.equals("next") || call.method.equals("rewind")) {
+      long entered = System.nanoTime();
       worker.post(() -> {
+        long began = System.nanoTime();
         try {
           if (s.closed)
             throw new IllegalStateException("Closed");
           Map<String, Object> frame = null;
           if (call.method.equals("rewind")) {
-            s.decoder.rewind();
+            s.gl.rewind(s.output);
           } else {
             frame = s.gl.next(s.output, call);
           }
           final Map<String, Object> value = frame;
-          main.post(() -> result.success(value));
+          long posted = System.nanoTime();
+          main.post(() -> {
+            if (value != null && value.containsKey("steps")) {
+              value.put("dispatch",
+                  new long[] {(began - entered) / 1000, (System.nanoTime() - posted) / 1000});
+            }
+            result.success(value);
+          });
+          if (value != null && !s.closed) {
+            if (s.renderAhead)
+              s.gl.prepareNext(s.output);
+            else if (s.readAhead || Boolean.TRUE.equals(call.argument("preload")))
+              s.decoder.preload();
+          }
         } catch (Exception e) {
           fail(result, e);
         }

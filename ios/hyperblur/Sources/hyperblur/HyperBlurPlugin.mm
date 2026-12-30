@@ -121,7 +121,10 @@ API_AVAILABLE(ios(17.0))
   NSMutableDictionary<NSNumber *, id> *_decoded;
   CVMetalTextureCacheRef _cache;
   CVPixelBufferPoolRef _pool;
-  CVPixelBufferRef _current;
+  CVPixelBufferRef _current, _nextOutput;
+  BOOL _renderAhead;
+  NSDictionary *_prepared;
+  NSException *_deferred;
   Config _cfg;
   int _w, _h, _tw, _th;
   BOOL _compact;
@@ -131,6 +134,7 @@ API_AVAILABLE(ios(17.0))
 
 @implementation HBPlayer
 - (void)dealloc {
+  if (_nextOutput) CVPixelBufferRelease(_nextOutput);
   [_reader cancelReading];
   if (_session) {
     VTDecompressionSessionInvalidate(_session);
@@ -158,6 +162,12 @@ API_AVAILABLE(ios(17.0))
 }
 
 - (void)rewind {
+  _deferred = nil;
+  _prepared = nil;
+  if (_nextOutput) {
+    CVPixelBufferRelease(_nextOutput);
+    _nextOutput = nullptr;
+  }
   if (_session) {
     VTDecompressionSessionInvalidate(_session);
     CFRelease(_session);
@@ -200,6 +210,7 @@ API_AVAILABLE(ios(17.0))
 
 - (NSMutableDictionary *)open:(NSDictionary *)args programs:(HBPrograms *)programs {
   _program = programs;
+  _renderAhead = [args[@"renderAhead"] boolValue];
   _asset = [AVURLAsset URLAssetWithURL:[NSURL fileURLWithPath:args[@"path"]] options:nil];
   _track = [_asset tracksWithMediaType:AVMediaTypeVideo].firstObject;
   require(_track && CGAffineTransformIsIdentity(_track.preferredTransform),
@@ -251,6 +262,11 @@ API_AVAILABLE(ios(17.0))
   if (!_compact) _blur = [self texture:x height:y];
   return [@{
     @"width" : @(_w),
+    @"duration" : @(CMTIME_IS_NUMERIC(_track.timeRange.duration)
+                        ? CMTimeConvertScale(_track.timeRange.duration, 1000000,
+                                             kCMTimeRoundingMethod_RoundHalfAwayFromZero)
+                              .value
+                        : 0),
     @"height" : @(_h),
     @"textureWidth" : @(_tw),
     @"textureHeight" : @(_th),
@@ -338,12 +354,20 @@ API_AVAILABLE(ios(17.0))
   return (command.GPUEndTime - command.GPUStartTime) * 1e6;
 }
 
-- (NSDictionary *)next:(NSDictionary *)args {
+- (NSDictionary *)render:(NSDictionary *)args {
   BOOL pair = [args[@"pair"] boolValue], staged = [args[@"staged"] boolValue];
   if ((pair || staged) && !_copy) _copy = [self texture:_w height:_h];
   Buffer source, primary, secondary;
   auto start = CACurrentMediaTime();
+  NSNumber *seek = args[@"seekUs"];
+  if (seek) [self rewind];
   NSNumber *pts = [self nextImage:source];
+  // Decode reference frames in order without filtering or publishing them.
+  while (seek && pts && pts.longLongValue < seek.longLongValue) {
+    CVPixelBufferRelease(source.image);
+    source.image = nullptr;
+    pts = [self nextImage:source];
+  }
   if (!pts) return nil;
   auto y = source.view(_cache, MTLPixelFormatR8Unorm);
   auto c = source.view(_cache, MTLPixelFormatRG8Unorm, 1);
@@ -366,11 +390,38 @@ API_AVAILABLE(ios(17.0))
     if ([args[@"check"] boolValue]) info[@"quality"] = compare(primary.image, secondary.image);
   } else
     [self drawY:y chroma:c output:t staged:staged];
+  _nextOutput = CVPixelBufferRetain(primary.image);
+  return info;
+}
+
+// Display transfers a retained pool buffer. A prefetched output is
+// never exposed to Flutter's texture callback until the next request.
+- (NSDictionary *)next:(NSDictionary *)args {
+  if (!args[@"seekUs"] && _deferred) @throw _deferred;
+  NSDictionary *result = args[@"seekUs"] || !_prepared ? [self render:args] : _prepared;
+  _prepared = nil;
+  if (!result) return nil;
   @synchronized(self) {
     if (_current) CVPixelBufferRelease(_current);
-    _current = CVPixelBufferRetain(primary.image);
+    _current = _nextOutput;
+    _nextOutput = nullptr;
   }
-  return info;
+  return result;
+}
+
+- (void)prepareNext {
+  if (!_renderAhead || _prepared || _deferred) return;
+  @try {
+    double start = CACurrentMediaTime();
+    NSDictionary *value = [self render:@{}];
+    if (value)
+      _prepared = @{
+        @"pts" : value[@"pts"],
+        @"prepUs" : @((long long)((CACurrentMediaTime() - start) * 1e6))
+      };
+  } @catch (NSException *failure) {
+    _deferred = failure;
+  }
 }
 @end
 
@@ -439,6 +490,7 @@ API_AVAILABLE(ios(17.0))
                 [self->_textures textureFrameAvailable:key.longLongValue];
               result(frame);
             });
+            if (frame) [player prepareNext];
           } else
             dispatch_async(dispatch_get_main_queue(), ^{
               result(FlutterMethodNotImplemented);

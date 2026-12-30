@@ -27,6 +27,13 @@ jobs:
         working-directory: example
       - run: flutter analyze --no-pub lib test example
       - run: flutter test --no-pub
+      - name: Test the optional video_player backend
+        if: matrix.flutter == '3.47.5'
+        working-directory: packages/hyperblur_video_player
+        run: |
+          flutter pub get
+          flutter analyze --no-pub
+          flutter test --no-pub
       - name: Check standalone native demo
         if: matrix.flutter == '3.47.5'
         working-directory: apps/flutter_demo
@@ -57,6 +64,7 @@ jobs:
           python3 -B benchmarks/focus/blend_report.py
           python3 -B benchmarks/focus/feed_report.py
           python3 -B benchmarks/video_flutter/report.py
+          python3 -B benchmarks/video_flutter/playback_report.py
           python3 -B benchmarks/scale/stream_bound.py
           python3 -B benchmarks/scale/blend_bound.py
           python3 -B benchmarks/scale/generate.py --check
@@ -71,6 +79,8 @@ jobs:
       - run: node --check docs/blend.js
       - run: node --check docs/decoder.js
       - run: node --check docs/decoder-data.js
+      - run: node --check docs/playback.js
+      - run: node --check docs/playback-data.js
       - run: node --check docs/blend-data.js
       - run: node --check docs/transport.js
       - run: node --check docs/transport-data.js

@@ -69,6 +69,35 @@ void main() {
       expect(calls.where((e) => e.method == 'close'), hasLength(7));
     },
   );
+  test(
+    'Prepared frames stay on one texture and only expose metadata',
+    () async {
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        if (call.method == 'open') return {...open, 'duration': 1000000};
+        if (call.method == 'next') {
+          return {'pts': call.arguments['seekUs'] ?? 0, 'prepUs': 4600};
+        }
+        return null;
+      });
+      final video = await HyperBlurVideoController.openFile(
+        path,
+        renderAhead: true,
+      );
+      expect(calls.single.arguments['renderAhead'], isTrue);
+      expect(video.duration, const Duration(seconds: 1));
+      await video.nextFrame();
+      expect(video.lastPreparation, const Duration(microseconds: 4600));
+      expect(calls.last.arguments, {'id': 32});
+      await video.seekFrame(const Duration(milliseconds: 500));
+      expect(calls.last.arguments['seekUs'], closeTo(500000, 3));
+      expect(calls.last.arguments['id'], 32);
+      await video.seekFrame(const Duration(seconds: -1));
+      expect(calls.last.arguments['seekUs'], 0);
+      await video.close();
+    },
+  );
+
   test('Invalid inputs and software decoding are refused', () async {
     for (final sigma in [0.0, 15.0, double.nan, 97.0]) {
       await expectLater(

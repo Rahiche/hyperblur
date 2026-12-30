@@ -104,7 +104,12 @@
   #decoder-bars .blend-row {grid-template-columns:6em 1fr 6.3em}
   #decoder-trials :is(td,th) {white-space:normal;font-variant-numeric:tabular-nums;font-size:clamp(11px,2.6vw,15px);padding:9px 3px}
   #decoder details {margin-bottom:1rem}
-  #decoder h2 {overflow-wrap:anywhere}
+  #decoder h2, #playback h2 {overflow-wrap:anywhere}
+  #playback-note,#playback-caveat {color:#aec3d9;font-size:.92rem}
+  #playback-bars .blend-row {grid-template-columns:minmax(8.2em,36%) minmax(10px,1fr) 5.8em;gap:7px}
+  #playback-summary {color:#87eed9;font-size:1.1rem}
+  #playback-table :is(th,td) {white-space:normal;font-variant-numeric:tabular-nums;font-size:clamp(11px,2.6vw,15px);padding:8px 2px}
+  #playback details {margin-bottom:1rem}
 </style>
 <script defer src="levels-data.js"></script>
 <script defer src="pan-data.js"></script>
@@ -119,13 +124,42 @@
 </head>
 <body>
 <main>
-<nav aria-label="Main"><a href="index.html">◉ HyperBlur</a><a href="#decoder">Video textures</a><a href="#stream">Feeds &amp; video</a><a href="#blend">Transitions</a><a href="#focus">Android live</a><a href="#transport">Pan cache</a><a href="#updates">Scrolling</a><a href="#levels">Blur levels</a><a href="#sparse">Sparse blur</a><a href="#tracking">Motion test</a><a href="#continuous">Changing depths</a><a href="#particles">Particles</a><a href="#exports">Image exports</a><a href="#cpu">CPU</a><a href="#metal">Metal</a><a href="#cuda">CUDA</a><a href="#flutter">Flutter</a><a href="demos.html">Video gallery</a></nav>
+<nav aria-label="Main"><a href="index.html">◉ HyperBlur</a><a href="#playback">Playback latency</a><a href="#decoder">Video textures</a><a href="#stream">Feeds &amp; video</a><a href="#blend">Transitions</a><a href="#focus">Android live</a><a href="#transport">Pan cache</a><a href="#updates">Scrolling</a><a href="#levels">Blur levels</a><a href="#sparse">Sparse blur</a><a href="#tracking">Motion test</a><a href="#continuous">Changing depths</a><a href="#particles">Particles</a><a href="#exports">Image exports</a><a href="#cpu">CPU</a><a href="#metal">Metal</a><a href="#cuda">CUDA</a><a href="#flutter">Flutter</a><a href="demos.html">Video gallery</a></nav>
 <header>
-<div class="kicker">Performance measurements · 0.16</div>
+<div class="kicker">Performance and image quality</div>
 <h1>What does a blur cost?</h1>
 <p>Producing a small texture, writing a full image and drawing an app frame answer different questions. We timed each one separately.</p>
 <nav><a href="https://github.com/Rahiche/hyperblur/blob/main/RESULTS.md">Explore the results ↗</a><a href="https://github.com/Rahiche/hyperblur/tree/main/benchmarks/results/comparisons">Raw samples</a><a href="https://github.com/Rahiche/hyperblur/blob/main/doc/BENCHMARKS.md">Repeat the experiments</a></nav>
 </header>
+<section id="playback">
+<div class="kicker">Flutter · video_player</div>
+<h2>Where does a video frame spend its time?</h2>
+<p>The same silent 1080p clip plays at 30 frames per second behind a moving marker. On demand, each request waits for decoding and drawing. With early rendering, the app prepares the next output while the current frame stays on screen.</p>
+<div class="blend-card">
+<div class="blend-controls">
+<label>Phone<select id="playback-device">
+<option value="pixel7">Pixel 7</option><option value="pixel">Pixel 9 Pro</option><option value="galaxy">Galaxy A14</option>
+<option value="iphone16pro">iPhone 16 Pro</option><option value="iphonese3">iPhone SE (3rd gen)</option>
+</select></label>
+<label>Session<select id="playback-study"></select></label>
+<label>Output<select id="playback-mode"><option value="panel">Panel · 1080p output</option><option value="compact">Full blur · compact output</option></select></label>
+<label>Measurement<select id="playback-metric"></select></label>
+</div>
+<p id="playback-summary" aria-live="polite"></p>
+<div id="playback-bars"></div>
+<p id="playback-note"></p>
+<details><summary>All four rounds</summary>
+<div class="data"><table id="playback-table"></table></div>
+<p id="playback-caveat"></p>
+</details>
+<a id="playback-file">Raw samples ↗</a> · <a href="https://github.com/Rahiche/hyperblur/tree/main/packages/hyperblur_video_player">Run the example ↗</a> · <a href="https://github.com/Rahiche/hyperblur/blob/main/benchmarks/video_flutter/README.md#playback-latency">Protocol ↗</a>
+</div>
+<p><strong>Pixel 7</strong> replies fell from 6.57–8.40 ms to 1.77–1.86 ms with early rendering. The median Flutter frame span increased slightly. On <strong>Galaxy A14</strong>, the 95th percentile of frame span fell from 8.25–8.43 ms to 4.65–4.69 ms across two sessions.</p>
+<p>Switch between <strong>Video request</strong>, <strong>Earlier work</strong> and <strong>Flutter frame span</strong>. A faster reply can leave more time for other work even when the display rate stays the same. These clocks can overlap. The player uses one HyperBlur decoder for selected files. The timing comparison changes when that decoder and filter run.</p>
+<p>On Android, choose a <strong>Stage breakdown</strong> session to see the time spent waiting for decoder output, submitting commands, swapping surfaces or returning to Dart. The RGB control first writes a full-size copy. The GPU wait is an extra diagnostic step after the swap.</p>
+</section>
+<script src="playback-data.js"></script>
+<script src="playback.js"></script>
 <section id="decoder">
 <div class="kicker">Flutter · Hardware video decoding</div>
 <h2>Can we skip the RGB copy?</h2>

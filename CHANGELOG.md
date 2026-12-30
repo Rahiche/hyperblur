@@ -1,5 +1,8 @@
 ## Unreleased
 
+* Added optional one-frame preparation on Android and iOS, decoder read-ahead on Android, and short-clip seeking for hardware video. Existing playback stays on demand. Fixed Android surface cleanup and rewind with a queued frame.
+* Added the separate [video_player backend](https://github.com/Rahiche/hyperblur/tree/main/packages/hyperblur_video_player) for selected silent files. Published mobile timing breakdowns with raw samples, motion controls and paused-scene checks.
+
 * Added experimental `HyperBlurVideo` and `HyperBlurVideoController` for silent local AVC backgrounds. Android 10+ and iOS 17+ can filter hardware-decoded frames directly into Flutter textures without an intermediate full-size RGB image.
 * Added a runnable video example and physical phone measurements for full-size blur, a rounded panel and compact output. The measurements separate native rendering, video updates and Flutter frame spans.
 
