@@ -1,0 +1,24 @@
+cal 8010 complete records
+test 37500 complete records
+solo 750 complete records
+balanced 1920 complete records
+u8   sigma 16   f4    vs q4      1.293x
+u8   sigma 16   f4    vs b       7.321x
+u8   sigma 32   f8    vs q8      2.542x
+u8   sigma 32   f8    vs b       16.758x
+u8   sigma 48   f8    vs q16     2.059x
+u8   sigma 48   f8    vs b       13.718x
+u8   sigma 64   f16   vs q16     4.085x
+u8   sigma 64   f16   vs b       27.620x
+u8   sigma 96   f16   vs q16     3.818x
+u8   sigma 96   f16   vs b       25.421x
+jpeg sigma 16   f1.4  vs q1.8    1.022x
+jpeg sigma 16   f1.4  vs b1      3.355x
+jpeg sigma 32   f1.8  vs q1.8    1.318x
+jpeg sigma 32   f1.8  vs b1      4.032x
+jpeg sigma 48   f1.8  vs q1.16   1.244x
+jpeg sigma 48   f1.8  vs b1      3.807x
+jpeg sigma 64   f1.16 vs q1.16   1.418x
+jpeg sigma 64   f1.16 vs b1      4.263x
+jpeg sigma 96   f1.16 vs q1.16   1.404x
+jpeg sigma 96   f1.16 vs b1      4.255x

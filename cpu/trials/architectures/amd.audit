@@ -1,0 +1,27 @@
+cal 1590 paired records
+test 15900 paired records
+solo 315 paired records
+psnr: 3000/3000 identical rounded values, max gap 0.000000
+p99: 3000/3000 identical rounded values, max gap 0.000000
+edge_rmse: 3000/3000 identical rounded values, max gap 0.000000
+max: 3000/3000 identical rounded values, max gap 0.000000
+jpeg sigma 16 vs blender-native  2.647x  match=1  wins=300/300
+jpeg sigma 16 vs q8              0.854x  match=1  wins=1/300
+jpeg sigma 32 vs blender-native  3.228x  match=1  wins=300/300
+jpeg sigma 32 vs q8              1.145x  match=1  wins=300/300
+jpeg sigma 48 vs blender-native  3.013x  match=1  wins=300/300
+jpeg sigma 48 vs q16             1.082x  match=1  wins=300/300
+jpeg sigma 64 vs blender-native  3.550x  match=1  wins=300/300
+jpeg sigma 64 vs q16             1.267x  match=1  wins=300/300
+jpeg sigma 96 vs blender-native  3.498x  match=1  wins=300/300
+jpeg sigma 96 vs q16             1.258x  match=1  wins=300/300
+u8   sigma 16 vs blender-native  4.965x  match=1  wins=300/300
+u8   sigma 16 vs q4              0.886x  match=1  wins=5/300
+u8   sigma 32 vs blender-native  10.856x  match=1  wins=300/300
+u8   sigma 32 vs q8              1.611x  match=1  wins=300/300
+u8   sigma 48 vs blender-native  8.978x  match=1  wins=300/300
+u8   sigma 48 vs q16             1.277x  match=1  wins=300/300
+u8   sigma 64 vs blender-native  21.119x  match=1  wins=300/300
+u8   sigma 64 vs q16             3.037x  match=1  wins=300/300
+u8   sigma 96 vs blender-native  19.421x  match=1  wins=300/300
+u8   sigma 96 vs q16             2.853x  match=1  wins=300/300

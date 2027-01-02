@@ -1,0 +1,8 @@
+Tokyo 2588733 f97de5edf50282ebfb429a74deb142aba3c99d42918570e03386942a35510ed3
+full output max delta 2 0.0
+full output max delta 4 0.0
+full output max delta 8 0.0
+Alpine 2332830 4927a3b360264950114b8034d869fd61cf1dc9c8f8bb889b3f30ec473b685725
+full output max delta 2 0.0
+full output max delta 4 0.0
+full output max delta 8 0.0

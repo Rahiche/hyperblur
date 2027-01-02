@@ -1,0 +1,1 @@
+330/330 photos bit-exact BGRA8, sigma=64 stride=32 dense fit, 1344x864

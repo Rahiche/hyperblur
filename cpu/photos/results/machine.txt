@@ -1,0 +1,15 @@
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+Linux 6.12.121+deb13-cloud-amd64 x86_64
+Architecture:                            x86_64
+CPU(s):                                  8
+Model name:                              Intel(R) Xeon(R) CPU @ 2.80GHz
+Thread(s) per core:                      2
+Core(s) per socket:                      4
+Hypervisor vendor:                       KVM
+Debian clang version 19.1.7 (3+b1)
+Target: x86_64-pc-linux-gnu
+Thread model: posix
+InstalledDir: /usr/lib/llvm-19/bin
+Python 3.13.5
+numpy==2.6.0
+opencv-python-headless==5.1.0.95

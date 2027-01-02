@@ -1,0 +1,5 @@
+4K q95 input bytes [2588733, 2332830]
+HB-dense median total/decode/filter incl packing/encode [35.6743 20.2373  4.2447 11.1814] photos [36.2708, 34.6952] dB [50.22006138444995, 50.99493807289963]
+cv-area8 median total/decode/filter incl packing/encode [42.343  20.1698 10.8028 11.1049] photos [42.4489, 41.0391] dB [46.854830972173374, 45.72313930225479]
+cv-linear16 median total/decode/filter incl packing/encode [34.8186 20.3506  3.0168 11.3108] photos [35.0746, 33.5742] dB [36.95354517197743, 41.595614127560594]
+cv-jpeg8 median total/decode/filter incl packing/encode [31.2396 13.7679  6.0841 11.054 ] photos [31.3558, 30.0365] dB [46.90946263418535, 45.713283421189985]

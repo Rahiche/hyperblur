@@ -1,0 +1,17 @@
+HyperBlur git 32a6ad995b87c3311d0fd80e94d377077c32f35c
+ProductName:		macOS
+ProductVersion:		26.3
+BuildVersion:		25D5087f
+arm64
+machdep.cpu.brand_string: Apple M3
+hw.ncpu: 8
+hw.memsize: 8589934592
+hw.perflevel0.physicalcpu: 4
+Apple clang version 17.0.0 (clang-1700.0.13.5)
+Target: arm64-apple-darwin25.3.0
+Thread model: posix
+InstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
+Python 3.14.3
+93026b9ed9b7dc365beff3ed6d2d3c7c93a4417e34772fe09c1aa41b4bd4bd9b  blur_cpu.cpp
+61671ccc79f43cf2306666c6b925a174c0244e3c0a7caa0b73226b8836c2ebbc  alpine_golden.jpg
+8b0bef7feb2566e27ceec55ddc0c3362c40c542042503e53948553975843a486  tokyo_neon.jpg

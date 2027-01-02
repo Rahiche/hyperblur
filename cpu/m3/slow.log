@@ -1,0 +1,21 @@
+Versions 5.1.0 13.0.0 3.2.0 [8, 18, 8] 2.6.0
+threads 1 1 3840 slow
+slow iteration -1
+slow iteration 0
+slow iteration 1
+slow iteration 2
+slow iteration 3
+3840 cv-gauss 2413.9832 1.0 [164.0, 164.0] 54.27
+3840 vips 1161.1034 1.0 [144.0, 144.0] 42.5
+3840 vips-01 2388.2549 1.0 [161.0, 161.0] 52.16
+3840 vips-approx 1149.2313 1.0 [164.0, 164.0] 54.88
+threads 1 1 1920 slow
+slow iteration -1
+slow iteration 0
+slow iteration 1
+slow iteration 2
+slow iteration 3
+1920 cv-gauss 790.6156 1.0 [164.0, 164.0] 54.04
+1920 vips 286.8656 1.0 [144.0, 144.0] 40.63
+1920 vips-01 584.3217 1.0 [161.0, 161.0] 51.54
+1920 vips-approx 299.43 1.0 [164.0, 164.0] 54.13

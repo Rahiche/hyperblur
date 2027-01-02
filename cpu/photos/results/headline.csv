@@ -1,0 +1,21 @@
+section,stage,mode,target,hb,other,hb_ms,other_ms,hb_psnr,other_psnr,cal_match,holdout_match,both,count,speed,ci_low,ci_high,faster,db,abs_db90,n_within_05,n_worse_15,p99_gap,edge_gap,a_pass,b_pass
+Fine HyperBlur vs fastest calibration match on decoded bytes,test,u8,16,f4,q4,7.5577,9.75305,58.82542,58.81458,1,1,1,300,1.29344,1.2843,1.30388,300,0.0099,0.04458,300,0,0.00504,0.00222,1,1
+Fine HyperBlur vs fastest calibration match on decoded bytes,test,u8,16,f4,b,7.5577,55.2707,58.82542,58.8439,1,1,1,300,7.32095,7.29946,7.34191,300,-0.01808,0.04218,300,0,0.00635,0.00096,1,1
+Fine HyperBlur vs fastest calibration match on decoded bytes,test,u8,32,f8,q8,3.00225,7.6965,58.81663,58.77865,1,1,1,300,2.54207,2.52126,2.57026,300,0.03601,0.08454,299,0,0.01071,0.00254,1,1
+Fine HyperBlur vs fastest calibration match on decoded bytes,test,u8,32,f8,b,3.00225,50.69415,58.81663,58.82557,1,1,1,300,16.75757,16.69575,16.83528,300,-0.01121,0.0409,300,0,0.00551,0.00118,1,1
+Fine HyperBlur vs fastest calibration match on decoded bytes,test,u8,48,f8,q16,3.57675,7.3262,58.8563,58.43309,1,1,1,300,2.05911,2.03186,2.08356,300,0.43313,0.88124,185,0,0.10878,0.02091,1,1
+Fine HyperBlur vs fastest calibration match on decoded bytes,test,u8,48,f8,b,3.57675,49.2874,58.8563,58.68348,1,1,1,300,13.7184,13.66836,13.79734,300,0.1774,0.64797,250,0,0.0493,0.01566,1,1
+Fine HyperBlur vs fastest calibration match on decoded bytes,test,u8,64,f16,q16,1.7733,7.33635,58.80339,58.74201,1,1,1,300,4.08478,4.03512,4.13558,300,0.04893,0.11656,300,0,0.01424,0.00291,1,1
+Fine HyperBlur vs fastest calibration match on decoded bytes,test,u8,64,f16,b,1.7733,49.28945,58.80339,58.80163,1,1,1,300,27.6205,27.34471,27.7174,300,-0.00795,0.04682,300,0,0.0059,0.00189,1,1
+Fine HyperBlur vs fastest calibration match on decoded bytes,test,u8,96,f16,q16,1.92185,7.4432,58.85124,58.8658,1,1,1,300,3.81775,3.78156,3.85176,300,-0.0159,0.03178,300,0,0.00688,0.00076,1,1
+Fine HyperBlur vs fastest calibration match on decoded bytes,test,u8,96,f16,b,1.92185,48.97075,58.85124,58.57375,1,1,1,300,25.42084,25.24521,25.53843,300,0.27209,0.72016,239,0,0.07385,0.02339,1,1
+Fine HyperBlur vs fastest calibration match on full-decode JPEG,test,jpeg,16,f1.4,q1.8,20.23325,20.87645,50.68131,50.36277,1,1,1,300,1.02166,1.01393,1.02795,206,0.25509,0.60012,258,0,0.06101,0.02873,1,1
+Fine HyperBlur vs fastest calibration match on full-decode JPEG,test,jpeg,16,f1.4,b1,20.23325,68.3859,50.68131,50.68418,1,1,1,300,3.35524,3.33138,3.3798,300,-0.00189,0.03643,300,0,0.00655,0.00789,1,1
+Fine HyperBlur vs fastest calibration match on full-decode JPEG,test,jpeg,32,f1.8,q1.8,15.74915,20.87955,51.14784,51.13185,1,1,1,300,1.31797,1.31205,1.32885,300,0.01185,0.04383,300,0,0.00714,0.0072,1,1
+Fine HyperBlur vs fastest calibration match on full-decode JPEG,test,jpeg,32,f1.8,b1,15.74915,63.8059,51.14784,51.14494,1,1,1,300,4.0324,4.00313,4.07967,300,-0.00155,0.03333,300,0,0.00596,0.00696,1,1
+Fine HyperBlur vs fastest calibration match on full-decode JPEG,test,jpeg,48,f1.8,q1.16,16.3468,20.29535,51.30264,51.21368,1,1,1,300,1.24417,1.23663,1.2498,300,0.07246,0.18416,293,0,0.01849,0.0106,1,1
+Fine HyperBlur vs fastest calibration match on full-decode JPEG,test,jpeg,48,f1.8,b1,16.3468,62.18145,51.30264,51.25422,1,1,1,300,3.80744,3.76885,3.83478,300,0.03446,0.1439,296,0,0.01081,0.00991,1,1
+Fine HyperBlur vs fastest calibration match on full-decode JPEG,test,jpeg,64,f1.16,q1.16,14.54455,20.5386,51.38935,51.38453,1,1,1,300,1.41811,1.40277,1.42391,300,0.00956,0.0449,300,0,0.00707,0.00813,1,1
+Fine HyperBlur vs fastest calibration match on full-decode JPEG,test,jpeg,64,f1.16,b1,14.54455,62.12875,51.38935,51.39378,1,1,1,300,4.2628,4.23395,4.30491,300,0.00239,0.03734,300,0,0.00596,0.00725,1,1
+Fine HyperBlur vs fastest calibration match on full-decode JPEG,test,jpeg,96,f1.16,q1.16,14.5582,20.3799,51.52332,51.52259,1,1,1,300,1.4035,1.39324,1.41121,300,-0.0044,0.03468,300,0,0.00628,0.00759,1,1
+Fine HyperBlur vs fastest calibration match on full-decode JPEG,test,jpeg,96,f1.16,b1,14.5582,61.89175,51.52332,51.46004,1,1,1,300,4.25485,4.21127,4.29343,300,0.06425,0.17062,295,0,0.01571,0.01362,1,1

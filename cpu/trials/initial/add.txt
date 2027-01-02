@@ -1,0 +1,110 @@
+ // Multiply overlapping shifted filters side by side. Preserve each
+ // accumulator's source order, including the folded footprint tails.
+ template<int M>
+ void fx(const float* src,int pitch,float*dst,int dp,const Axis& axis){
+   for(int i=0;i<(int)axis.size();i++) {
+     auto&t=axis[i];
+     for(int j=0;j<pitch;j+=M) {
+       F acc[M]={};
+       auto* u=src+4*(pitch*t.first+j);
+       for(float a:t.weights){
+         #pragma clang loop unroll(full)
+         for(int z=0;z<M;z++)acc[z]=vfmaq_n_f32(acc[z],vld1q_f32(u+4*z),a);
+         u+=4*pitch;
+       }
+       for(int z=0;z<M;z++)vst1q_f32(dst+4*((z+j)*dp+i),acc[z]);
+     }
+   }
+ }
+ std::vector<std::array<double,4>> profile;
+ void perimeter(const Byte*src,int ss){
+   int r=int(q.kernel.size())/2;
+   auto* out=q.edges.data();
+   for(int side=0;side<4;side++){
+      bool col=side>=2;
+      int n=col?h:w,d=col?w:h;
+      int along=col?ss:4,normal=col?4:ss;
+      int fixed=(side&1)?d-1:0;
+      int begin=std::max(0,fixed-r),end=std::min(d-1,fixed+r);
+      auto *k=q.kernel.data()+r;
+      auto *tail=q.tail.data();
+      int covered=-1;
+      int coveredCh[4]={-1,-1,-1,-1};
+      for(int i=0;i<n;i++){
+        int x=col?fixed:i,y=col?i:fixed;
+        auto*a=q.phases[y%s].weights.data();
+        auto*p=q.rows.data()+4*((y/s+1)*w+x);
+        double v[4]={128,128,128,128};
+        for(int j=0;j<8;j++)
+          for(int c=0;c<4;c++)v[c]+=double(p[j*4*w+c])*a[j];
+        for(int c=0;c<4;c++){
+          if(std::abs(v[c]-std::floor(v[c])-.5)<.001){
+            int first=std::max(0,i-r),last=std::min(n-1,i+r);
+            int j=std::max(covered+1,first);
+            // Vertical sides read contiguous normal rows. Horizontal
+            // sides use complete vectors in the along-edge direction.
+            if(!col){
+              for(;j+3<n&&j<=last;j+=4){
+                float64x2_t a[8];
+                auto *u=src+j*along;
+                for(int z=0;z<8;z++)a[z]={u[2*z]*tail[std::min(r,fixed)]+u[2*z+normal*(d-1)]*tail[std::min(r,d-1-fixed)],u[2*z+1]*tail[std::min(r,fixed)]+u[2*z+normal*(d-1)+1]*tail[std::min(r,d-1-fixed)]};
+                for(int l=begin;l<=end;l++){
+                  auto f=vld1q_u8(u+normal*l);
+                  uint16x8_t b[]={vmovl_u8(vget_low_u8(f)),vmovl_high_u8(f)};
+                  for(int t=0;t<2;t++){
+                    uint32x4_t z[]={vmovl_u16(vget_low_u16(b[t])),vmovl_high_u16(b[t])};
+                    for(int m=0;m<2;m++){
+                     int idx=4*t+2*m;
+                     auto v=vcvtq_f32_u32(z[m]);
+                     a[idx]=vaddq_f64(a[idx],vmulq_n_f64(vcvt_f64_f32(vget_low_f32(v)),k[l-fixed]));
+                     a[idx+1]=vaddq_f64(a[idx+1],vmulq_n_f64(vcvt_high_f64_f32(v),k[l-fixed]));
+                    }
+                  }
+                }
+                for(int z=0;z<8;z++)vst1q_f64(&profile[j+z/2][2*(z%2)],a[z]);
+              }
+              for(;j<=last;j++){
+                for(int z=0;z<4;z++){
+                 auto*u=src+j*along+z;
+                 double b=u[0]*tail[std::min(r,fixed)]+u[(d-1)*normal]*tail[std::min(r,d-1-fixed)];
+                 for(int l=begin;l<=end;l++)b+=u[l*normal]*k[l-fixed];
+                 profile[j][z]=b;
+                }
+              }
+              covered=std::max(covered,j-1);
+            }else{
+              for(j=std::max(coveredCh[c]+1,first);j<=last;j++){
+                 auto*u=src+j*along+c;
+                 double b=u[0]*tail[std::min(r,fixed)]+u[(d-1)*normal]*tail[std::min(r,d-1-fixed)];
+                 // Vectorize the contiguous dot product. Direct source order
+                 // is restored for any near-tie at the eventual pixel.
+                 float64x2_t v0={},v1={},v2={},v3={};
+                 int l=begin;
+                 for(;l+7<=end;l+=8){
+                   auto src8=vld4_u8(u-c+4*l).val[c];
+                   auto a=vmovl_u8(src8);
+                   auto r1=vcvtq_f32_u32(vmovl_u16(vget_low_u16(a))),r2=vcvtq_f32_u32(vmovl_high_u16(a));
+                   auto*cf=k+l-fixed;
+                   v0=vfmaq_f64(v0,vcvt_f64_f32(vget_low_f32(r1)),vld1q_f64(cf));
+                   v1=vfmaq_f64(v1,vcvt_high_f64_f32(r1),vld1q_f64(cf+2));
+                   v2=vfmaq_f64(v2,vcvt_f64_f32(vget_low_f32(r2)),vld1q_f64(cf+4));
+                   v3=vfmaq_f64(v3,vcvt_high_f64_f32(r2),vld1q_f64(cf+6));
+                 }
+                 b+=vaddvq_f64(vaddq_f64(vaddq_f64(v0,v1),vaddq_f64(v2,v3)));
+                 for(;l<=end;l++)b+=u[l*normal]*k[l-fixed];
+                 profile[j][c]=b;
+              }
+              coveredCh[c]=last;
+            }
+            v[c]=profile[first][c]*tail[std::min(r,i)]+profile[last][c]*tail[std::min(r,n-1-i)];
+            for(int j=first;j<=last;j++)v[c]+=k[j-i]*profile[j][c];
+            if(col&&std::abs(v[c]-std::floor(v[c])-.5)<1e-8){
+               q.perimeter(src,ss);return;
+            }
+          }
+          out[4*i+c]=Byte(std::clamp(v[c]+.5,0.,255.));
+        }
+      }
+      out+=4*n;
+   }
+ }

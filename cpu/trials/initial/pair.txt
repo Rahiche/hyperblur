@@ -1,0 +1,44 @@
+ // Reuse the same knot rows for several adjacent output phases.
+ std::vector<std::array<float,8>> table;
+ template<int P>
+ void packBlock(const float *row,int stride,Byte* out,int ds,int x,int k){
+   F v[P][4]={};
+   #pragma clang loop unroll(full)
+   for(int j=0;j<8;j++){
+     const auto*p=row+j*stride+x;
+     #pragma clang loop unroll(full)
+     for(int a=0;a<P;a++){
+       auto c=table[k+a][j];
+       for(int i=0;i<4;i++)v[a][i]=vfmaq_n_f32(v[a][i],vld1q_f32(p+4*i),c);
+     }
+   }
+   #pragma clang loop unroll(full)
+   for(int a=0;a<P;a++){
+     uint16x4_t p[4];
+     for(int i=0;i<4;i++)p[i]=vmovn_u32(vcvtq_u32_f32(v[a][i]+128.5f));
+     auto lo=vqmovn_u16(vcombine_u16(p[0],p[1]));
+     vst1q_u8(out+ds*a+x,vqmovn_high_u16(lo,vcombine_u16(p[2],p[3])));
+   }
+ }
+ template<int P>
+ void packMany(Byte* dst,int ds){
+   const int pitch=w*4;
+   for(int y=0;y<h;){
+      int k=y%s;int count=std::min(h-y,s-k);
+      auto* a=q.rows.data()+size_t(y/s+1)*pitch;
+      auto* b=dst+size_t(y)*ds;
+      int n=count>=P?P:1;
+      int x=0;
+      if(n==P){
+       for(;x+16<=pitch;x+=16)packBlock<P>(a,pitch,b,ds,x,k);
+      }else{
+       for(;x+16<=pitch;x+=16)packBlock<1>(a,pitch,b,ds,x,k);
+      }
+      for(;x<pitch;x++)for(int j=0;j<n;j++){
+       float v=0;
+       for(int m=0;m<8;m++)v+=a[m*pitch+x]*table[k+j][m];
+       b[j*ds+x]=Byte(std::clamp(v+128.5f,0.f,255.f));
+      }
+      y+=n;
+   }
+ }

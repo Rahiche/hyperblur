@@ -1,0 +1,35 @@
+Intel
+cal 1590 paired records
+test 15900 paired records
+solo 315 paired records
+u8 frozen 1.069 2.108 1.719 3.545 3.348 1491 wins / 1500
+u8 blender-native 4.834 10.612 8.841 18.345 16.964 1500 wins / 1500
+u8 fast 0.313* 0.700* 0.616* 1.211* 1.132* 596 wins / 1500
+jpeg frozen 0.934 1.260 1.189 1.373 1.367 1210 wins / 1500
+jpeg blender-native 2.581 3.184 2.980 3.445 3.391 1500 wins / 1500
+jpeg fast 0.691* 0.930* 0.854* 0.988* 0.966* 110 wins / 1500
+* = failed aggregate quality check on at least one split
+AMD
+cal 1590 paired records
+test 15900 paired records
+solo 315 paired records
+u8 frozen 0.886 1.611 1.277 3.037 2.853 1205 wins / 1500
+u8 blender-native 4.965 10.856 8.978 21.119 19.421 1500 wins / 1500
+u8 fast 0.274* 0.611* 0.534* 1.182* 1.097* 600 wins / 1500
+jpeg frozen 0.854 1.145 1.082 1.267 1.258 1201 wins / 1500
+jpeg blender-native 2.647 3.228 3.013 3.550 3.498 1500 wins / 1500
+jpeg fast 0.710* 0.909* 0.886* 1.038* 1.039* 590 wins / 1500
+* = failed aggregate quality check on at least one split
+Arm
+This local run has no independent Blender executable check.
+cal 1590 paired records
+test 15900 paired records
+solo 315 paired records
+u8 frozen 1.032 2.162 2.016 4.295 4.092 1499 wins / 1500
+u8 blender-native 18.083 41.964 36.172 77.295 71.774 1500 wins / 1500
+u8 fast 0.339* 0.694* 0.617* 1.235* 1.160* 599 wins / 1500
+jpeg frozen 0.939 1.246 1.240 1.425 1.416 1201 wins / 1500
+jpeg blender-native 7.641 9.643 9.279 10.624 10.524 1500 wins / 1500
+jpeg fast 0.762* 0.938* 0.953* 1.093* 1.130* 603 wins / 1500
+* = failed aggregate quality check on at least one split
+AMD/Arm Blender probes: 1/10 identical full hashes, sampled peak 5.96046448e-08

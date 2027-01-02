@@ -1,0 +1,10 @@
+OpenCV 5.1.0 NumPy 2.6.0 threads 1 OpenCL False
+['    JPEG:                        build-libjpeg-turbo (ver 3.1.2-70)']
+Input f97de5edf50282ebfb429a74deb142aba3c99d42918570e03386942a35510ed3 2588733
+Input 4927a3b360264950114b8034d869fd61cf1dc9c8f8bb889b3f30ec473b685725 2332830
+Block 1 total medians in ms {'HB-full': 38.176, 'HB-full-packed': 37.709, 'HB2': 31.481, 'HB4': 28.952, 'HB8': 27.917, 'HB8-convert': 28.682, 'HB8-bgra': 27.577, 'CV8': 31.762, 'CV8-area2': 28.805, 'CV8-area2-sep': 28.727, 'CV8-sep': 31.656, 'CV8-area2-guard': 28.581, 'CV8-area3': 28.698}
+Block 2 total medians in ms {'HB-full': 38.391, 'HB-full-packed': 37.254, 'HB2': 31.274, 'HB4': 28.877, 'HB8': 27.716, 'HB8-convert': 28.805, 'HB8-bgra': 27.518, 'CV8': 31.796, 'CV8-area2': 28.928, 'CV8-area2-sep': 28.894, 'CV8-sep': 31.534, 'CV8-area2-guard': 28.683, 'CV8-area3': 28.745}
+Block 3 total medians in ms {'HB-full': 37.905, 'HB-full-packed': 37.021, 'HB2': 30.918, 'HB4': 28.893, 'HB8': 27.473, 'HB8-convert': 28.033, 'HB8-bgra': 27.298, 'CV8': 31.904, 'CV8-area2': 28.787, 'CV8-area2-sep': 28.541, 'CV8-sep': 31.582, 'CV8-area2-guard': 28.822, 'CV8-area3': 28.712}
+Block 4 total medians in ms {'HB-full': 38.153, 'HB-full-packed': 36.328, 'HB2': 30.732, 'HB4': 28.421, 'HB8': 27.26, 'HB8-convert': 28.114, 'HB8-bgra': 27.322, 'CV8': 31.516, 'CV8-area2': 28.264, 'CV8-area2-sep': 28.088, 'CV8-sep': 31.403, 'CV8-area2-guard': 28.512, 'CV8-area3': 28.599}
+Block 5 total medians in ms {'HB-full': 37.502, 'HB-full-packed': 36.843, 'HB2': 30.889, 'HB4': 28.608, 'HB8': 27.571, 'HB8-convert': 28.634, 'HB8-bgra': 27.389, 'CV8': 31.886, 'CV8-area2': 28.878, 'CV8-area2-sep': 28.427, 'CV8-sep': 31.557, 'CV8-area2-guard': 28.671, 'CV8-area3': 28.698}
+Block 6 total medians in ms {'HB-full': 37.158, 'HB-full-packed': 36.385, 'HB2': 30.58, 'HB4': 28.283, 'HB8': 27.191, 'HB8-convert': 27.911, 'HB8-bgra': 26.986, 'CV8': 31.195, 'CV8-area2': 28.272, 'CV8-area2-sep': 27.969, 'CV8-sep': 30.875, 'CV8-area2-guard': 28.006, 'CV8-area3': 27.966}

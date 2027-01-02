@@ -1,0 +1,15 @@
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+Linux 6.12.121+deb13-cloud-amd64 x86_64
+Architecture:                            x86_64
+CPU(s):                                  2
+Model name:                              Intel(R) Xeon(R) CPU @ 2.80GHz
+Thread(s) per core:                      2
+Core(s) per socket:                      1
+Hypervisor vendor:                       KVM
+Debian clang version 19.1.7 (3+b1)
+Target: x86_64-pc-linux-gnu
+Thread model: posix
+InstalledDir: /usr/lib/llvm-19/bin
+Python 3.13.5
+93026b9ed9b7dc365beff3ed6d2d3c7c93a4417e34772fe09c1aa41b4bd4bd9b  blur_cpu.cpp
+473024197456a4cd7e94d63bf4d936e1b452d517216a34595d57640ad4defea9  x86.hpp

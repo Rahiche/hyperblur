@@ -1,0 +1,5 @@
+cal   8010 complete image/method/sigma records and 16020 positive timings
+test   37500 complete image/method/sigma records and 112500 positive timings
+solo   750 complete image/method/sigma records and 2250 positive timings
+balanced   1920 complete image/method/sigma records and 5760 positive timings
+All checks passed.

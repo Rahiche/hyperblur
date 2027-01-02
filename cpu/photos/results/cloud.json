@@ -1,0 +1,15 @@
+{
+  "cpuPlatform": "Intel Cascade Lake",
+  "creationTimestamp": "2026-12-30T03:52:45.044-08:00",
+  "machineType": "n2-standard-8",
+  "name": "hb-photo-1230115242-305389",
+  "scheduling": {
+    "instanceTerminationAction": "DELETE",
+    "maxRunDuration": {
+      "nanos": 0,
+      "seconds": "2100"
+    }
+  },
+  "status": "RUNNING",
+  "zone": "us-central1-a"
+}

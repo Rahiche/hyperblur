@@ -1,0 +1,372 @@
+// SPDX-License-Identifier: MIT
+#include "area.h"
+#include <arm_neon.h>
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <chrono>
+#include <memory>
+#include <cstdio>
+#include <stdexcept>
+#include "hyperblur.h"
+namespace hb {
+using F=float32x4_t;
+using Byte=uint8_t;
+using Steady=std::chrono::steady_clock;
+
+struct Band {
+ int y0,count;
+ std::array<std::array<float,8>,32> weight{};
+};
+
+#include "spline.h"
+class Experiment {
+ std::unique_ptr<Spline<6>> dual;std::unique_ptr<Spline<4>> coarse;
+ Precision q;
+ int w,h,s,n,py;
+ std::vector<Band> bands;
+ float tap(int i,int y) const{
+   const auto& t=q.project_y[i];
+   int d=y-t.first;
+   return unsigned(d)<t.weights.size()?t.weights[d]:0;
+ }
+ void init(){
+  // Map each source row into its consecutive eight live destinations.
+  for(int i=0;i<=n-8;++i){
+    int lo=i==0?0:1+(i-1)*s, hi=i==n-8?h:std::min(h,1+i*s);
+    if(lo>h)lo=h;
+    Band b{lo,hi-lo};
+    for(int y=lo;y<hi;++y){
+       for(int k=0;k<8;++k)b.weight[y-lo][k]=tap(i+k,y);
+    }
+    bands.push_back(b);
+  }
+  // Last row may have contributions to extra guard knots.
+  for(int i=0;i<n;++i){
+     auto &t=q.project_y[i];
+     for(int j=0;j<int(t.weights.size());++j){
+        int y=j+t.first;
+        int b= y==0?0:1+(y-1)/s;
+        if((b>i||b+7<i)&&t.weights[j]!=0 && y!=h-1)throw std::runtime_error("bad band");
+     }
+  }
+ }
+ template<int M>
+ inline void projectColumn(const Byte* src,int ss,float* dst){
+   F v[8][M]={};
+   for(int i=0;i<int(bands.size());++i){
+      const Band& band=bands[i];
+      const auto*p=src+ss*band.y0;
+      for(int r=0;r<band.count;r++,p+=ss){
+        auto a=vreinterpretq_s16_u16(vsubl_u8(vld1_u8(p),vdup_n_u8(128)));
+        F in[M]={vcvtq_f32_s32(vmovl_s16(vget_low_s16(a))),vcvtq_f32_s32(vmovl_high_s16(a))};
+        #pragma clang loop unroll(full)
+        for(int k=0;k<8;++k)
+         for(int z=0;z<M;++z)
+          v[k][z]=vfmaq_n_f32(v[k][z],in[z],band.weight[r][k]);
+      }
+      for(int z=0;z<M;++z)vst1q_f32(dst+4*(i+py*z),v[0][z]);
+      for(int k=0;k<7;k++)for(int z=0;z<M;z++)v[k][z]=v[k+1][z];
+      for(int z=0;z<M;z++)v[7][z]=vdupq_n_f32(0);
+   }
+   for(int k=0;k<7;k++)for(int z=0;z<M;z++)
+     vst1q_f32(dst+4*(n-7+k+py*z),v[k][z]);
+ }
+ void project(const Byte* src,int ss){
+   auto* out=q.rows.data();
+   for(int x=0;x+2<=w;x+=2)projectColumn<2>(src+4*x,ss,out+x*4*py);
+   if(w&1){
+     for(int i=0;i<n;i++)for(int c=0;c<4;c++){
+       const auto& t=q.project_y[i];float v=0;
+       for(int j=0;j<int(t.weights.size());j++)v=std::fma(t.weights[j],float(src[(j+t.first)*ss+4*(w-1)+c])-128.f,v);
+       out[((w-1)*py+i)*4+c]=v;
+     }
+   }
+   for(int i=1+(h-2)/s+8;i<n;i++){
+      for(int x=0;x<(w&~1);x++)for(int z=0;z<4;z++)
+        out[4*(x*py+i)+z]=(float(src[(h-1)*ss+x*4+z])-128.f)*tap(i,h-1);
+   }
+ }
+ void originalProject(const Byte* src,int ss){
+   int bytes=w*4;
+   for (int i=0;i<n;++i){
+      auto&t=q.project_y[i];
+      auto*p=src+size_t(t.first)*ss;
+      float*out=q.rows.data()+4*i;int j=bytes&~31;
+      if(j)q.ops.project(p,ss,out,py,j,t);
+      for(;j<bytes;j++){
+        float v=0;
+        for(size_t k=0;k<t.weights.size();++k)v+=t.weights[k]*(float(p[k*ss+j])-128);
+        out[4*size_t(j/4)*py+j%4]=v;
+      }
+   }
+ }
+ // Multiply overlapping shifted filters side by side. Preserve each
+ // accumulator's source order, including the folded footprint tails.
+ template<int M>
+ void fx(const float* src,int pitch,float*dst,int dp,const Axis& axis){
+   for(int i=0;i<(int)axis.size();i++) {
+     auto&t=axis[i];
+     for(int j=0;j<pitch;j+=M) {
+       F acc[M]={};
+       auto* u=src+4*(pitch*t.first+j);
+       for(float a:t.weights){
+         #pragma clang loop unroll(full)
+         for(int z=0;z<M;z++)acc[z]=vfmaq_n_f32(acc[z],vld1q_f32(u+4*z),a);
+         u+=4*pitch;
+       }
+       for(int z=0;z<M;z++)vst1q_f32(dst+4*((z+j)*dp+i),acc[z]);
+     }
+   }
+ }
+ std::vector<std::array<double,4>> profile;
+ void perimeter(const Byte*src,int ss){
+   int r=int(q.kernel.size())/2;
+   auto* out=q.edges.data();
+   for(int side=0;side<4;side++){
+      bool col=side>=2;
+      int n=col?h:w,d=col?w:h;
+      int along=col?ss:4,normal=col?4:ss;
+      int fixed=(side&1)?d-1:0;
+      int begin=std::max(0,fixed-r),end=std::min(d-1,fixed+r);
+      auto *k=q.kernel.data()+r;
+      auto *tail=q.tail.data();
+      int covered=-1;
+      int coveredCh[4]={-1,-1,-1,-1};
+      for(int i=0;i<n;i++){
+        int x=col?fixed:i,y=col?i:fixed;
+        auto*a=q.phases[y%s].weights.data();
+        auto*p=q.rows.data()+4*((y/s+1)*w+x);
+        double v[4]={128,128,128,128};
+        for(int j=0;j<8;j++)
+          for(int c=0;c<4;c++)v[c]+=double(p[j*4*w+c])*a[j];
+        for(int c=0;c<4;c++){
+          if(std::abs(v[c]-std::floor(v[c])-.5)<.001){
+            int first=std::max(0,i-r),last=std::min(n-1,i+r);
+            int j=std::max(covered+1,first);
+            // Vertical sides read contiguous normal rows. Horizontal
+            // sides use complete vectors in the along-edge direction.
+            if(!col){
+              for(;j+3<n&&j<=last;j+=4){
+                float64x2_t a[8];
+                auto *u=src+j*along;
+                for(int z=0;z<8;z++)a[z]={u[2*z]*tail[std::min(r,fixed)]+u[2*z+normal*(d-1)]*tail[std::min(r,d-1-fixed)],u[2*z+1]*tail[std::min(r,fixed)]+u[2*z+normal*(d-1)+1]*tail[std::min(r,d-1-fixed)]};
+                for(int l=begin;l<=end;l++){
+                  auto f=vld1q_u8(u+normal*l);
+                  uint16x8_t b[]={vmovl_u8(vget_low_u8(f)),vmovl_high_u8(f)};
+                  for(int t=0;t<2;t++){
+                    uint32x4_t z[]={vmovl_u16(vget_low_u16(b[t])),vmovl_high_u16(b[t])};
+                    for(int m=0;m<2;m++){
+                     int idx=4*t+2*m;
+                     auto v=vcvtq_f32_u32(z[m]);
+                     a[idx]=vaddq_f64(a[idx],vmulq_n_f64(vcvt_f64_f32(vget_low_f32(v)),k[l-fixed]));
+                     a[idx+1]=vaddq_f64(a[idx+1],vmulq_n_f64(vcvt_high_f64_f32(v),k[l-fixed]));
+                    }
+                  }
+                }
+                for(int z=0;z<8;z++)vst1q_f64(&profile[j+z/2][2*(z%2)],a[z]);
+              }
+              for(;j<=last;j++){
+                for(int z=0;z<4;z++){
+                 auto*u=src+j*along+z;
+                 double b=u[0]*tail[std::min(r,fixed)]+u[(d-1)*normal]*tail[std::min(r,d-1-fixed)];
+                 for(int l=begin;l<=end;l++)b+=u[l*normal]*k[l-fixed];
+                 profile[j][z]=b;
+                }
+              }
+              covered=std::max(covered,j-1);
+            }else{
+              for(j=std::max(coveredCh[c]+1,first);j<=last;j++){
+                 auto*u=src+j*along+c;
+                 double b=u[0]*tail[std::min(r,fixed)]+u[(d-1)*normal]*tail[std::min(r,d-1-fixed)];
+                 // Vectorize the contiguous dot product. Direct source order
+                 // is restored for any near-tie at the eventual pixel.
+                 float64x2_t v0={},v1={},v2={},v3={};
+                 int l=begin;
+                 for(;l+7<=end;l+=8){
+                   auto src8=vld4_u8(u-c+4*l).val[c];
+                   auto a=vmovl_u8(src8);
+                   auto r1=vcvtq_f32_u32(vmovl_u16(vget_low_u16(a))),r2=vcvtq_f32_u32(vmovl_high_u16(a));
+                   auto*cf=k+l-fixed;
+                   v0=vfmaq_f64(v0,vcvt_f64_f32(vget_low_f32(r1)),vld1q_f64(cf));
+                   v1=vfmaq_f64(v1,vcvt_high_f64_f32(r1),vld1q_f64(cf+2));
+                   v2=vfmaq_f64(v2,vcvt_f64_f32(vget_low_f32(r2)),vld1q_f64(cf+4));
+                   v3=vfmaq_f64(v3,vcvt_high_f64_f32(r2),vld1q_f64(cf+6));
+                 }
+                 b+=vaddvq_f64(vaddq_f64(vaddq_f64(v0,v1),vaddq_f64(v2,v3)));
+                 for(;l<=end;l++)b+=u[l*normal]*k[l-fixed];
+                 profile[j][c]=b;
+              }
+              coveredCh[c]=last;
+            }
+            v[c]=profile[first][c]*tail[std::min(r,i)]+profile[last][c]*tail[std::min(r,n-1-i)];
+            for(int j=first;j<=last;j++)v[c]+=k[j-i]*profile[j][c];
+            if(col&&std::abs(v[c]-std::floor(v[c])-.5)<1e-8){
+               q.perimeter(src,ss);return;
+            }
+          }
+          out[4*i+c]=Byte(std::clamp(v[c]+.5,0.,255.));
+        }
+      }
+      out+=4*n;
+   }
+ }
+ // Sparse edge evaluation on the analysis grid. Recheck against source
+ // only if the residual interval contains a rounding threshold.
+ template<int N>
+ void sparse(Spline<N>& grid,const Byte*src,int ss){
+    int r=int(q.kernel.size())/2;
+    auto *k=q.kernel.data()+r;
+    auto *tail=q.tail.data();
+    auto *out=q.edges.data();
+    for(int side=0;side<4;side++){
+       bool col=side>=2;
+       int n=col?h:w,d=col?w:h;
+       int along=col?ss:4,normal=col?4:ss;
+       int fixed=(side&1)?d-1:0;
+       int begin=std::max(0,fixed-r),end=std::min(d-1,fixed+r);
+       int covered[4]={-1,-1,-1,-1};
+       for(int i=0;i<n;i++){
+         int x=col?fixed:i,y=col?i:fixed;
+         auto*a=q.phases[y%s].weights.data();
+         auto*p=q.rows.data()+4*((y/s+1)*w+x);
+         double v[4]={128,128,128,128};
+         for(int j=0;j<8;j++)
+           for(int c=0;c<4;c++)v[c]+=double(p[j*4*w+c])*a[j];
+         for(int c=0;c<4;c++){
+           if(std::abs(v[c]-std::floor(v[c])-.5)<.001){
+             double eps;
+             v[c]=grid.eval(x,y,c,eps);
+             if(std::abs(v[c]-std::floor(v[c])-.5)<eps){
+               int first=std::max(0,i-r),last=std::min(n-1,i+r);
+               for(int j=std::max(first,covered[c]+1);j<=last;++j){
+                 auto*u=src+j*along+c;
+                 double b=u[0]*tail[std::min(r,fixed)]+u[(d-1)*normal]*tail[std::min(r,d-1-fixed)];
+                 double a0=0,a1=0,a2=0,a3=0;
+                 int t=begin;
+                 for(;t+3<=end;t+=4){
+                   a0=std::fma(k[t-fixed],double(u[t*normal]),a0);
+                   a1=std::fma(k[t+1-fixed],double(u[(t+1)*normal]),a1);
+                   a2=std::fma(k[t+2-fixed],double(u[(t+2)*normal]),a2);
+                   a3=std::fma(k[t+3-fixed],double(u[(t+3)*normal]),a3);
+                 }
+                 b+=(a0+a1)+(a2+a3);
+                 for(;t<=end;t++)b+=k[t-fixed]*u[t*normal];
+                 profile[j][c]=b;
+               }
+               covered[c]=last;
+               v[c]=profile[first][c]*tail[std::min(r,i)]+profile[last][c]*tail[std::min(r,n-1-i)];
+               for(int j=first;j<=last;j++)v[c]+=k[j-i]*profile[j][c];
+               if(std::abs(v[c]-std::floor(v[c])-.5)<1e-8){q.perimeter(src,ss);return;}
+             }
+           }
+           out[4*i+c]=Byte(std::clamp(v[c]+.5,0.,255.));
+         }
+       }
+       out+=4*n;
+    }
+ }
+ // Reuse the same knot rows for several adjacent output phases.
+ std::vector<std::array<float,8>> table;
+ template<int P>
+ void packBlock(const float *row,int stride,Byte* out,int ds,int x,int k){
+   F v[P][4]={};
+   #pragma clang loop unroll(full)
+   for(int j=0;j<8;j++){
+     const auto*p=row+j*stride+x;
+     #pragma clang loop unroll(full)
+     for(int a=0;a<P;a++){
+       auto c=table[k+a][j];
+       for(int i=0;i<4;i++)v[a][i]=vfmaq_n_f32(v[a][i],vld1q_f32(p+4*i),c);
+     }
+   }
+   #pragma clang loop unroll(full)
+   for(int a=0;a<P;a++){
+     uint16x4_t p[4];
+     for(int i=0;i<4;i++)p[i]=vmovn_u32(vcvtq_u32_f32(v[a][i]+128.5f));
+     auto lo=vqmovn_u16(vcombine_u16(p[0],p[1]));
+     vst1q_u8(out+ds*a+x,vqmovn_high_u16(lo,vcombine_u16(p[2],p[3])));
+   }
+ }
+ template<int P>
+ void packMany(Byte* dst,int ds){
+   const int pitch=w*4;
+   for(int y=0;y<h;){
+      int k=y%s;int count=std::min(h-y,s-k);
+      auto* a=q.rows.data()+size_t(y/s+1)*pitch;
+      auto* b=dst+size_t(y)*ds;
+      int n=count>=P?P:1;
+      int x=0;
+      if(n==P){
+       for(;x+16<=pitch;x+=16)packBlock<P>(a,pitch,b,ds,x,k);
+      }else{
+       for(;x+16<=pitch;x+=16)packBlock<1>(a,pitch,b,ds,x,k);
+      }
+      for(;x<pitch;x++)for(int j=0;j<n;j++){
+       float v=0;
+       for(int m=0;m<8;m++)v+=a[m*pitch+x]*table[k+j][m];
+       b[j*ds+x]=Byte(std::clamp(v+128.5f,0.f,255.f));
+      }
+      y+=n;
+   }
+ }
+ void finalize(Byte* dst,int ds,bool edge,int mode){
+
+   int bytes=w*4;
+   if(mode&128)packMany<4>(dst,ds);
+   else if(mode&256)packMany<2>(dst,ds);
+   else for(int i=0;i<h;i++){
+     auto*p=q.rows.data()+size_t(i/s+1)*bytes;
+     auto*a=q.phases[i%s].weights.data();
+     auto*out=dst+size_t(i)*ds;
+     int j=bytes&~31;
+     if(j)q.ops.pack(p,bytes,out,j,a);
+     for(;j<bytes;j++){
+       float v=0;
+       for(int k=0;k<8;k++)v+=p[k*bytes+j]*a[k];
+       out[j]=Byte(std::clamp(v+128.5f,0.f,255.f));
+     }
+   }
+   if(!edge)return;
+   auto*e=q.edges.data();
+   std::copy_n(e,bytes,dst);
+   std::copy_n(e+bytes,bytes,dst+size_t(h-1)*ds);
+   e+=2*bytes;
+   for(int i=0;i<h;++i){
+    std::copy_n(e+4*i,4,dst+size_t(i)*ds);
+    std::copy_n(e+4*h+4*i,4,dst+size_t(i)*ds+bytes-4);
+   }
+ }
+ public:
+ Experiment(int W,int H,int sigma):q(W,H,sigma),w(W),h(H),s(q.step),n(q.project_y.size()),py(q.py){init();table.resize(s);for(int i=0;i<s;i++)std::copy_n(q.phases[i].weights.data(),8,table[i].data());profile.resize(std::max(w,h));}
+ void apply(const Byte*src,int ss,Byte*dst,int ds,int mode,double*t=nullptr){
+  auto prev=Steady::now();
+  auto record=[&](int i){if(t){auto now=Steady::now();t[i]=std::chrono::duration<double,std::milli>(now-prev).count();prev=now;}};
+  bool edge=!(mode&2);
+  if(mode&16){
+   if(mode&32){if(!coarse){coarse=std::make_unique<Spline<4>>(w,h,s,(q.kernel.size()-1)/10,q.blur_x.size(),n);coarse->reserve(q.px);}
+    coarse->reduce(src,ss);record(0);if(mode&512)coarse->blur8(q.ops,q.transposed.data(),q.px,py);else coarse->blur(q.ops,q.transposed.data(),q.px,py);record(1);
+   }else{
+    if(!dual){dual=std::make_unique<Spline<6>>(w,h,s,(q.kernel.size()-1)/10,q.blur_x.size(),n);dual->reserve(q.px);}
+    dual->reduce(src,ss);record(0);if(mode&512)dual->blur8(q.ops,q.transposed.data(),q.px,py);else dual->blur(q.ops,q.transposed.data(),q.px,py);record(1);
+   }
+  }else{
+  if(mode&1)project(src,ss);else originalProject(src,ss);
+  record(0);
+  if(mode&8)fx<16>(q.rows.data(),py,q.grid.data(),q.px,q.blur_x);else q.ops.filter(q.rows.data(),py,q.grid.data(),q.px,q.blur_x);record(1);
+  if(mode&8)fx<16>(q.grid.data(),q.px,q.transposed.data(),py,q.blur_y);else q.ops.filter(q.grid.data(),q.px,q.transposed.data(),py,q.blur_y);}
+  record(2);
+  if(mode&8)fx<16>(q.transposed.data(),py,q.rows.data(),w,q.expand_x);else q.ops.filter(q.transposed.data(),py,q.rows.data(),w,q.expand_x);record(3);
+  if(edge){if(mode&64){if(mode&32)sparse(*coarse,src,ss);else sparse(*dual,src,ss);}else if(mode&4)perimeter(src,ss);else q.perimeter(src,ss);}record(4);
+  finalize(dst,ds,edge,mode);record(5);
+ }
+};
+}
+extern "C" {
+void* build(int w,int h,int s){
+ if(w<2||h<2||s<16||s>96)return nullptr;
+ try{return new hb::Experiment(w,h,s);}catch(...){return nullptr;}
+}
+void release(void*p){delete (hb::Experiment*)p;}
+void run(void*p,const uint8_t*x,int ss,uint8_t*y,int ds,int mode,double*t){((hb::Experiment*)p)->apply(x,ss,y,ds,mode,t);}
+}
