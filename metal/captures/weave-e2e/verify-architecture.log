@@ -1,0 +1,83 @@
+GPU to grid median / p95 in µs | session medians
+pyramid         811.62 /   860.62  | 814.8 811.6 799.5
+gather          620.26 /   655.96 430/432 faster than pyramid | 614.1 652.3 620.3
+linearGroup     611.77 /   643.86 432/432 faster than pyramid | 606.1 642.7 611.8
+tileStore       522.47 /   553.72 432/432 faster than pyramid | 514.1 551.1 522.5
+onTile          432.55 /   455.27 432/432 faster than pyramid | 432.2 467.4 432.5
+manyOnTile      397.88 /   432.56 432/432 faster than pyramid | 396.9 426.7 397.9
+inlineLinear    353.96 /   387.93 432/432 faster than pyramid | 347.7 382.9 354.0
+GPU expanded to full size median / p95 in µs | session medians
+pyramid         990.77 /  1034.78  | 990.8 1010.0 985.3
+gather          787.64 /   828.33 432/432 faster than pyramid | 786.4 803.1 787.6
+linearGroup     781.02 /   828.70 431/432 faster than pyramid | 778.8 794.5 781.0
+tileStore       690.71 /   711.19 432/432 faster than pyramid | 687.1 700.8 690.7
+onTile          601.78 /   628.25 432/432 faster than pyramid | 601.8 607.9 600.6
+manyOnTile      571.80 /   600.25 432/432 faster than pyramid | 571.8 581.4 570.4
+inlineLinear    532.35 /   550.72 432/432 faster than pyramid | 529.7 543.6 532.3
+Submitted / fetched [912, 912] [912, 912] [912, 912]
+GPU to Flutter texture median / p95 in µs | session medians
+manyOnTile     1561.48 /  2782.21 563/576 faster than pyramid | 2147.8 1551.0 1561.5
+inlineLinear   1487.67 /  1685.50 576/576 faster than pyramid | 1486.6 1487.7 1495.9
+linearGroup    1710.87 /  2613.08 565/576 faster than pyramid | 1710.9 1661.0 1715.1
+pyramid        2909.21 /  3087.96  | 2895.2 2909.2 2930.4
+Dart call median / p95 in µs | session medians
+manyOnTile     3830.00 /  4947.00 511/576 faster than pyramid | 4348.0 3513.0 3830.0
+inlineLinear   3082.00 /  3713.00 574/576 faster than pyramid | 3082.0 2998.0 3206.0
+linearGroup    3721.50 /  4734.00 546/576 faster than pyramid | 3768.0 3428.5 3721.5
+pyramid        4684.50 /  5450.00  | 4684.5 4644.5 4752.0
+GPU to grid median / p95 in µs | session medians
+pyramid         380.33 /   543.09  | 380.3
+gather          299.84 /   364.90 138/144 faster than pyramid | 299.8
+linearGroup     254.57 /   322.75 139/144 faster than pyramid | 254.6
+tileStore       310.77 /   450.03 136/144 faster than pyramid | 310.8
+onTile          404.79 /   539.90 79/144 faster than pyramid | 404.8
+manyOnTile      301.42 /   308.88 141/144 faster than pyramid | 301.4
+inlineLinear    126.49 /   184.39 144/144 faster than pyramid | 126.5
+GPU expanded to full size median / p95 in µs | session medians
+pyramid         366.57 /   575.11  | 366.6
+gather          324.56 /   492.02 122/144 faster than pyramid | 324.6
+linearGroup     329.56 /   462.76 120/144 faster than pyramid | 329.6
+tileStore       284.83 /   478.74 128/144 faster than pyramid | 284.8
+onTile          319.38 /   573.41 102/144 faster than pyramid | 319.4
+manyOnTile      261.46 /   469.06 129/144 faster than pyramid | 261.5
+inlineLinear    214.33 /   373.36 140/144 faster than pyramid | 214.3
+1280 pyramid dB 51.96 peak 3.0 tile error 0.8967 steps [0, 0, 0, 1]
+1280 gather dB 52.06 peak 3.04 tile error 0.062 steps [0, 0, 0, 1]
+1280 linearGroup dB 52.06 peak 3.04 tile error 0.062 steps [0, 0, 0, 1]
+1280 tileStore dB 52.06 peak 3.04 tile error 0.1152 steps [0, 0, 0, 1]
+1280 onTile dB 52.06 peak 3.04 tile error 0.1152 steps [0, 0, 0, 1]
+1280 manyOnTile dB 52.06 peak 3.04 tile error 0.1152 steps [0, 0, 0, 1]
+1280 inlineLinear dB 52.06 peak 3.04 tile error 0.062 steps [0, 0, 0, 1]
+3840 pyramid dB 51.96 peak 3.73 tile error 1.0105 steps [0, 0, 0, 1]
+3840 gather dB 52.06 peak 3.73 tile error 0.062 steps [0, 0, 0, 1]
+3840 linearGroup dB 52.06 peak 3.73 tile error 0.062 steps [0, 0, 0, 1]
+3840 tileStore dB 52.06 peak 3.73 tile error 0.1182 steps [0, 0, 0, 1]
+3840 onTile dB 52.06 peak 3.73 tile error 0.1182 steps [0, 0, 0, 1]
+3840 manyOnTile dB 52.06 peak 3.73 tile error 0.1182 steps [0, 0, 0, 1]
+3840 inlineLinear dB 52.06 peak 3.73 tile error 0.062 steps [0, 0, 0, 1]
+Flutter ms stable pair solo lanes
+gpu 14.258 14.152 14.912 14.601
+pair block wins out of 60 {'stable': 27, 'solo': 52, 'lanes': 40}
+stable block wins out of 60 {'pair': 33, 'solo': 48, 'lanes': 38}
+ready 15.438 15.346 15.693 15.514
+pair block wins out of 60 {'stable': 26, 'solo': 45, 'lanes': 36}
+stable block wins out of 60 {'pair': 33, 'solo': 46, 'lanes': 38}
+tail 1.189 1.134 2.033 1.373
+pair block wins out of 60 {'stable': 58, 'solo': 60, 'lanes': 60}
+stable block wins out of 60 {'pair': 2, 'solo': 60, 'lanes': 60}
+raster 2.367 3.140 2.620 2.651
+pair block wins out of 60 {'stable': 19, 'solo': 29, 'lanes': 29}
+stable block wins out of 60 {'pair': 41, 'solo': 36, 'lanes': 37}
+Flutter ms stable pair minimax engine
+gpu 14.436 14.591 14.745 14.587
+pair block wins out of 180 {'stable': 87, 'minimax': 121, 'engine': 109}
+stable block wins out of 180 {'pair': 93, 'minimax': 129, 'engine': 116}
+ready 15.542 15.615 15.654 15.656
+pair block wins out of 180 {'stable': 90, 'minimax': 112, 'engine': 104}
+stable block wins out of 180 {'pair': 90, 'minimax': 113, 'engine': 115}
+tail 1.175 1.131 1.542 1.377
+pair block wins out of 180 {'stable': 164, 'minimax': 179, 'engine': 180}
+stable block wins out of 180 {'pair': 16, 'minimax': 179, 'engine': 177}
+raster 2.405 2.844 2.024 2.784
+pair block wins out of 180 {'stable': 23, 'minimax': 11, 'engine': 67}
+stable block wins out of 180 {'pair': 157, 'minimax': 23, 'engine': 155}

@@ -1,0 +1,62 @@
+Apple M3 3840 scene 0 seed 812 commands {'chip': {5: 240}, 'stable': {10: 240}, 'minimax': {18: 240}, 'engine': {9: 239, 15: 1}, 'enginePaint': {8: 240}}
+complete blocks 59 of 60 rejected [0]
+Apple M3 3840 scene 0 seed 204 commands {'chip': {5: 240}, 'stable': {10: 239, 20: 1}, 'minimax': {36: 1, 31: 1, 18: 237, 32: 1}, 'engine': {9: 240}, 'enginePaint': {8: 239, 16: 1}}
+complete blocks 56 of 60 rejected [0, 7, 29, 42]
+Apple M3 3840 scene 0 seed 548 commands {'chip': {5: 240}, 'stable': {10: 236, 20: 2, 15: 1, 16: 1}, 'minimax': {18: 240}, 'engine': {9: 239, 15: 1}, 'enginePaint': {8: 238, 16: 1, 13: 1}}
+complete blocks 55 of 60 rejected [6, 15, 22, 46, 57]
+ms, median across rounds then launches chip stable minimax engine enginePaint
+total 14.640 15.057 14.812 15.193 14.030 | chip block wins 97 124 114 72 of 170 | median paired delta -0.096 -0.362 -0.415 +0.168
+p95 16.203 16.364 16.300 20.602 16.072
+over 16.67 ms 17 35 43 93 20 of 680
+build 14.591 15.012 14.767 15.129 13.949 | chip block wins 96 123 117 70 of 170 | median paired delta -0.110 -0.381 -0.413 +0.138
+gpu 13.746 14.111 13.954 14.246 12.545 | chip block wins 104 129 128 73 of 170 | median paired delta -0.226 -0.611 -0.531 +0.082
+ready 14.591 15.012 14.767 15.129 13.949 | chip block wins 99 123 118 71 of 170 | median paired delta -0.122 -0.405 -0.454 +0.155
+layer 8.656 8.624 8.600 8.709 8.664 | chip block wins 68 77 85 84 of 170 | median paired delta +0.014 +0.009 -0.001 +0.003
+raster 0.573 2.082 1.914 2.379 0.590 | chip block wins 170 170 170 105 of 170 | median paired delta -1.614 -1.444 -2.071 -0.041
+work 0.752 2.928 3.061 3.014 0.782 | chip block wins 169 169 170 106 of 170 | median paired delta -2.377 -2.503 -2.569 -0.049
+Apple M3 3840 scene 1 seed 204 commands {'chip': {10: 5, 5: 235}, 'stable': {10: 240}, 'minimax': {18: 240}, 'engine': {9: 240}, 'enginePaint': {16: 1, 8: 239}}
+complete blocks 57 of 60 rejected [0, 6, 28]
+ms, median across rounds then launches chip stable minimax engine enginePaint
+total 14.191 13.681 14.223 14.441 13.668 | chip block wins 19 30 31 21 of 57 | median paired delta +0.456 -0.046 -0.165 +0.456
+p95 15.684 15.809 15.900 18.317 15.239
+over 16.67 ms 0 0 1 22 1 of 228
+build 14.099 13.584 14.139 14.301 13.598 | chip block wins 19 30 31 21 of 57 | median paired delta +0.442 -0.045 -0.144 +0.471
+gpu 12.639 12.291 12.709 12.884 12.080 | chip block wins 25 29 35 25 of 57 | median paired delta +0.206 -0.113 -0.299 +0.146
+ready 14.099 13.584 14.139 14.301 13.598 | chip block wins 19 30 31 21 of 57 | median paired delta +0.442 -0.045 -0.144 +0.471
+layer 8.461 8.468 8.457 8.488 8.462 | chip block wins 29 22 32 28 of 57 | median paired delta -0.001 +0.011 -0.007 +0.001
+raster 0.651 2.298 2.063 3.087 0.742 | chip block wins 57 57 57 44 of 57 | median paired delta -1.663 -1.466 -2.366 -0.094
+work 0.890 3.587 3.686 3.920 0.993 | chip block wins 57 57 57 45 of 57 | median paired delta -2.614 -2.807 -3.038 -0.099
+Apple M3 1920 scene 0 seed 812 commands {'chip': {5: 239, 10: 1}, 'stable': {10: 240}, 'minimax': {18: 240}, 'engine': {9: 239, 18: 1}, 'enginePaint': {8: 238, 16: 1, 13: 1}}
+complete blocks 57 of 60 rejected [2, 5, 13]
+ms, median across rounds then launches chip stable minimax engine enginePaint
+total 8.683 8.665 8.668 8.667 8.675 | chip block wins 28 29 30 25 of 57 | median paired delta +0.004 -0.002 -0.004 +0.013
+p95 8.898 8.855 8.798 8.953 9.037
+over 16.67 ms 2 2 3 1 1 of 228
+build 8.585 8.579 8.578 8.592 8.588 | chip block wins 26 27 29 23 of 57 | median paired delta +0.008 +0.002 -0.002 +0.019
+gpu 4.224 4.349 4.607 4.401 4.295 | chip block wins 40 45 41 38 of 57 | median paired delta -0.162 -0.411 -0.175 -0.085
+ready 5.236 5.338 5.657 5.497 5.306 | chip block wins 36 44 41 35 of 57 | median paired delta -0.089 -0.388 -0.196 -0.076
+layer 8.582 8.579 8.571 8.583 8.588 | chip block wins 25 22 28 25 of 57 | median paired delta +0.009 +0.014 +0.001 +0.010
+raster 0.823 0.762 0.533 1.129 0.837 | chip block wins 27 11 55 31 of 57 | median paired delta +0.015 +0.237 -0.342 -0.019
+work 1.059 2.025 2.287 2.001 1.088 | chip block wins 57 57 57 34 of 57 | median paired delta -0.976 -1.252 -0.931 -0.051
+Apple M3 3840 scene 0 seed 204 commands {'chip': {6: 237, 12: 2, 11: 1}, 'stable': {10: 240}, 'minimax': {18: 240}, 'engine': {9: 240}, 'enginePaint': {8: 240}}
+complete blocks 57 of 60 rejected [21, 36, 45]
+ms, median across rounds then launches chip stable minimax engine enginePaint
+total 14.652 12.710 13.710 13.800 12.938 | chip block wins 14 20 23 13 of 57 | median paired delta +2.570 +1.470 +0.989 +2.046
+p95 48.285 15.892 15.450 32.803 15.624
+over 16.67 ms 65 7 1 36 0 of 228
+build 14.552 12.633 13.611 13.695 12.819 | chip block wins 14 19 23 13 of 57 | median paired delta +2.551 +1.454 +1.009 +2.050
+gpu 12.556 11.409 12.118 12.200 11.778 | chip block wins 22 30 30 20 of 57 | median paired delta +0.888 -0.125 -0.359 +1.010
+ready 14.552 12.633 13.611 13.695 12.819 | chip block wins 14 19 23 13 of 57 | median paired delta +2.551 +1.454 +1.009 +2.050
+layer 8.478 8.460 8.463 8.475 8.466 | chip block wins 16 18 24 20 of 57 | median paired delta +0.040 +0.085 +0.015 +0.026
+raster 2.707 2.212 1.957 2.667 0.648 | chip block wins 2 2 24 0 of 57 | median paired delta +0.538 +0.866 +0.089 +2.157
+work 3.625 3.264 3.435 3.475 0.875 | chip block wins 11 19 22 0 of 57 | median paired delta +0.736 +0.451 +0.295 +2.966
+chip fps 60.0
+stable fps 60.0
+minimax fps 60.0
+engine fps 60.0
+enginePaint fps 60.0
+chip min dB 52.05 peak 3.73 comb 0 steps [0, 0, 0, 1]
+stable min dB 48.89 peak 6.2 comb 1 steps [0, 1, 1, 1]
+minimax min dB 47.27 peak 8.24 comb 0 steps [6, 128, 128, 2]
+engine min dB 41.69 peak 16.92 comb 24 steps [32, 1, 32, 3]
+enginePaint min dB 41.69 peak 9.51 comb 0 steps [0, 0, 0, 0]

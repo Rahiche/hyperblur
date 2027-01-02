@@ -1,0 +1,1 @@
+{"error":"Bad state: Bad video metadata Instance of 'Size' 0:00:04.233331","trace":"#0      _StudyState.run.open (package:hb_focus/main.dart:105)\n<asynchronous suspension>\n#1      _StudyState.run (package:hb_focus/main.dart:119)\n<asynchronous suspension>"}

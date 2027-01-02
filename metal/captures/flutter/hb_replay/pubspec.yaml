@@ -1,0 +1,15 @@
+name: hb_replay
+version: 1.0.0+1
+publish_to: none
+environment:
+  sdk: '>=3.8.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  hyperblur:
+    path: ../../../..
+flutter:
+  shaders:
+    - scenes.frag
+  assets:
+    - fixtures/

@@ -1,0 +1,6 @@
+Smooth passed • invalid inputs, reuse, resize, constant colors, clamped steps, alpha and both formats
+σ32 stripes • peak 1 • jump 1
+σ48 stripes • peak 1 • jump 1
+σ64 stripes • peak 1 • jump 1
+σ80 stripes • peak 1 • jump 1
+σ96 stripes • peak 1 • jump 1

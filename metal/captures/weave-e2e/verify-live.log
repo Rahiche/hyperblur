@@ -1,0 +1,45 @@
+city 71 matched blocks. Excluded [0]
+city2 72 matched blocks. Excluded []
+city3 71 matched blocks. Excluded [71]
+Times in ms. Order stable minimax engine clear
+gpu 14.682 15.042 14.887 14.806 minimax 172/214 engine 151/214
+ready 15.714 15.918 15.802 15.787 minimax 163/214 engine 143/214
+tail 1.173 1.557 1.379 1.262 minimax 214/214 engine 214/214
+raster 2.644 2.090 3.201 2.981 minimax 54/214 engine 169/214
+work 4.402 4.162 3.970 3.664 minimax 136/214 engine 80/214
+tide 72 matched blocks. Excluded []
+Times in ms. Order stable minimax engine clear
+gpu 14.607 14.911 14.879 14.646 minimax 54/72 engine 46/72
+ready 15.707 15.880 15.873 15.796 minimax 52/72 engine 46/72
+tail 1.335 1.743 1.534 1.405 minimax 72/72 engine 71/72
+raster 2.716 2.739 3.338 3.656 minimax 18/72 engine 61/72
+work 4.530 5.037 4.247 4.452 minimax 53/72 engine 23/72
+city1080 71 matched blocks. Excluded [71]
+Times in ms. Order stable minimax engine clear
+gpu 4.172 4.392 4.179 4.016 minimax 58/71 engine 45/71
+ready 4.787 5.059 4.804 4.660 minimax 55/71 engine 39/71
+tail 0.635 0.914 0.641 0.485 minimax 63/71 engine 48/71
+raster 0.513 0.374 0.685 0.626 minimax 6/71 engine 66/71
+work 0.987 0.968 1.093 1.022 minimax 57/71 engine 31/71
+pool 72 matched blocks. Excluded []
+Times in ms. Order stable minimax engine clear
+gpu 2.502 3.073 2.350 2.093 minimax 72/72 engine 34/72
+ready 3.822 4.406 3.821 3.333 minimax 71/72 engine 47/72
+tail 2.502 3.073 2.350 2.093 minimax 72/72 engine 34/72
+raster 0.490 0.333 0.947 0.568 minimax 29/72 engine 71/72
+work 1.425 2.275 1.248 0.852 minimax 68/72 engine 14/72
+3840 stable dB 48.89 peak 6.2 comb 1 motion 1
+3840 area dB 49.11 peak 6.2 comb 0 motion 1
+3840 weave dB 44.03 peak 7.45 comb 1 motion 128
+3840 minimax dB 47.27 peak 8.24 comb 0 motion 128
+3840 engine dB 41.69 peak 16.92 comb 24 motion 32
+1920 stable dB 48.89 peak 6.2 comb 0 motion 1
+1920 area dB 49.11 peak 6.2 comb 0 motion 1
+1920 weave dB 44.03 peak 7.45 comb 1 motion 128
+1920 minimax dB 47.27 peak 8.24 comb 0 motion 128
+1920 engine dB 41.69 peak 10.0 comb 24 motion 32
+1280 stable dB 48.89 peak 6.2 comb 1 motion 1
+1280 area dB 49.11 peak 6.2 comb 0 motion 1
+1280 weave dB 44.03 peak 7.45 comb 1 motion 128
+1280 minimax dB 47.27 peak 8.24 comb 0 motion 128
+1280 engine dB 41.69 peak 9.68 comb 24 motion 32

@@ -1,0 +1,1 @@
+{"hardware":{"apple9":true,"simd":32,"methods":["pyramid","gather","linearGroup","tileStore","onTile","manyOnTile","inlineLinear"],"tileSize":32,"device":"Apple M3"},"width":3840,"height":2160,"sigma":64.0,"widths":{},"settings":{},"methods":["stable"],"paired":false,"samples":96,"seed":812,"resident":false,"scene":0,"rows":[],"action":"tileQuality"}

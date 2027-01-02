@@ -1,0 +1,17 @@
+name: hb_weave
+version: 1.0.0+1
+publish_to: none
+environment:
+  sdk: '>=3.8.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  hyperblur:
+    path: ${HOME}/Library/Caches/HyperBlur/hb_weave/package
+flutter:
+  shaders:
+    - scenes.frag
+    - probe.frag
+  assets:
+    - alpine_golden.jpg
+    - tokyo_neon.jpg

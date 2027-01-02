@@ -1,0 +1,172 @@
+Apple M3 3840 scene 0 seed 812 commands {'layer': {5: 80}, 'write': {5: 80}, 'chip': {5: 80}, 'enginePaint': {8: 80}}
+complete blocks 20 of 20 rejected []
+ms, median across rounds then launches layer write chip enginePaint
+total 14.916 15.622 15.632 15.347 | layer block wins 17 17 14 of 20 | median paired delta -0.741 -0.559 -0.504
+p95 18.153 16.331 20.325 16.116
+over 16.67 ms 3 0 7 1 of 80
+build 14.856 15.569 15.546 15.298 | layer block wins 17 16 14 of 20 | median paired delta -0.737 -0.537 -0.510
+gpu 13.983 14.771 14.784 14.564 | layer block wins 16 18 14 of 20 | median paired delta -0.753 -0.744 -0.702
+ready 14.856 15.569 15.546 15.298 | layer block wins 17 16 14 of 20 | median paired delta -0.781 -0.598 -0.510
+layer 8.421 8.429 8.416 8.421 | layer block wins 12 8 7 of 20 | median paired delta -0.011 +0.011 +0.011
+raster 0.359 0.393 0.348 0.383 | layer block wins 12 11 10 of 20 | median paired delta -0.013 -0.017 +0.004
+work 0.490 0.525 0.478 0.508 | layer block wins 11 11 10 of 20 | median paired delta -0.020 -0.004 +0.012
+Apple M3 3840 scene 0 seed 812 commands {'tent': {5: 240}, 'layer': {5: 240}, 'chip': {5: 240}, 'enginePaint': {8: 240}}
+complete blocks 60 of 60 rejected []
+Apple M3 3840 scene 0 seed 204 commands {'tent': {5: 240}, 'layer': {5: 240}, 'chip': {5: 240}, 'enginePaint': {8: 240}}
+complete blocks 60 of 60 rejected []
+Apple M3 3840 scene 0 seed 548 commands {'tent': {5: 240}, 'layer': {5: 240}, 'chip': {5: 240}, 'enginePaint': {8: 239, 16: 1}}
+complete blocks 59 of 60 rejected [46]
+ms, median across rounds then launches tent layer chip enginePaint
+total 14.350 14.502 15.457 15.344 | tent block wins 82 141 146 of 179 | median paired delta +0.147 -0.766 -0.733
+p95 16.031 15.930 16.524 16.509
+over 16.67 ms 10 2 26 23 of 716
+build 14.286 14.435 15.411 15.288 | tent block wins 81 142 146 of 179 | median paired delta +0.145 -0.782 -0.740
+gpu 13.385 13.393 14.297 14.255 | tent block wins 79 145 146 of 179 | median paired delta +0.133 -0.924 -0.971
+ready 14.286 14.435 15.411 15.288 | tent block wins 80 142 146 of 179 | median paired delta +0.145 -0.782 -0.740
+layer 9.367 9.365 9.354 9.332 | tent block wins 83 83 64 of 179 | median paired delta +0.005 +0.006 +0.021
+raster 0.510 0.725 0.506 0.545 | tent block wins 88 77 102 of 179 | median paired delta +0.004 +0.035 -0.024
+work 0.715 0.968 0.667 0.726 | tent block wins 87 75 95 of 179 | median paired delta +0.004 +0.062 -0.017
+Apple M3 3840 scene 0 seed 812 commands {'tent': {5: 240}, 'enginePaint': {8: 240}}
+complete blocks 60 of 60 rejected []
+Apple M3 3840 scene 0 seed 204 commands {'tent': {5: 240}, 'enginePaint': {8: 240}}
+complete blocks 60 of 60 rejected []
+Apple M3 3840 scene 0 seed 548 commands {'tent': {5: 240}, 'enginePaint': {8: 240}}
+complete blocks 60 of 60 rejected []
+ms, median across rounds then launches tent enginePaint
+mirrored 14.393 15.427 | tent block wins 159 of 180 | median paired delta -1.207
+p95 15.640 16.307
+over 16.67 ms 0 26 of 720
+composite 4.205 5.321 | tent block wins 161 of 180 | median paired delta -1.217
+total 13.463 13.985 | tent block wins 142 of 180 | median paired delta -0.685
+p95 14.686 14.922
+over 16.67 ms 0 7 of 720
+build 13.388 13.928 | tent block wins 145 of 180 | median paired delta -0.675
+gpu 12.137 13.107 | tent block wins 156 of 180 | median paired delta -0.853
+ready 13.388 13.928 | tent block wins 146 of 180 | median paired delta -0.695
+layer 9.345 9.336 | tent block wins 88 of 180 | median paired delta +0.000
+raster 0.744 0.784 | tent block wins 98 of 180 | median paired delta -0.025
+work 1.027 0.997 | tent block wins 93 of 180 | median paired delta -0.007
+erase-q layer min dB 52.05 peak 3.73 comb 0
+erase-q write min dB 52.49 peak 3.49 comb 0
+erase-q chip min dB 52.05 peak 3.73 comb 0
+erase-q enginePaint min dB 41.69 peak 9.51 comb 0
+erase-f layer tracked [0, 0, 0, 1] stationary None
+erase-f write tracked [0, 0, 0, 1] stationary None
+erase-f chip tracked [0, 0, 0, 1] stationary None
+erase-f enginePaint tracked [0, 0, 0, 0] stationary None
+tent-q tent min dB 55.99 peak 2.43 comb 0
+tent-q layer min dB 52.05 peak 3.73 comb 0
+tent-q enginePaint min dB 41.69 peak 9.51 comb 0
+tent-f tent tracked [0, 0, 0, 0] stationary None
+tent-f layer tracked [0, 0, 0, 1] stationary None
+tent-f enginePaint tracked [0, 0, 0, 0] stationary None
+tent-window-q tent min dB 53.58 peak 3.23 comb 1
+tent-window-q enginePaint min dB 41.69 peak 9.51 comb 1
+Apple M3 3840 scene 0 seed 812 commands {'tent8': {5: 240}, 'enginePaint': {8: 240}}
+complete blocks 60 of 60 rejected []
+Apple M3 3840 scene 0 seed 204 commands {'tent8': {5: 240}, 'enginePaint': {8: 240}}
+complete blocks 60 of 60 rejected []
+Apple M3 3840 scene 0 seed 548 commands {'tent8': {5: 240}, 'enginePaint': {8: 240}}
+complete blocks 60 of 60 rejected []
+ms, median across rounds then launches tent8 enginePaint
+total 14.972 15.882 | tent8 block wins 158 of 180 | median paired delta -0.628
+p95 15.885 16.551
+over 16.67 ms 8 23 of 720
+build 14.882 15.765 | tent8 block wins 159 of 180 | median paired delta -0.634
+gpu 13.575 14.707 | tent8 block wins 165 of 180 | median paired delta -0.940
+ready 14.882 15.765 | tent8 block wins 159 of 180 | median paired delta -0.634
+layer 8.631 8.537 | tent8 block wins 48 of 180 | median paired delta +0.027
+raster 0.990 0.719 | tent8 block wins 74 of 180 | median paired delta +0.054
+work 1.359 0.959 | tent8 block wins 63 of 180 | median paired delta +0.122
+Apple M3 3840 scene 0 seed 812 commands {'tent8': {5: 240}, 'enginePaint': {8: 240}}
+complete blocks 60 of 60 rejected []
+Apple M3 3840 scene 0 seed 204 commands {'tent8': {5: 240}, 'enginePaint': {8: 240}}
+complete blocks 60 of 60 rejected []
+Apple M3 3840 scene 0 seed 548 commands {'tent8': {5: 240}, 'enginePaint': {8: 240}}
+complete blocks 60 of 60 rejected []
+ms, median across rounds then launches tent8 enginePaint
+mirrored 14.244 15.493 | tent8 block wins 169 of 180 | median paired delta -1.337
+p95 15.601 16.391
+over 16.67 ms 2 24 of 720
+composite 4.121 5.434 | tent8 block wins 172 of 180 | median paired delta -1.353
+total 13.273 14.091 | tent8 block wins 158 of 180 | median paired delta -0.798
+p95 14.420 14.966
+over 16.67 ms 1 6 of 720
+build 13.197 14.004 | tent8 block wins 159 of 180 | median paired delta -0.806
+gpu 11.784 12.913 | tent8 block wins 166 of 180 | median paired delta -1.104
+ready 13.197 14.004 | tent8 block wins 159 of 180 | median paired delta -0.826
+layer 9.257 8.826 | tent8 block wins 79 of 180 | median paired delta +0.011
+raster 0.785 0.666 | tent8 block wins 73 of 180 | median paired delta +0.032
+work 1.022 0.889 | tent8 block wins 65 of 180 | median paired delta +0.066
+final-q tent8 min dB 55.99 peak 2.43 comb 0
+final-q enginePaint min dB 41.69 peak 9.51 comb 0
+final-window-q tent8 min dB 53.17 peak 2.96 comb 1
+final-window-q enginePaint min dB 41.69 peak 9.51 comb 1
+final-f tent8 tracked [0, 0, 0, 0] stationary [0, 0, 0, 0]
+final-f enginePaint tracked [0, 0, 0, 0] stationary [0, 0, 0, 0]
+tent-screen tent8 tracked [2, 2, 2, 2] stationary [0, 0, 0, 0]
+tent-screen tent tracked [2, 2, 2, 2] stationary [0, 0, 0, 1]
+tent-screen enginePaint tracked [2, 2, 2, 2] stationary [1, 0, 1, 1]
+tent-quarters tent8 tracked [3, 2, 2, 2, 2] stationary [1, 0, 0, 0, 0]
+tent-quarters tent tracked [2, 2, 2, 2, 2] stationary [1, 0, 0, 1, 1]
+tent-quarters enginePaint tracked [2, 2, 2, 2, 2] stationary [1, 0, 1, 1, 1]
+Apple M3 3840 scene 1 seed 204 commands {'tent8': {5: 240}, 'enginePaint': {8: 240}}
+complete blocks 60 of 60 rejected []
+ms, median across rounds then launches tent8 enginePaint
+total 15.497 15.787 | tent8 block wins 48 of 60 | median paired delta -0.378
+p95 16.083 16.343
+over 16.67 ms 0 1 of 240
+build 15.408 15.719 | tent8 block wins 49 of 60 | median paired delta -0.380
+gpu 14.178 14.918 | tent8 block wins 53 of 60 | median paired delta -0.669
+ready 15.408 15.719 | tent8 block wins 49 of 60 | median paired delta -0.380
+layer 9.354 9.349 | tent8 block wins 28 of 60 | median paired delta +0.004
+raster 0.553 0.461 | tent8 block wins 21 of 60 | median paired delta +0.046
+work 0.748 0.606 | tent8 block wins 20 of 60 | median paired delta +0.085
+Apple M3 3840 scene 2 seed 548 commands {'tent8': {5: 240}, 'enginePaint': {8: 240}}
+complete blocks 60 of 60 rejected []
+ms, median across rounds then launches tent8 enginePaint
+total 15.361 15.932 | tent8 block wins 56 of 60 | median paired delta -0.613
+p95 16.108 16.661
+over 16.67 ms 0 11 of 240
+build 15.280 15.864 | tent8 block wins 56 of 60 | median paired delta -0.624
+gpu 13.958 14.832 | tent8 block wins 59 of 60 | median paired delta -0.836
+ready 15.280 15.864 | tent8 block wins 56 of 60 | median paired delta -0.624
+layer 9.342 9.336 | tent8 block wins 31 of 60 | median paired delta -0.003
+raster 1.094 0.791 | tent8 block wins 23 of 60 | median paired delta +0.101
+work 1.338 0.970 | tent8 block wins 23 of 60 | median paired delta +0.181
+Apple M3 1920 scene 0 seed 812 commands {'tent8': {5: 240}, 'enginePaint': {8: 240}}
+complete blocks 60 of 60 rejected []
+ms, median across rounds then launches tent8 enginePaint
+total 9.443 9.447 | tent8 block wins 34 of 60 | median paired delta -0.015
+p95 9.577 9.575
+over 16.67 ms 0 0 of 240
+build 9.371 9.373 | tent8 block wins 30 of 60 | median paired delta -0.001
+gpu 4.177 5.450 | tent8 block wins 46 of 60 | median paired delta -0.600
+ready 5.799 6.923 | tent8 block wins 45 of 60 | median paired delta -0.626
+layer 9.371 9.373 | tent8 block wins 30 of 60 | median paired delta -0.001
+raster 1.090 1.165 | tent8 block wins 43 of 60 | median paired delta -0.056
+work 1.409 1.490 | tent8 block wins 38 of 60 | median paired delta -0.066
+final-fps tent8 fps 60.0
+final-fps enginePaint fps 60.0
+final-quarters tent8 tracked [1, 0, 0, 0, 0] stationary [1, 0, 0, 0, 0]
+final-quarters enginePaint tracked [1, 0, 0, 1, 1] stationary [1, 0, 0, 1, 1]
+mid-window-q tent8 min dB 52.85 peak 3.26 comb 1
+mid-window-q enginePaint min dB 41.69 peak 9.51 comb 1
+mid-screen tent8 tracked [2, 2, 2, 2] stationary [0, 0, 0, 0]
+mid-screen enginePaint tracked [2, 2, 2, 2] stationary [0, 0, 0, 0]
+mid-quarters tent8 tracked [3, 2, 2, 2, 2] stationary [1, 0, 0, 0, 0]
+binary-quarters tent8 tracked [3, 2, 2, 2, 2] stationary [1, 0, 0, 1, 1]
+Apple M3 3840 scene 0 seed 812 commands {'tent8': {5: 240}, 'stable': {10: 240}, 'minimax': {18: 240}, 'engine': {9: 240}, 'enginePaint': {8: 240}}
+complete blocks 60 of 60 rejected []
+ms, median across rounds then launches tent8 stable minimax engine enginePaint
+total 13.239 14.434 15.121 15.380 14.761 | tent8 block wins 48 55 55 51 of 60 | median paired delta -0.849 -0.895 -0.971 -0.833
+p95 15.595 16.148 16.353 16.203 16.442
+over 16.67 ms 0 1 3 1 6 of 240
+build 13.181 14.371 15.063 15.303 14.707 | tent8 block wins 48 55 55 50 of 60 | median paired delta -0.891 -0.903 -0.967 -0.818
+gpu 12.456 13.627 14.249 14.289 14.053 | tent8 block wins 52 56 56 51 of 60 | median paired delta -1.240 -1.183 -1.155 -1.010
+ready 13.181 14.371 15.063 15.303 14.707 | tent8 block wins 50 57 57 51 of 60 | median paired delta -0.939 -0.955 -0.996 -0.890
+layer 9.364 9.098 9.046 9.084 9.328 | tent8 block wins 1 1 1 21 of 60 | median paired delta +0.278 +0.357 +0.281 +0.030
+raster 0.407 1.786 1.702 2.084 0.420 | tent8 block wins 60 60 60 38 of 60 | median paired delta -1.725 -1.419 -2.195 -0.053
+work 0.555 2.528 2.819 2.558 0.574 | tent8 block wins 60 60 60 36 of 60 | median paired delta -2.768 -2.967 -2.759 -0.044
+check-window tent8 min dB 53.17 peak 2.96 comb 1
+check-window enginePaint min dB 41.69 peak 9.51 comb 1

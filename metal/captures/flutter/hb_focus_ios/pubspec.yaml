@@ -1,0 +1,19 @@
+name: hb_focus
+version: 1.0.0+1
+publish_to: none
+environment:
+  sdk: '>=3.8.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  hyperblur:
+    path: ../../../..
+flutter:
+  shaders:
+    - scenes.frag
+    - light.frag
+    - probe.frag
+    - material.frag
+    - wipe.frag
+    - means.frag
+    - direct.frag

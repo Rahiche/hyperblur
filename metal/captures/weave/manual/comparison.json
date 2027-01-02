@@ -1,0 +1,38 @@
+{
+  "edge": {
+    "peak": 0,
+    "mae": 0.0,
+    "different": 0,
+    "pixels": 921600
+  },
+  "orbit": {
+    "peak": 4,
+    "mae": 0.126305,
+    "different": 280090,
+    "pixels": 921600
+  },
+  "tide": {
+    "peak": 4,
+    "mae": 0.212472,
+    "different": 486396,
+    "pixels": 921600
+  },
+  "drift": {
+    "peak": 4,
+    "mae": 0.078257,
+    "different": 212564,
+    "pixels": 921600
+  },
+  "alpine_golden": {
+    "peak": 6,
+    "mae": 0.226716,
+    "different": 520881,
+    "pixels": 1056768
+  },
+  "tokyo_neon": {
+    "peak": 4,
+    "mae": 0.189637,
+    "different": 452371,
+    "pixels": 1056768
+  }
+}
