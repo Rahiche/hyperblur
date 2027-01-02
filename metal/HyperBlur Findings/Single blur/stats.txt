@@ -1,0 +1,12 @@
+continuous 24 HyperBlur 720 median, p95, worst 0.54392 0.80875 1.291 blocks [0.523, 0.5633, 0.5603, 0.5404] fps 119.98
+continuous 24 Apple MPS 720 median, p95, worst 0.76075 1.05675 1.56642 blocks [0.8297, 0.7432, 0.7377, 0.7254] fps 106.583
+saved % 28.5 [37.0, 24.2, 24.0, 25.5]
+continuous 100 HyperBlur 720 median, p95, worst 0.55113 0.808 1.51975 blocks [0.5233, 0.5916, 0.5403, 0.5546] fps 119.98
+continuous 100 Apple MPS 720 median, p95, worst 0.74096 0.99587 1.20238 blocks [0.7596, 0.7082, 0.7595, 0.754] fps 119.98
+saved % 25.62 [31.1, 16.5, 28.9, 26.4]
+alternating 24 HyperBlur 180 median, p95, worst 0.54756 0.67829 1.44833 blocks [0.5303, 0.5716] fps mixed
+alternating 24 Apple MPS 180 median, p95, worst 0.74475 1.063 1.26079 blocks [0.7153, 0.8002] fps mixed
+saved % 26.48 [25.9, 28.6]
+alternating 100 HyperBlur 180 median, p95, worst 0.5216 0.69092 0.87575 blocks [0.5171, 0.5686] fps mixed
+alternating 100 Apple MPS 180 median, p95, worst 0.72777 1.02862 1.21188 blocks [0.6998, 0.7918] fps mixed
+saved % 28.33 [26.1, 28.2]

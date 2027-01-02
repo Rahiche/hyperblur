@@ -1,0 +1,34 @@
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+Linux 6.12.122+deb13-cloud-amd64 x86_64
+Architecture:                            x86_64
+CPU(s):                                  8
+Model name:                              AMD EPYC 7B13
+Thread(s) per core:                      2
+Core(s) per socket:                      4
+Hypervisor vendor:                       KVM
+Debian clang version 19.1.7 (3+b1)
+Python 3.13.5
+jpype1==1.8.1
+numpy==2.6.0
+packaging==26.4
+pillow==13.0.0
+scipy==1.18.1
+openjdk version "21.0.13.1" 2026-11-17
+OpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)
+OpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)
+225cfc08b344672cbb24e9010df397d5b8386b97903332e47d5ac6d27e9d6e91  common/cpu/src/area.cpp
+1eb429a16524a36960839f823c716a055028213783c7fbbdc6c65854adf65580  common/cpu/src/area.h
+1d65a36cf009abb5c3752ff81656e8c68224d9a73c5ad64a3de1acfb2b9ea728  common/cpu/src/area_simd.cpp
+5d24a9bc2994f9945a1010c2faeea60a3d02c6855b34a97e867b3cb3749b3e52  common/cpu/src/hyperblur.cpp
+b9012419ac655002ffd9a07767fbb7b4bfe7139fa26394011e068230f5e78cae  common/cpu/src/pixels.h
+9487291d08b2c105b601660dd5905ce3496eb9b8f55b71d4f6205af654ab556d  common/cpu/src/precision.cpp
+e1ced13df93b665d84f3b6a52dccf5b0b1004a7d94753e9f6d8b7f10442ae024  precise/Trial.java
+9f0143c1ee7a279e302cc3f68eb0260f09a95f2513615c3a64f7992eee7c2ff1  precise/smoke.py
+1a3f2f56c0a124faefb2fe770e4f7a22dcf216bc9ec236da4579e28cd5537908  precise/test.py
+5985f450a0bd4933725ec091d87c192cfab0fd46d7e92e1572dc56c176abb770  precise/methods.cpp
+3e19b2098211aad59ec50c997a52687fe191759ab400b24d391fefc118e047c8  precise/build.sh
+b81ba603af017f7287d4cd48e6a7e12b6448ceb87e85e9263adb0b874f242c04  precise/linux.sh
+b1ff048f943d66c803e3b721a991420fd6d10ed67551855fe8ef371be9daaf1d  precise/deps/methods.so
+f398504453f87ea833e872e99c43dcded6207ce75e1e50827bf62f072a0b3a79  precise/deps/plain.so
+4731f61b8092096350578a65fb4e3417d0aec29c2a067b4bdbabc95899b91783  precise/deps/precise.so
+5c27ab7f419b7076def677cd692dc3e79ccc49ccb57acf27c67e38a500cfb65c  precise/deps/skip.so

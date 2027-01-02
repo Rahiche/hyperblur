@@ -1,0 +1,12 @@
+{
+  "cpuPlatform": "Ampere Altra",
+  "machineType": "t2a-standard-4",
+  "scheduling": {
+    "instanceTerminationAction": "DELETE",
+    "maxRunDuration": {
+      "nanos": 0,
+      "seconds": "2280"
+    }
+  },
+  "zone": "us-central1-a"
+}

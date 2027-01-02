@@ -1,0 +1,31 @@
+width,n,method,mean_abs,p99_abs,max_abs,psnr_db
+2560,5,Core Image,1.388,8,35,41.16
+2560,5,HyperBlur grids,0.199,1,2,55.14
+2560,5,HyperBlur,0.169,1,2,55.82
+2560,5,MPS pyramid,0.602,7,39,44.65
+2560,5,Reduced MPS,0.141,1,3,56.62
+2560,6,Core Image,1.355,8,35,41.26
+2560,6,HyperBlur grids,0.199,1,2,55.14
+2560,6,HyperBlur,0.169,1,2,55.83
+2560,6,MPS pyramid,0.600,7,39,44.66
+2560,6,Reduced MPS,0.134,1,3,56.84
+2560,7,Core Image,1.352,8,35,41.26
+2560,7,HyperBlur grids,0.201,1,2,55.11
+2560,7,HyperBlur,0.172,1,2,55.75
+2560,7,MPS pyramid,0.601,7,39,44.65
+2560,7,Reduced MPS,0.136,1,3,56.78
+3200,4,Core Image,1.356,8,33,41.44
+3200,4,HyperBlur grids,0.200,1,2,55.12
+3200,4,HyperBlur,0.171,1,2,55.77
+3200,4,MPS pyramid,0.538,6,40,45.47
+3200,4,Reduced MPS,0.135,1,3,56.80
+3840,3,Core Image,1.566,9,30,40.24
+3840,3,HyperBlur grids,0.199,1,2,55.15
+3840,3,HyperBlur,0.167,1,2,55.88
+3840,3,MPS pyramid,0.497,6,35,46.15
+3840,3,Reduced MPS,0.139,1,3,56.67
+3840,4,Core Image,1.281,8,30,41.85
+3840,4,HyperBlur grids,0.201,1,3,55.11
+3840,4,HyperBlur,0.171,1,2,55.77
+3840,4,MPS pyramid,0.494,6,35,46.16
+3840,4,Reduced MPS,0.133,1,3,56.86

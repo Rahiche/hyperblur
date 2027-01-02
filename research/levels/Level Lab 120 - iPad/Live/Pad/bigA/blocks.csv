@@ -1,0 +1,5 @@
+block,bits,levels,output,grid,callbacks,backpressure,noDrawable
+0,13,6,3840,1360,491,0,0
+1,0,4,3840,1360,591,0,0
+2,0,4,3840,1360,599,0,0
+3,13,6,3840,1360,501,0,0

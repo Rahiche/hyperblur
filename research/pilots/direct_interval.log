@@ -1,0 +1,19 @@
+§4.1 counterexample at r=9,c=4,x=13/16. Mass loss 13 / 2^57
+Real and all m>=255, four gaps [61, 98, 90, 50]
+Real fit, tolerance 1, (leaves, dual checks) per gap [(78, 17), (124, 35), (113, 29), (99, 26), (65, 14)]
+Five gaps at m 255 [174, 165, 134, 121, 76]
+Five gaps at m 511 [178, 167, 156, 121, 93]
+Five gaps at m 1023 [326, 197, 155, 146, 124]
+Five gaps at m 2047 [221, 293, 231, 194, 132]
+Five gaps at m 4095 [316, 377, 297, 270, 164]
+Six exact levels at m (0 denotes real) 0 7038
+Six exact levels at m (0 denotes real) 8191 11935
+Family 9 4 upper leaves [819, 310, 188, 787, 597, 195] lower leaves [969, 'special', 232, 85]
+Family 9 1 upper leaves [1449, 477, 312, 1160, 982, 294] lower leaves [1097, 576, 252, 90]
+Family 11 4 upper leaves [832, 312, 189, 735, 530, 190] lower leaves [1008, 1033, 231, 87]
+Family 11 1 upper leaves [1452, 476, 313, 1100, 833, 280] lower leaves [1152, 716, 248, 94]
+Family 13 4 upper leaves [833, 315, 191, 732, 529, 190] lower leaves [990, 956, 227, 89]
+Family 13 1 upper leaves [1453, 477, 313, 1078, 822, 279] lower leaves [1142, 643, 247, 96]
+Family 15 4 upper leaves [833, 316, 191, 733, 530, 191] lower leaves [990, 958, 228, 87]
+Family 15 1 upper leaves [1454, 477, 313, 1078, 824, 280] lower leaves [1136, 639, 247, 94]
+Passed the finite bounds for Tables 1 and 2. No asymptotic or GPU claims tested.

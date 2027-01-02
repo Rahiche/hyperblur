@@ -1,0 +1,23 @@
+file,block,width,levels,method,submissions,stamps,gpu_samples,fps,deficit,gap95,max_gap,gpu50,gpu95
+confirm-frames.csv,0,3840,3,HyperBlur,417,417,417,119.692,1,8.335,16.670,8.023,9.355
+confirm-frames.csv,1,3840,3,MPS,378,378,378,108.211,41,12.502,12.502,11.940,14.796
+confirm-frames.csv,2,3840,3,MPS,383,383,383,109.385,37,12.502,12.502,11.495,14.584
+confirm-frames.csv,3,3840,3,HyperBlur,420,420,420,119.980,0,8.335,8.335,8.045,8.818
+confirm-frames.csv,4,3840,3,HyperBlur grids,420,420,420,119.980,0,8.335,8.339,6.115,7.263
+confirm-frames.csv,5,3840,3,MPS pyramid,420,420,420,119.980,0,8.335,8.341,6.009,7.077
+confirm-frames.csv,6,3840,3,Reduced MPS,420,420,420,119.980,0,8.335,8.339,6.004,7.400
+confirm-frames.csv,7,3840,3,Core Image,420,420,420,119.980,0,8.335,8.335,8.040,8.453
+confirm-frames.csv,8,3840,6,MPS pyramid,420,420,420,119.980,0,8.337,8.341,6.234,7.207
+confirm-frames.csv,9,3840,6,HyperBlur grids,419,419,419,119.980,0,8.337,8.340,6.093,6.991
+confirm-frames.csv,10,3840,6,Reduced MPS,420,420,420,119.980,0,8.336,8.339,6.234,7.236
+confirm-frames.csv,11,3840,6,Reduced MPS,420,420,420,119.980,0,8.337,8.339,6.217,7.193
+confirm-frames.csv,12,3840,6,HyperBlur grids,420,420,420,119.980,0,8.336,8.339,6.098,6.997
+confirm-frames.csv,13,3840,6,MPS pyramid,420,420,420,119.980,0,8.337,8.340,6.153,7.084
+confirm-frames.csv,14,3840,3,Core Image,420,420,420,119.980,0,8.335,8.335,8.041,8.363
+confirm-frames.csv,15,3840,3,Reduced MPS,420,420,420,119.980,0,8.335,8.338,5.976,7.311
+confirm-frames.csv,16,3840,3,MPS pyramid,420,420,420,119.980,0,8.335,8.340,6.113,7.147
+confirm-frames.csv,17,3840,3,HyperBlur grids,420,420,420,119.980,0,8.335,8.340,5.916,7.191
+confirm-frames.csv,18,3840,3,MPS,383,383,383,109.647,36,12.502,12.502,11.641,14.681
+confirm-frames.csv,19,3840,3,HyperBlur,420,420,420,119.980,0,8.335,8.339,8.035,8.676
+confirm-frames.csv,20,3840,3,HyperBlur,420,420,420,119.980,0,8.335,8.338,8.039,8.653
+confirm-frames.csv,21,3840,3,MPS,381,381,381,109.203,38,12.502,12.502,11.648,14.800

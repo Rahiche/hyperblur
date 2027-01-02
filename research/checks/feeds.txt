@@ -1,0 +1,618 @@
+galaxy video Mali-G57 MC2 c2.mtk.avc.decoder 1920 1080 thermal [0]
+median preparation ms / scene ms / unpaced fps | atlas MAE / peak / adjacent residual peak / screen peak
+clear               —  7.407 90.025 |
+copyDense           —  8.666 90.138 | 0.0 0 0 0
+copy16              —  7.700 90.136 | 0.1127 5 4 2
+dense               — 16.565 69.305 | 0.0523 2 2 1
+mirror              — 14.986 73.111 | 0.1164 3 5 1
+lattice             — 10.828 90.120 | 0.6332 13 23 8
+minimax             — 10.185 90.222 | 0.1376 5 5 2
+galaxy split Mali-G57 MC2 c2.mtk.avc.decoder 1920 1080 thermal [0]
+median preparation ms / scene ms / unpaced fps | atlas MAE / peak / adjacent residual peak / screen peak
+clear               —  7.566 90.140 |
+copyDense           —  8.596 90.095 | 0.0 0 0 0
+copy16              —  7.671 90.132 | 0.1127 5 4 2
+dense               — 16.617 67.060 | 0.0523 2 2 1
+mirror              — 14.188 75.808 | 0.1164 3 5 1
+minimax             —  9.453 90.097 | 0.1376 5 5 2
+split16             —  7.505 90.117 | 0.1108 5 5 2
+split32             —  7.159 90.152 | 0.1002 3 5 1
+splitGrid           —  7.470 90.120 | 0.6034 14 23 8
+galaxy stages Mali-G57 MC2 c2.mtk.avc.decoder 1920 1080 thermal [3]
+median preparation ms / scene ms / unpaced fps | atlas MAE / peak / adjacent residual peak / screen peak
+clear               —  6.250 90.169 |
+copyDense       5.902  8.696 89.982 | 0.0 0 0 0
+copy16          4.992  7.638 90.112 | 0.1127 5 4 2
+dense          12.649 15.309 78.026 | 0.0523 2 2 1
+mirror         11.400 11.581 89.684 | 0.1164 3 5 1
+halfDense       3.688  7.076 90.048 | 0.0481 1 2 1
+quarterDense    3.576  7.186 90.159 | 0.0927 1 2 1
+split32         4.402  7.459 90.138 | 0.1002 3 5 1
+split16         3.467  6.618 90.191 | 0.1108 5 5 2
+copySplit32     4.836  7.587 90.168 | 0.1049 3 4 1
+splitGrid       3.130  6.760 90.161 | 0.6034 14 23 8
+galaxy replay Mali-G57 MC2 c2.mtk.avc.decoder 1920 1080 thermal [0]
+median preparation ms / scene ms / unpaced fps | atlas MAE / peak / adjacent residual peak / screen peak
+clear               —  7.502 90.087 |
+copyDense       5.892  8.575 90.094 | 0.0 0 0 0
+copy16          4.752  7.576 90.185 | 0.1127 5 4 2
+dense          15.690 16.589 68.610 | 0.0523 2 2 1
+mirror         11.169 14.261 77.417 | 0.1164 3 5 1
+halfDense       3.457  6.954 90.101 | 0.0481 1 2 1
+quarterDense    3.377  7.276 90.098 | 0.0927 1 2 1
+split32         4.042  7.165 90.100 | 0.1002 3 5 1
+split16         3.296  7.212 90.097 | 0.1108 5 5 2
+copySplit32     4.654  7.519 90.119 | 0.1049 3 4 1
+splitGrid       2.949  7.558 90.072 | 0.6034 14 23 8
+a05s video Adreno (TM) 610 c2.qti.avc.decoder 1920 1080 thermal [0]
+median preparation ms / scene ms / unpaced fps | atlas MAE / peak / adjacent residual peak / screen peak
+clear               —  9.749 89.728 |
+copyDense           — 16.645 89.924 | 0.0 0 0 0
+copy16              — 14.438 89.978 | 0.1111 5 4 2
+dense               — 12.873 89.999 | 0.1158 3 6 2
+mirror              — 12.295 89.880 | 0.1637 4 6 2
+lattice             — 11.441 89.869 | 0.6593 17 20 7
+minimax             — 11.511 89.881 | 0.1786 6 6 2
+a05s split Adreno (TM) 610 c2.qti.avc.decoder 1920 1080 thermal [0]
+median preparation ms / scene ms / unpaced fps | atlas MAE / peak / adjacent residual peak / screen peak
+clear               —  8.439 89.888 |
+copyDense           — 12.650 90.004 | 0.0 0 0 0
+copy16              — 10.642 89.997 | 0.1112 5 4 2
+dense               — 11.768 89.935 | 0.1159 3 6 2
+mirror              —  9.528 89.967 | 0.1639 4 6 2
+minimax             — 10.797 89.865 | 0.1787 6 6 2
+split16             —  9.462 90.006 | 0.1554 6 7 2
+split32             — 10.379 89.757 | 0.1508 4 6 2
+splitGrid           — 10.101 89.886 | 0.6346 17 20 7
+a05s stages Adreno (TM) 610 c2.qti.avc.decoder 1920 1080 thermal [0]
+median preparation ms / scene ms / unpaced fps | atlas MAE / peak / adjacent residual peak / screen peak
+clear               —  9.250 89.996 |
+copyDense      10.226 17.959 89.866 | 0.0 0 0 0
+copy16          6.957 14.158 89.935 | 0.1112 5 4 2
+dense           5.067 13.506 89.804 | 0.1159 3 6 2
+mirror          3.930 12.368 89.941 | 0.1639 4 6 2
+halfDense       5.293 13.572 89.956 | 0.1091 3 6 2
+quarterDense    5.059 13.645 89.933 | 0.1567 3 6 2
+split32         3.743 12.133 89.343 | 0.1508 4 6 2
+split16         3.432 11.896 89.891 | 0.1554 6 7 2
+copySplit32     7.029 15.242 90.009 | 0.1112 3 4 2
+splitGrid       2.776 11.599 89.987 | 0.6346 17 20 7
+a05s replay Adreno (TM) 610 c2.qti.avc.decoder 1920 1080 thermal [0]
+median preparation ms / scene ms / unpaced fps | atlas MAE / peak / adjacent residual peak / screen peak
+clear               —  7.852 89.967 |
+copyDense       7.887 13.440 72.266 | 0.0 0 0 0
+copy16          6.356 11.402 89.975 | 0.1112 5 4 2
+dense           5.580 11.365 89.125 | 0.1159 3 6 2
+mirror          3.749 11.357 90.052 | 0.1639 4 6 2
+halfDense       4.294 11.387 79.155 | 0.1091 3 6 2
+quarterDense    4.845 12.582 87.569 | 0.1567 3 6 2
+split32         3.696 10.168 89.908 | 0.1508 4 6 2
+split16         3.519  9.918 86.829 | 0.1554 6 7 2
+copySplit32     5.718 11.829 79.913 | 0.1112 3 4 2
+splitGrid       2.677 10.250 89.197 | 0.6346 17 20 7
+pixel7 stages Mali-G710 c2.exynos.h264.decoder 1920 1080 thermal [0]
+median preparation ms / scene ms / unpaced fps | atlas MAE / peak / adjacent residual peak / screen peak
+clear               —  6.905 89.583 |
+copyDense       3.921  5.301 89.578 | 0.0 0 0 0
+copy16          3.060  6.604 89.532 | 0.1118 5 5 2
+dense           6.984  7.849 89.451 | 0.1168 3 6 2
+mirror          4.173  5.574 89.530 | 0.1664 4 6 2
+halfDense       2.790  5.407 89.420 | 0.1092 3 6 2
+quarterDense    3.409  5.308 89.508 | 0.1504 3 6 2
+split32         2.830  5.514 89.420 | 0.1516 4 6 2
+split16         2.704  5.425 89.576 | 0.1558 6 7 3
+copySplit32     3.183  5.734 89.526 | 0.106 3 4 1
+splitGrid       2.556  6.750 89.497 | 0.6352 17 21 7
+pixel video Mali-G715 c2.exynos.h264.decoder 1920 960 thermal [0]
+median preparation ms / scene ms / unpaced fps | atlas MAE / peak / adjacent residual peak / screen peak
+clear               —  2.885 89.333 |
+copyDense           —  3.495 89.414 | 0.0 0 0 0
+copy16              —  2.996 89.707 | 0.1109 4 7 2
+dense               —  5.122 88.941 | 0.1233 3 6 2
+mirror              —  3.983 90.232 | 0.1715 4 6 2
+lattice             —  3.632 90.092 | 0.645 18 20 9
+minimax             —  3.163 90.705 | 0.187 5 7 3
+pixel split Mali-G715 c2.exynos.h264.decoder 1920 960 thermal [0]
+median preparation ms / scene ms / unpaced fps | atlas MAE / peak / adjacent residual peak / screen peak
+clear               —  3.260 88.939 |
+copyDense           —  3.708 90.012 | 0.0 0 0 0
+copy16              —  3.558 89.967 | 0.1109 4 7 2
+dense               —  5.518 88.745 | 0.1232 3 6 2
+mirror              —  4.062 88.543 | 0.1715 4 6 2
+minimax             —  3.655 90.300 | 0.187 5 7 3
+split16             —  3.048 90.005 | 0.1585 5 7 3
+split32             —  3.156 89.348 | 0.1543 4 6 2
+splitGrid           —  3.030 89.695 | 0.6173 18 20 9
+pixel stages Mali-G715 c2.exynos.h264.decoder 1920 960 thermal [0]
+median preparation ms / scene ms / unpaced fps | atlas MAE / peak / adjacent residual peak / screen peak
+clear               —  3.208 88.380 |
+copyDense       3.317  3.756 88.560 | 0.0 0 0 0
+copy16          3.206  3.458 88.380 | 0.1109 4 7 2
+dense           4.477  5.436 88.502 | 0.1232 3 6 2
+mirror          3.542  3.829 88.416 | 0.1715 4 6 2
+halfDense       2.891  3.402 88.810 | 0.1156 3 6 2
+quarterDense    3.023  3.473 88.595 | 0.155 3 6 2
+split32         2.946  3.521 88.627 | 0.1543 4 6 2
+split16         2.902  3.406 88.803 | 0.1585 5 7 3
+copySplit32     3.118  3.357 88.698 | 0.1023 3 4 1
+splitGrid       2.899  3.371 88.233 | 0.6173 18 20 9
+galaxy feed (2343, 1080) 90 thermal {0: 90} atlas peak, MAE {'rows': [1, 0.0632], 'thin': [21, 0.4719], 'mirror': [3, 0.1668], 'minimax': [6, 0.2439]}
+gpuRows5        83.13   3.28   6.17 |  66.96   4.83   4.68 |  45.92   8.92   3.81
+gpuThin5        81.72   3.32   6.26 |  61.81   4.81   5.04 |  47.50   7.33   4.23
+gpuBox5         68.87   3.33   5.92 |  58.44   4.73   4.80 |  44.03   8.88   4.12
+gpuEngine5      66.96   3.25   5.14 |  50.22   5.01   4.67 |  41.92   9.79   3.70
+gpuMirror5      68.88   3.34   6.00 |  58.80   4.80   4.88 |  45.48   8.49   4.21
+gpuClear        88.46   2.99   5.64 |  69.87   4.41   8.31 |  57.39   6.98   9.11
+clear           89.28   4.26   7.21 |  67.91   6.02  11.70 |  59.16   7.32   8.88
+box5            64.71   4.95   7.36 |  51.56   6.69   7.10 |  37.37  10.36   6.84
+gpuCopy5        69.37   3.44   8.28 |  65.15   4.87   4.64 |  42.86   9.74   3.72
+gpuMinimax5     69.87   3.21   5.88 |  57.06   4.90   4.85 |  44.43   8.09   4.31
+galaxy strip (2343, 1080) 90 thermal {0: 90} atlas peak, MAE {'rows': [1, 0.0632], 'thin': [21, 0.4719], 'mirror': [3, 0.1668], 'minimax': [6, 0.2439], 'all': [1, 0.0632], 'strip': [3, 0.166]}
+gpuRows5        83.84   3.23   6.30 |  65.16   4.92   4.79 |  43.63   9.21   3.83
+gpuThin5        81.03   3.29   6.18 |  61.42   4.90   5.07 |  48.21   8.14   4.28
+gpuBox5         67.91   3.40   5.62 |  56.39   5.02   4.91 |  43.43   8.77   4.31
+gpuEngine5      66.05   3.47   5.17 |  50.48   4.93   4.73 |  42.11   9.46   3.82
+gpuMirror5      68.39   3.33   5.66 |  57.39   4.94   4.96 |  44.23   8.71   4.30
+gpuClear        88.46   2.90   5.57 |  69.87   4.44   8.05 |  57.40   6.92   9.46
+clear           88.46   3.94   7.35 |  67.91   5.52  12.04 |  58.80   7.13   9.12
+box5            65.15   4.98   7.81 |  52.40   6.61   7.07 |  37.37  10.36   6.75
+gpuAll5         76.53   3.44   6.98 |  68.38   4.76   4.89 |  49.20   7.10   4.67
+gpuStrip5       82.41   3.24   6.68 |  68.87   4.99   4.99 |  50.22   6.86   4.66
+Full output peak, MAE and percentage over 4 codes {'gpuBound5': [1, 0.001692, 0.0], 'gpuFused5': [31, 0.001703, 7.1e-05], 'gpuQuick5': [31, 0.019456, 7.1e-05], 'gpuEngineBound5': [31, 0.066289, 0.005612]}
+galaxy live (2343, 1080) 90 thermal {0: 54} atlas peak, MAE {'rows': [1, 0.0632], 'thin': [21, 0.4719], 'mirror': [3, 0.1668], 'minimax': [6, 0.2439], 'all': [1, 0.0632], 'strip': [3, 0.166]}
+gpuBox5         44.23   8.42   4.24 |  33.12   3.65   6.13
+gpuEngine5      43.63   9.61   3.88 |  32.55   3.75   6.11
+gpuAll5         50.22   7.11   4.70
+gpuStrip5       51.29   6.83   4.80
+gpuOpen5        43.44   8.95   4.27 |  33.09   3.85   6.05
+gpuBound5       44.64   9.44   3.92 |  33.87   3.70   5.91
+gpuFlat5        57.40   7.00   4.86
+gpuFused5       59.89   6.90   4.68
+gpuQuick5       61.03   7.06   4.88 |  34.10   3.68   6.07
+gpuEngineBound5  59.15   6.31   4.29 |  33.20   3.72   6.08
+gpuClear        57.74   6.85   9.27 |  34.62   3.34  10.17
+Full output peak, MAE and percentage over 4 codes {'gpuBound5': [1, 0.001692, 0.0], 'gpuFused5': [31, 0.001703, 7.1e-05], 'gpuQuick5': [31, 0.019456, 7.1e-05], 'gpuEngineBound5': [31, 0.066289, 0.005612], 'gpuJoined5': [31, 0.001703, 7.1e-05]}
+galaxy live-b (2343, 1080) 90 thermal {0: 60} atlas peak, MAE {'rows': [1, 0.0632], 'thin': [21, 0.4719], 'mirror': [3, 0.1668], 'minimax': [6, 0.2439], 'all': [1, 0.0632], 'strip': [3, 0.166], 'combined': [0, 0.0]}
+gpuBox5         44.23   9.33   4.48 |  33.10   3.69   6.02 |  90.12   3.25   4.32
+gpuEngine5      41.92   9.68   3.59 |  90.12   3.16   3.66
+gpuBound5       33.86   3.60   5.89 |  90.12   3.39   4.41
+gpuFused5       59.89   6.72   4.71
+gpuQuick5       61.03   7.04   4.83 |  34.12   3.65   5.97 |  90.12   3.43   4.59
+gpuEngineBound5  58.80   6.25   4.29 |  33.49   3.78   6.09 |  90.12   3.24   3.86
+gpuJoined5      59.16   7.10   4.73 |  33.79   3.54   6.06 |  90.12   3.54   4.58
+gpuClear        57.74   6.71   9.27 |  34.54   3.36  10.12 |  90.12   2.94   5.08
+a05s feed (2400, 1080) 90 thermal {0: 90} atlas peak, MAE {'rows': [1, 0.0598], 'thin': [21, 0.3888], 'mirror': [3, 0.1625], 'minimax': [5, 0.2381]}
+gpuRows5        67.34   1.42   5.84 |  43.18   2.62   6.08 |  22.39   4.73   6.51
+gpuThin5        69.28   1.45   6.59 |  54.72   2.31   5.46 |  28.66   4.67   6.01
+gpuBox5         42.42   1.54   5.68 |  32.21   2.43   5.93 |  17.67   4.82   7.07
+gpuEngine5      43.57   1.53   5.57 |  31.99   2.45   5.89 |  17.45   4.80   7.25
+gpuMirror5      46.30   1.51   5.54 |  34.15   2.46   5.78 |  18.27   5.08   7.23
+gpuClear        83.74   1.89  10.26 |  65.07   3.22  11.53 |  35.93   4.37   6.16
+clear           84.47   3.74   8.95 |  68.78   4.29  11.02 |  35.27   5.26   6.59
+box5            39.63   2.62   6.95 |  30.67   3.57   7.15 |  16.41   6.11   8.40
+gpuCopy5        38.83   1.52   5.74 |  23.84   2.41   6.07 |  13.36   5.08   8.01
+gpuMinimax5     46.75   1.49   5.46 |  34.64   2.37   5.80 |  18.41   4.74   7.01
+a05s strip (2400, 1080) 90 thermal {0: 90} atlas peak, MAE {'rows': [1, 0.0598], 'thin': [21, 0.3888], 'mirror': [3, 0.1625], 'minimax': [5, 0.2381], 'all': [1, 0.0595], 'strip': [3, 0.1653]}
+gpuRows5        67.82   1.43   5.92 |  46.52   2.37   5.57 |  22.55   4.90   6.49
+gpuThin5        69.78   1.44   6.52 |  54.41   2.33   5.48 |  28.58   4.58   6.02
+gpuBox5         42.05   1.54   5.67 |  31.89   2.49   5.91 |  17.70   4.90   6.99
+gpuEngine5      42.99   1.54   5.55 |  31.68   2.50   5.87 |  17.70   4.82   7.16
+gpuMirror5      46.08   1.50   5.50 |  34.39   2.44   5.77 |  18.34   4.88   6.93
+gpuClear        83.01   1.93  10.30 |  65.51   3.31  11.59 |  35.53   4.52   6.17
+clear           82.31   3.77   9.00 |  69.28   4.25  11.01 |  35.02   5.44   6.63
+box5            39.96   2.65   6.98 |  30.38   3.65   7.16 |  17.14   6.09   8.48
+gpuAll5         60.95   1.48   7.90 |  49.38   2.33   6.41 |  27.75   4.80   6.03
+gpuStrip5       66.87   1.46   6.20 |  52.34   2.33   5.42 |  28.08   4.77   5.98
+Full output peak, MAE and percentage over 4 codes {'gpuBound5': [2, 0.002662, 0.0], 'gpuFused5': [41, 0.002674, 6.7e-05], 'gpuQuick5': [41, 0.018884, 6.7e-05], 'gpuEngineBound5': [41, 0.065389, 0.005455]}
+a05s live (2400, 1080) 90 thermal {0: 54} atlas peak, MAE {'rows': [1, 0.0598], 'thin': [21, 0.3888], 'mirror': [3, 0.1625], 'minimax': [5, 0.2381], 'all': [1, 0.0595], 'strip': [3, 0.1653]}
+gpuBox5         17.67   4.77   7.14 |  16.08   2.08  20.34
+gpuEngine5      17.87   4.74   7.21 |  16.13   2.03  22.84
+gpuAll5         28.16   4.46   6.05
+gpuStrip5       28.32   4.46   6.00
+gpuOpen5        17.93   4.72   7.02 |  16.13   2.03  22.04
+gpuBound5       17.90   4.82   7.12 |  16.27   2.05  24.36
+gpuFlat5        33.79   4.67  10.28
+gpuFused5       34.15   4.64   9.92
+gpuQuick5       36.20   4.58  10.23 |  16.69   2.01  22.07
+gpuEngineBound5  34.64   4.68  10.25 |  16.38   2.35  20.59
+gpuClear        36.34   4.26   5.92 |  17.14   5.92  37.05
+Full output peak, MAE and percentage over 4 codes {'gpuBound5': [2, 0.002662, 0.0], 'gpuFused5': [41, 0.002674, 6.7e-05], 'gpuQuick5': [41, 0.018884, 6.7e-05], 'gpuEngineBound5': [41, 0.065389, 0.005455], 'gpuJoined5': [41, 0.002674, 6.7e-05]}
+a05s live-b (2400, 1080) 90 thermal {0: 60} atlas peak, MAE {'rows': [1, 0.0598], 'thin': [21, 0.3888], 'mirror': [3, 0.1625], 'minimax': [5, 0.2381], 'all': [1, 0.0595], 'strip': [3, 0.1653], 'combined': [0, 0.0]}
+gpuBox5         18.00   4.61   7.02 |  16.16   2.30  19.61 |  45.42   1.45   5.58
+gpuEngine5      17.80   4.62   7.11 |  47.20   1.48   5.41
+gpuBound5       16.27   2.27  19.17 |  45.42   1.49   5.58
+gpuFused5       34.64   4.46  10.03
+gpuQuick5       36.62   4.46  10.40 |  16.72   2.35  19.55 |  49.38   1.47   5.37
+gpuEngineBound5  35.15   4.49  10.30 |  16.38   2.39  19.01 |  46.97   1.53   5.41
+gpuJoined5      35.02   4.51  10.92 |  16.35   2.38  19.43 |  48.88   1.47   5.37
+gpuClear        36.34   4.19   5.81 |  17.17   6.26  36.76 |  62.94   2.11  13.80
+pixel7 feed (2264, 1080) 90 thermal {0: 90} atlas peak, MAE {'rows': [1, 0.0892], 'thin': [36, 0.6149], 'mirror': [3, 0.1843], 'minimax': [5, 0.252]}
+gpuRows5        90.32   2.91   2.48 |  90.33   3.93   1.79 |  90.33   4.92   1.16
+gpuThin5        90.32   3.51   2.50 |  90.33   3.94   1.94 |  90.29   4.51   1.38
+gpuBox5         90.34   2.80   2.21 |  90.32   3.90   1.82 |  90.33   4.65   1.28
+gpuEngine5      90.33   2.72   1.92 |  90.32   3.98   1.59 |  90.33   4.60   1.11
+gpuMirror5      90.32   3.20   2.43 |  90.31   3.91   1.96 |  90.33   4.68   1.35
+gpuClear        90.32   2.82   3.51 |  90.32   3.51   2.54 |  90.34   4.65   1.62
+clear           90.31   3.69   5.43 |  90.32   4.51   4.04 |  90.31   4.85   2.63
+box5            90.31   4.19   3.62 |  90.32   3.95   3.30 |  90.33   5.06   2.25
+gpuCopy5        90.32   2.66   2.18 |  90.33   4.10   1.66 |  90.32   4.73   1.10
+gpuMinimax5     90.33   3.13   2.45 |  90.33   3.87   1.95 |  90.31   4.70   1.33
+pixel7 strip (2264, 1080) 90 thermal {0: 90} atlas peak, MAE {'rows': [1, 0.0892], 'thin': [36, 0.6149], 'mirror': [3, 0.1843], 'minimax': [5, 0.252], 'all': [1, 0.0892], 'strip': [3, 0.1889]}
+gpuRows5        90.05   3.16   2.54 |  90.05   3.92   1.98 |  90.04   5.04   1.20
+gpuThin5        90.05   3.09   2.58 |  90.05   3.97   2.03 |  90.04   4.87   1.42
+gpuBox5         90.05   3.02   2.29 |  90.03   3.94   1.96 |  90.06   4.85   1.32
+gpuEngine5      90.04   2.56   2.08 |  90.04   3.86   1.65 |  90.04   4.86   1.13
+gpuMirror5      90.04   3.15   2.41 |  90.04   3.71   2.04 |  90.04   4.73   1.39
+gpuClear        90.05   2.83   3.51 |  90.04   3.76   2.75 |  90.06   4.58   1.59
+clear           90.05   3.58   5.44 |  90.04   3.99   3.61 |  90.04   5.17   2.76
+box5            90.05   4.27   3.62 |  90.05   4.29   3.22 |  90.04   5.43   2.30
+gpuAll5         90.05   3.19   2.57 |  90.05   3.91   2.13 |  90.06   4.77   1.45
+gpuStrip5       90.06   3.04   2.60 |  90.06   3.87   2.11 |  90.03   4.98   1.45
+Full output peak, MAE and percentage over 4 codes {'gpuBound5': [1, 0.001537, 0.0], 'gpuFused5': [37, 0.538434, 4.6e-05], 'gpuQuick5': [37, 0.555507, 4.6e-05], 'gpuEngineBound5': [37, 0.602037, 0.007105]}
+pixel7 live (2264, 1080) 90 thermal {0: 54} atlas peak, MAE {'rows': [1, 0.0892], 'thin': [36, 0.6149], 'mirror': [3, 0.1843], 'minimax': [5, 0.252], 'all': [1, 0.0892], 'strip': [3, 0.1889]}
+gpuBox5         90.26   4.73   1.13 |  84.72   2.84   2.49
+gpuEngine5      90.30   3.57   1.09 |  84.68   2.50   2.15
+gpuAll5         90.27   4.25   1.26
+gpuStrip5       90.27   4.67   1.41
+gpuOpen5        90.27   3.80   1.14 |  84.71   2.92   2.66
+gpuBound5       90.26   4.83   1.08 |  84.74   2.57   2.62
+gpuFlat5        90.28   4.55   1.48
+gpuFused5       90.28   4.01   1.43
+gpuQuick5       90.27   4.80   1.67 |  86.24   3.18   2.72
+gpuEngineBound5  90.27   4.48   1.56 |  84.74   2.67   2.19
+gpuClear        90.28   4.59   1.41 |  87.05   2.13   2.33
+Full output peak, MAE and percentage over 4 codes {'gpuBound5': [1, 0.001537, 0.0], 'gpuFused5': [37, 0.538434, 4.6e-05], 'gpuQuick5': [37, 0.555507, 4.6e-05], 'gpuEngineBound5': [37, 0.602037, 0.007105], 'gpuJoined5': [37, 0.538434, 4.6e-05]}
+pixel7 live-b (2264, 1080) 90 thermal {0: 60} atlas peak, MAE {'rows': [1, 0.0892], 'thin': [36, 0.6149], 'mirror': [3, 0.1843], 'minimax': [5, 0.252], 'all': [1, 0.0892], 'strip': [3, 0.1889], 'combined': [0, 0.0]}
+gpuBox5         90.24   4.71   1.12 |  84.69   2.84   2.65 |  90.26   3.24   2.27
+gpuEngine5      90.25   4.25   1.11 |  90.23   2.72   1.79
+gpuBound5       84.71   2.72   2.29 |  90.23   3.22   2.12
+gpuFused5       90.23   5.03   1.47
+gpuQuick5       90.23   5.12   1.58 |  85.44   2.20   1.51 |  90.24   3.39   2.61
+gpuEngineBound5  90.24   4.84   1.45 |  84.70   2.78   2.39 |  90.23   2.73   1.85
+gpuJoined5      90.25   4.96   1.59 |  85.45   3.08   2.45 |  90.24   3.03   2.23
+gpuClear        90.23   5.00   1.51 |  86.98   2.66   3.26 |  90.24   3.08   2.79
+pixel feed (2142, 960) 120 thermal {0: 90} atlas peak, MAE {'rows': [10, 0.2386], 'thin': [14, 0.6657], 'mirror': [9, 0.2862], 'minimax': [10, 0.3489]}
+gpuRows5       118.94   2.24   2.03 | 118.94   2.70   1.52 | 116.78   3.76   1.07
+gpuThin5       120.06   2.27   2.04 | 120.04   3.35   1.95 | 118.95   3.80   1.19
+gpuBox5        120.04   2.37   1.95 | 118.95   2.76   1.63 | 120.05   3.60   1.09
+gpuEngine5     120.04   2.09   1.70 | 118.94   2.26   1.35 | 118.95   3.61   1.07
+gpuMirror5     118.94   2.41   2.02 | 120.05   2.77   1.62 | 118.94   3.64   1.11
+gpuClear       120.05   2.20   2.53 | 115.73   3.23   2.18 | 118.94   4.29   1.47
+clear          118.94   2.98   4.66 | 117.86   3.41   4.04 | 120.04   4.10   2.50
+box5           118.94   2.38   3.15 | 118.96   2.81   2.85 | 118.94   3.77   1.98
+gpuCopy5       120.05   2.25   1.61 | 120.05   2.49   1.46 | 116.79   3.80   1.01
+gpuMinimax5    118.94   2.36   2.02 | 120.05   2.70   1.66 | 120.05   3.66   1.14
+pixel strip (2142, 960) 120 thermal {0: 90} atlas peak, MAE {'rows': [10, 0.2386], 'thin': [14, 0.6657], 'mirror': [9, 0.2862], 'minimax': [10, 0.3489], 'all': [9, 0.2335], 'strip': [8, 0.3027]}
+gpuRows5       120.05   2.23   2.01 | 120.06   2.55   1.35 | 118.95   3.60   1.06
+gpuThin5       118.96   2.50   1.94 | 118.96   2.87   1.64 | 116.78   3.90   1.21
+gpuBox5        118.95   2.30   2.01 | 118.95   2.77   1.61 | 115.75   4.17   1.14
+gpuEngine5     118.95   2.25   1.85 | 120.05   2.40   1.29 | 118.95   3.57   0.97
+gpuMirror5     120.05   2.40   2.05 | 120.06   2.48   1.41 | 118.94   3.76   1.13
+gpuClear       117.85   2.57   2.91 | 116.79   3.14   2.09 | 118.94   4.38   1.40
+clear          120.05   2.96   4.48 | 120.04   3.09   3.47 | 118.96   4.23   2.50
+box5           120.05   2.46   3.28 | 120.05   2.85   2.87 | 120.06   3.68   1.92
+gpuAll5        117.87   2.30   2.03 | 117.85   3.46   2.04 | 120.04   3.68   1.16
+gpuStrip5      118.95   2.43   2.01 | 120.05   2.86   1.79 | 117.85   3.87   1.20
+Full output peak, MAE and percentage over 4 codes {'gpuBound5': [9, 0.010359, 0.000473], 'gpuFused5': [42, 0.61682, 0.018467], 'gpuQuick5': [42, 0.635158, 0.018629], 'gpuEngineBound5': [42, 0.695319, 0.04689]}
+pixel live (2142, 960) 120 thermal {0: 54} atlas peak, MAE {'rows': [10, 0.2386], 'thin': [14, 0.6657], 'mirror': [9, 0.2862], 'minimax': [10, 0.3489], 'all': [9, 0.2335], 'strip': [8, 0.3027]}
+gpuBox5        120.04   3.53   0.89 | 116.78   1.39   1.00
+gpuEngine5     120.05   3.25   0.77 | 115.71   1.26   1.00
+gpuAll5        120.04   3.38   0.96
+gpuStrip5      120.05   3.36   0.96
+gpuOpen5       120.05   3.28   0.87 | 116.78   2.02   0.99
+gpuBound5      120.05   3.33   0.85 | 116.78   1.31   1.04
+gpuFlat5       120.05   3.28   0.88
+gpuFused5      120.05   3.28   0.89
+gpuQuick5      120.05   3.26   0.88 | 118.94   1.33   1.02
+gpuEngineBound5 120.05   3.19   0.91 | 116.77   1.26   1.14
+gpuClear       120.05   3.17   0.95 | 118.93   1.22   1.34
+Full output peak, MAE and percentage over 4 codes {'gpuBound5': [9, 0.010359, 0.000473], 'gpuFused5': [42, 0.61682, 0.018467], 'gpuQuick5': [42, 0.635158, 0.018629], 'gpuEngineBound5': [42, 0.695319, 0.04689], 'gpuJoined5': [42, 0.61682, 0.018467]}
+pixel live-b (2142, 960) 120 thermal {0: 60} atlas peak, MAE {'rows': [10, 0.2386], 'thin': [14, 0.6657], 'mirror': [9, 0.2862], 'minimax': [10, 0.3489], 'all': [9, 0.2335], 'strip': [8, 0.3027], 'combined': [0, 0.0]}
+gpuBox5        118.94   3.56   1.07 | 116.78   2.14   2.07 | 120.04   2.25   2.00
+gpuEngine5     114.70   3.63   1.00 | 120.05   2.43   1.76
+gpuBound5      115.72   2.16   1.86 | 120.04   2.30   2.02
+gpuFused5      117.84   4.70   1.52
+gpuQuick5      116.77   4.67   1.50 | 118.95   2.26   1.86 | 118.93   2.18   2.02
+gpuEngineBound5 118.93   4.29   1.35 | 116.79   2.15   2.12 | 120.06   2.21   2.08
+gpuJoined5     115.72   5.66   1.66 | 117.84   2.09   2.01 | 118.96   2.21   1.84
+gpuClear       120.05   4.22   1.14 | 118.95   2.27   2.35 | 118.94   1.87   2.25
+Apple A18 Pro GPU Version 18.3.2 (Build 22D82) thermal states [0]
+GPU microseconds | scene per round | scene | prep | atlas MAE, peak, temporal peak, screen peak
+clear         642.40  655.02  653.25 |  653.25
+rgbDense     1494.77 1608.71 1597.42 | 1597.42 |  936.69 | 0.0000 0 0 0
+planes        841.02  811.23  814.54 |  814.54 |  182.12 | 0.0579 2 2 1
+thinY         825.75  806.92  820.94 |  820.94 |  164.67 | 0.0818 4 6 2
+thinUV        809.60  812.00  813.87 |  812.00 |  150.15 | 0.0844 5 5 2
+thinBoth      807.81  783.92  795.81 |  795.81 |  145.17 | 0.1038 5 6 2
+pairedDense   810.56  832.69  813.25 |  813.25 |  187.17 | 0.0509 1 2 1
+lattice       758.96  758.98  751.02 |  758.96 |   97.69 | 0.5882 13 22 8
+laneGrid      757.44  766.21  783.12 |  766.21 |  109.73 | 0.5882 13 22 8
+lane16        762.69  792.27  784.23 |  784.23 |  171.37 | 0.0938 5 7 2
+lane32        777.83  811.31  807.90 |  807.90 |  143.54 | 0.0762 4 6 2
+Apple A18 Pro GPU Version 18.3.2 (Build 22D82) thermal states [0]
+GPU microseconds | scene per round | scene | prep | atlas MAE, peak, temporal peak, screen peak
+clear         644.98  640.75  639.25 |  640.75
+rgbDense     1563.60 1567.56 1603.71 | 1567.56 |  934.02 | 0.0000 0 0 0
+planes        819.00  795.96  809.40 |  809.40 |  163.58 | 0.0579 2 2 1
+thinY         807.15  799.04  806.42 |  806.42 |  167.10 | 0.0818 4 6 2
+thinUV        788.63  799.90  814.60 |  799.90 |  143.15 | 0.0844 5 5 2
+thinBoth      786.44  791.15  784.15 |  786.44 |  127.29 | 0.1038 5 6 2
+pairedDense   816.58  801.58  812.13 |  812.13 |  164.92 | 0.0509 1 2 1
+lattice       736.15  742.42  744.88 |  742.42 |   93.83 | 0.5882 13 22 8
+laneGrid      746.31  753.46  776.31 |  753.46 |  106.46 | 0.5882 13 22 8
+lane16        770.00  801.35  781.87 |  781.87 |  140.58 | 0.0938 5 7 2
+lane32        772.19  790.08  815.69 |  790.08 |  132.52 | 0.0762 4 6 2
+Apple A18 Pro GPU Version 18.3.2 (Build 22D82) thermal states [0]
+GPU microseconds | scene per round | scene | atlas MAE, peak, temporal peak, screen peak
+clear         620.33  630.21  630.54 |  630.21
+rgbDense     1658.67 1582.94 1613.44 | 1613.44 | 0.0000 0 0 0
+planes        774.98  825.44  837.54 |  825.44 | 0.0579 2 2 1
+pairedDense   781.42  824.54  834.77 |  824.54 | 0.0509 1 2 1
+lane16        744.25  801.10  814.65 |  801.10 | 0.0938 5 7 2
+lattice       726.29  737.60  743.00 |  737.60 | 0.5882 13 22 8
+triangle      756.42  810.25  835.42 |  810.25 | 0.0579 2 2 1
+cellRGB      1637.52 1566.29 1596.00 | 1596.00 | 0.0000 0 0 1
+cellPlanes    700.90  780.62  816.62 |  780.62 | 0.0579 2 2 1
+cellPaired    709.38  781.60  819.81 |  781.60 | 0.0509 1 2 1
+cell16        669.29  756.19  801.62 |  756.19 | 0.0938 5 7 2
+cellGrid      640.54  700.10  731.27 |  700.10 | 0.5882 13 22 8
+planeDraw     729.06  783.69  790.21 |  783.69 | 0.0579 2 2 1
+boundedDraw   636.35  702.58  717.60 |  702.58 | 0.0579 2 2 1
+RGBA peak and channel count differing from planes across all 128 frames {'triangle': [1, 2099], 'cellPlanes': [1, 24240], 'planeDraw': [1, 2099], 'boundedDraw': [1, 2099]}
+boundedDraw vs planes 14.88% saved, 3/3 round medians lower
+boundedDraw vs planeDraw 10.35% saved, 3/3 round medians lower
+boundedDraw vs cellPlanes 10.00% saved, 3/3 round medians lower
+Apple A18 Pro GPU Version 18.3.2 (Build 22D82) thermal states [0]
+GPU microseconds | scene per round | scene | atlas MAE, peak, temporal peak, screen peak
+clear         657.85  635.69  643.17 |  643.17
+rgbDense     1685.21 1608.29 1602.00 | 1608.29 | 0.0000 0 0 0
+planes        870.12  837.81  853.90 |  853.90 | 0.0579 2 2 1
+pairedDense   866.85  846.42  851.44 |  851.44 | 0.0509 1 2 1
+lane16        837.27  816.06  827.63 |  827.63 | 0.0938 5 7 2
+lattice       773.35  751.75  759.50 |  759.50 | 0.5882 13 22 8
+triangle      870.79  845.83  861.62 |  861.62 | 0.0579 2 2 1
+cellRGB      1638.21 1605.69 1601.44 | 1605.69 | 0.0000 0 0 1
+cellPlanes    865.75  817.31  846.83 |  846.83 | 0.0579 2 2 1
+cellPaired    877.29  826.71  840.04 |  840.04 | 0.0509 1 2 1
+cell16        830.75  790.71  817.54 |  817.54 | 0.0938 5 7 2
+cellGrid      773.58  737.75  746.83 |  746.83 | 0.5882 13 22 8
+planeDraw     817.77  800.25  805.00 |  805.00 | 0.0579 2 2 1
+boundedDraw   755.19  717.35  738.60 |  738.60 | 0.0579 2 2 1
+RGBA peak and channel count differing from planes across all 128 frames {'triangle': [1, 2099], 'cellPlanes': [1, 24240], 'planeDraw': [1, 2099], 'boundedDraw': [1, 2099]}
+boundedDraw vs planes 13.50% saved, 3/3 round medians lower
+boundedDraw vs planeDraw 8.25% saved, 3/3 round medians lower
+boundedDraw vs cellPlanes 12.78% saved, 3/3 round medians lower
+Version 18.3.2 (Build 22D82) display Hz 120.0 maximum Hz 120
+iphone16pro feed (2622, 1206) 120 thermal {0: 90} atlas peak, MAE {'rows': [1, 0.0351], 'thin': [21, 0.5278], 'mirror': [3, 0.1346], 'minimax': [6, 0.2244]}
+gpuRows5       119.98   1.50   0.67 | 119.98   1.74   0.68 | 119.98   2.49   0.96
+gpuThin5       119.98   1.51   0.74 | 119.98   1.70   0.65 | 119.98   2.52   1.01
+gpuBox5        119.98   1.36   0.96 | 119.98   1.78   0.87 | 119.98   2.36   0.51
+gpuEngine5     119.98   1.22   1.02 | 119.98   1.56   0.89 | 119.98   0.69   0.16
+gpuMirror5     119.98   1.27   0.98 | 119.98   1.74   0.87 | 119.98   2.61   0.68
+gpuClear       119.98   0.89   0.73 | 119.98   1.53   0.83 | 119.98   2.27   0.89
+clear          119.98   1.50   1.43 | 119.98   2.26   1.28 | 119.98   2.91   1.57
+box5           119.98   1.83   1.74 | 119.98   2.32   1.63 | 119.98   2.71   0.91
+gpuCopy5       119.98   1.17   0.90 | 119.98   1.79   0.63 | 119.98   0.89   0.17
+gpuMinimax5    119.98   1.16   0.93 | 119.98   1.67   0.71 | 119.98   2.54   0.76
+Version 18.3.2 (Build 22D82) display Hz 120.0 maximum Hz 120
+iphone16pro strip (2622, 1206) 120 thermal {0: 90} atlas peak, MAE {'rows': [1, 0.0351], 'thin': [21, 0.5278], 'mirror': [3, 0.1346], 'minimax': [6, 0.2244], 'all': [1, 0.0351], 'strip': [4, 0.1389]}
+gpuRows5       119.98   1.61   0.72 | 119.98   1.83   0.73 | 119.98   2.42   0.78
+gpuThin5       119.98   1.59   0.77 | 119.98   1.79   0.74 | 119.98   2.66   1.10
+gpuBox5        119.98   1.52   0.98 | 119.98   1.89   0.98 | 119.98   1.23   0.28
+gpuEngine5     119.98   1.38   1.06 | 119.98   1.75   0.99 | 119.98   0.77   0.16
+gpuMirror5     119.98   1.41   1.04 | 119.98   1.91   1.00 | 119.98   2.26   0.50
+gpuClear       119.98   0.96   0.79 | 119.98   1.65   0.92 | 119.98   2.45   1.07
+clear          119.98   1.60   1.44 | 119.98   2.42   1.28 | 119.98   3.00   1.55
+box5           119.98   2.15   1.80 | 119.98   2.49   1.61 | 119.98   1.47   0.49
+gpuAll5        119.98   1.65   0.74 | 119.98   1.79   0.77 | 119.98   2.52   1.09
+gpuStrip5      119.98   1.56   0.78 | 119.98   1.81   0.77 | 119.98   2.67   1.12
+Version 18.3.2 (Build 22D82) display Hz 120.0 maximum Hz 120
+Full output peak, MAE and percentage over 4 codes {'gpuBound5': [2, 0.001707, 0.0], 'gpuFused5': [39, 0.49785, 8.4e-05], 'gpuQuick5': [39, 0.514712, 8.4e-05], 'gpuEngineBound5': [39, 0.577699, 0.02328]}
+iphone16pro live (2622, 1206) 120 thermal {0: 54} atlas peak, MAE {'rows': [1, 0.0351], 'thin': [21, 0.5278], 'mirror': [3, 0.1346], 'minimax': [6, 0.2244], 'all': [1, 0.0351], 'strip': [4, 0.1389]}
+gpuBox5        119.98   2.29   0.59 | 119.98   1.19   0.87
+gpuEngine5     119.98   0.78   0.18 | 119.98   1.02   0.83
+gpuAll5        119.98   2.48   1.03
+gpuStrip5      119.98   2.49   1.03
+gpuOpen5       119.98   1.96   0.37 | 119.98   1.21   0.86
+gpuBound5      119.98   2.46   0.62 | 119.98   1.23   0.96
+gpuFlat5       119.98   2.04   0.88
+gpuFused5      119.98   2.10   0.90
+gpuQuick5      119.98   2.18   0.90 | 119.98   1.21   0.98
+gpuEngineBound5 119.98   1.98   0.88 | 119.98   1.02   0.79
+gpuClear       119.98   2.32   0.86 | 119.98   1.04   0.88
+Version 18.3.2 (Build 22D82) display Hz 120.0 maximum Hz 120
+Full output peak, MAE and percentage over 4 codes {'gpuBound5': [2, 0.001707, 0.0], 'gpuFused5': [39, 0.49785, 8.4e-05], 'gpuQuick5': [39, 0.514712, 8.4e-05], 'gpuEngineBound5': [39, 0.577699, 0.02328], 'gpuJoined5': [39, 0.49785, 8.4e-05]}
+iphone16pro live-b (2622, 1206) 120 thermal {0: 34, 1: 26} atlas peak, MAE {'rows': [1, 0.0351], 'thin': [21, 0.5278], 'mirror': [3, 0.1346], 'minimax': [6, 0.2244], 'all': [1, 0.0351], 'strip': [4, 0.1389], 'combined': [0, 0.0]}
+gpuBox5        119.98   2.42   0.62 | 119.98   1.22   0.86 | 119.98   1.18   0.91
+gpuEngine5     119.98   0.69   0.17 | 119.98   1.12   1.10
+gpuBound5      119.98   1.25   0.94 | 119.98   1.22   0.85
+gpuFused5      119.98   2.15   0.90
+gpuQuick5      119.98   2.16   0.92 | 119.98   1.20   0.93 | 119.98   1.20   0.97
+gpuEngineBound5 119.98   2.04   0.86 | 119.98   1.06   0.81 | 119.98   1.20   1.07
+gpuJoined5     119.98   2.10   0.87 | 119.98   1.19   0.92 | 119.98   1.21   0.90
+gpuClear       119.98   2.32   0.88 | 119.98   1.03   0.90 | 119.98   0.94   0.84
+Apple A15 GPU Version 26.3.1 (Build 23D8133) thermal states [0]
+GPU microseconds | scene per round | scene | prep | atlas MAE, peak, temporal peak, screen peak
+clear        1277.52 1277.44 1278.42 | 1277.52
+rgbDense     2187.46 2180.79 2171.08 | 2180.79 |  972.31 | 0.0000 0 0 0
+planes       1507.67 1507.15 1507.85 | 1507.67 |  219.19 | 0.0579 2 2 1
+thinY        1472.81 1472.65 1473.40 | 1472.81 |  184.79 | 0.0818 4 6 2
+thinUV       1495.31 1492.67 1493.35 | 1493.35 |  204.42 | 0.0844 5 5 2
+thinBoth     1454.37 1454.27 1454.13 | 1454.27 |  165.75 | 0.1038 5 6 2
+pairedDense  1523.04 1521.85 1521.85 | 1521.85 |  233.81 | 0.0509 1 2 1
+lattice      1432.73 1430.33 1431.08 | 1431.08 |  143.31 | 0.5882 13 22 8
+laneGrid     1428.83 1427.42 1428.13 | 1428.13 |  139.75 | 0.5882 13 22 8
+lane16       1467.13 1466.04 1466.58 | 1466.58 |  178.87 | 0.0938 5 7 2
+lane32       1481.98 1480.33 1480.73 | 1480.73 |  192.94 | 0.0762 4 6 2
+Apple A15 GPU Version 26.3.1 (Build 23D8133) thermal states [0]
+GPU microseconds | scene per round | scene | prep | atlas MAE, peak, temporal peak, screen peak
+clear        1277.27 1277.33 1277.50 | 1277.33
+rgbDense     2194.13 2184.48 2180.35 | 2184.48 |  971.27 | 0.0000 0 0 0
+planes       1506.02 1509.31 1509.77 | 1509.31 |  221.00 | 0.0579 2 2 1
+thinY        1472.25 1476.50 1474.50 | 1474.50 |  186.96 | 0.0818 4 6 2
+thinUV       1492.81 1496.27 1496.75 | 1496.27 |  207.19 | 0.0844 5 5 2
+thinBoth     1453.56 1456.69 1456.79 | 1456.69 |  167.79 | 0.1038 5 6 2
+pairedDense  1521.77 1525.21 1524.50 | 1524.50 |  236.40 | 0.0509 1 2 1
+lattice      1431.52 1435.42 1432.83 | 1432.83 |  145.63 | 0.5882 13 22 8
+laneGrid     1427.85 1434.75 1431.98 | 1431.98 |  143.27 | 0.5882 13 22 8
+lane16       1466.54 1471.06 1468.04 | 1468.04 |  180.75 | 0.0938 5 7 2
+lane32       1481.04 1489.56 1486.77 | 1486.77 |  197.65 | 0.0762 4 6 2
+Apple A15 GPU Version 26.3.1 (Build 23D8133) thermal states [0]
+GPU microseconds | scene per round | scene | atlas MAE, peak, temporal peak, screen peak
+clear        1278.02 1278.83 1278.02 | 1278.02
+rgbDense     2207.71 2205.65 2194.25 | 2205.65 | 0.0000 0 0 0
+planes       1506.69 1512.00 1508.73 | 1508.73 | 0.0579 2 2 1
+pairedDense  1521.98 1525.69 1524.48 | 1524.48 | 0.0509 1 2 1
+lane16       1465.88 1471.27 1467.67 | 1467.67 | 0.0938 5 7 2
+lattice      1432.42 1435.83 1433.69 | 1433.69 | 0.5882 13 22 8
+triangle     1627.33 1632.19 1630.13 | 1630.13 | 0.0579 2 2 1
+cellRGB      2000.10 1995.31 1978.19 | 1995.31 | 0.0000 0 0 1
+cellPlanes   1211.00 1215.44 1212.77 | 1212.77 | 0.0579 2 2 1
+cellPaired   1224.33 1227.31 1228.48 | 1227.31 | 0.0509 1 2 1
+cell16       1169.46 1168.62 1168.56 | 1168.62 | 0.0938 5 7 2
+cellGrid     1128.90 1127.42 1132.23 | 1128.90 | 0.5882 13 22 8
+planeDraw    1538.60 1543.21 1540.50 | 1540.50 | 0.0579 2 2 1
+boundedDraw  1183.08 1187.81 1187.06 | 1187.06 | 0.0579 2 2 1
+RGBA peak and channel count differing from planes across all 128 frames {'triangle': [1, 2165], 'cellPlanes': [1, 24082], 'planeDraw': [1, 2165], 'boundedDraw': [1, 2165]}
+boundedDraw vs planes 21.32% saved, 3/3 round medians lower
+boundedDraw vs planeDraw 22.94% saved, 3/3 round medians lower
+boundedDraw vs cellPlanes 2.12% saved, 3/3 round medians lower
+Apple A15 GPU Version 26.3.1 (Build 23D8133) thermal states [0]
+GPU microseconds | scene per round | scene | atlas MAE, peak, temporal peak, screen peak
+clear        1278.06 1280.54 1279.37 | 1279.37
+rgbDense     2180.42 2257.83 2199.52 | 2199.52 | 0.0000 0 0 0
+planes       1506.10 1518.29 1515.52 | 1515.52 | 0.0579 2 2 1
+pairedDense  1522.35 1534.63 1528.85 | 1528.85 | 0.0509 1 2 1
+lane16       1465.94 1474.25 1473.60 | 1473.60 | 0.0938 5 7 2
+lattice      1431.50 1442.17 1442.67 | 1442.17 | 0.5882 13 22 8
+triangle     1634.27 1648.69 1647.37 | 1647.37 | 0.0579 2 2 1
+cellRGB      1947.54 2040.58 2011.35 | 2011.35 | 0.0000 0 0 1
+cellPlanes   1212.98 1239.83 1236.21 | 1236.21 | 0.0579 2 2 1
+cellPaired   1229.54 1250.92 1249.79 | 1249.79 | 0.0509 1 2 1
+cell16       1170.27 1184.90 1184.21 | 1184.21 | 0.0938 5 7 2
+cellGrid     1130.81 1149.90 1150.63 | 1149.90 | 0.5882 13 22 8
+planeDraw    1538.19 1549.48 1544.08 | 1544.08 | 0.0579 2 2 1
+boundedDraw  1184.54 1193.65 1188.69 | 1188.69 | 0.0579 2 2 1
+RGBA peak and channel count differing from planes across all 128 frames {'triangle': [1, 2165], 'cellPlanes': [1, 24082], 'planeDraw': [1, 2165], 'boundedDraw': [1, 2165]}
+boundedDraw vs planes 21.57% saved, 3/3 round medians lower
+boundedDraw vs planeDraw 23.02% saved, 3/3 round medians lower
+boundedDraw vs cellPlanes 3.84% saved, 3/3 round medians lower
+Version 26.3.1 (Build 23D8133) display Hz 60.0 maximum Hz 60
+iphonese3 feed (1334, 750) 60 thermal {0: 90} atlas peak, MAE {'rows': [2, 0.0394], 'thin': [22, 0.6982], 'mirror': [3, 0.1496], 'minimax': [8, 0.2806]}
+gpuRows5        60.00   1.68   1.26 |  60.00   2.60   1.02 |  60.00   3.16   0.71
+gpuThin5        60.00   1.74   1.25 |  60.00   2.60   1.11 |  60.00   3.62   0.75
+gpuBox5         60.00   1.69   1.23 |  60.00   2.61   0.93 |  60.00   3.35   0.70
+gpuEngine5      60.00   1.64   1.10 |  60.00   2.10   0.74 |  60.00   2.74   0.60
+gpuMirror5      60.00   1.62   1.22 |  60.00   2.57   0.99 |  60.00   3.42   0.70
+gpuClear        60.00   1.25   1.27 |  60.00   2.28   1.24 |  60.00   4.22   0.97
+clear           60.00   2.42   2.80 |  60.00   3.03   2.26 |  60.00   3.65   1.71
+box5            60.00   2.65   2.48 |  59.99   3.14   2.37 |  60.00   3.62   1.84
+gpuCopy5        60.00   1.77   1.27 |  60.00   2.54   0.99 |  60.00   3.05   0.63
+gpuMinimax5     60.00   1.61   1.21 |  60.00   2.57   0.97 |  60.00   3.41   0.71
+Version 26.3.1 (Build 23D8133) display Hz 60.0 maximum Hz 60
+iphonese3 strip (1334, 750) 60 thermal {0: 90} atlas peak, MAE {'rows': [2, 0.0394], 'thin': [22, 0.6982], 'mirror': [3, 0.1496], 'minimax': [8, 0.2806], 'all': [2, 0.0394], 'strip': [3, 0.1451]}
+gpuRows5        60.00   1.70   1.29 |  60.00   2.63   1.04 |  60.00   3.19   0.70
+gpuThin5        59.99   1.78   1.26 |  60.00   2.62   1.09 |  60.00   3.71   0.75
+gpuBox5         60.00   1.68   1.26 |  60.00   2.65   0.94 |  60.00   3.42   0.69
+gpuEngine5      60.00   1.66   1.11 |  59.99   2.14   0.74 |  59.99   2.83   0.61
+gpuMirror5      60.00   1.64   1.23 |  59.99   2.60   0.97 |  60.00   3.43   0.71
+gpuClear        59.99   1.27   1.26 |  59.99   2.29   1.25 |  59.99   4.35   0.97
+clear           59.99   2.45   2.82 |  60.00   3.03   2.25 |  59.99   3.71   1.70
+box5            60.00   2.65   2.57 |  60.00   3.11   2.41 |  60.00   3.62   1.81
+gpuAll5         60.00   1.74   1.29 |  60.00   2.62   1.11 |  60.00   3.67   0.76
+gpuStrip5       60.00   1.72   1.29 |  60.00   2.62   1.12 |  59.99   3.65   0.75
+Version 26.3.1 (Build 23D8133) display Hz 60.0 maximum Hz 60
+Full output peak, MAE and percentage over 4 codes {'gpuBound5': [2, 0.002804, 0.0], 'gpuFused5': [42, 0.616182, 0.000107], 'gpuQuick5': [42, 0.638687, 0.000107], 'gpuEngineBound5': [42, 0.689783, 0.018264]}
+iphonese3 live (1334, 750) 60 thermal {0: 54} atlas peak, MAE {'rows': [2, 0.0394], 'thin': [22, 0.6982], 'mirror': [3, 0.1496], 'minimax': [8, 0.2806], 'all': [2, 0.0394], 'strip': [3, 0.1451]}
+gpuBox5         60.00   3.40   0.69 |  60.00   1.67   1.20
+gpuEngine5      60.00   2.80   0.61 |  60.00   1.65   1.28
+gpuAll5         60.00   3.63   0.75
+gpuStrip5       60.00   3.60   0.75
+gpuOpen5        60.00   3.42   0.71 |  60.00   1.68   1.22
+gpuBound5       60.00   3.46   0.70 |  60.00   1.69   1.22
+gpuFlat5        60.00   3.27   0.69
+gpuFused5       59.99   3.18   0.70
+gpuQuick5       60.00   3.42   0.70 |  60.00   1.63   1.23
+gpuEngineBound5  60.00   2.74   0.60 |  60.00   1.68   1.32
+gpuClear        60.00   4.29   0.98 |  60.00   1.34   1.25
+Version 26.3.1 (Build 23D8133) display Hz 60.0 maximum Hz 60
+Full output peak, MAE and percentage over 4 codes {'gpuBound5': [2, 0.002804, 0.0], 'gpuFused5': [42, 0.616182, 0.000107], 'gpuQuick5': [42, 0.638687, 0.000107], 'gpuEngineBound5': [42, 0.689783, 0.018264], 'gpuJoined5': [42, 0.616182, 0.000107]}
+iphonese3 live-b (1334, 750) 60 thermal {0: 60} atlas peak, MAE {'rows': [2, 0.0394], 'thin': [22, 0.6982], 'mirror': [3, 0.1496], 'minimax': [8, 0.2806], 'all': [2, 0.0394], 'strip': [3, 0.1451], 'combined': [0, 0.0]}
+gpuBox5         59.99   3.45   0.69 |  60.00   1.63   1.20 |  60.00   1.69   1.21
+gpuEngine5      60.00   2.76   0.61 |  59.99   1.67   1.34
+gpuBound5       60.00   1.68   1.23 |  60.00   1.76   1.22
+gpuFused5       60.00   3.35   0.70
+gpuQuick5       59.99   3.49   0.70 |  60.00   1.62   1.23 |  60.00   1.69   1.22
+gpuEngineBound5  60.00   2.73   0.60 |  60.00   1.67   1.31 |  60.00   1.71   1.32
+gpuJoined5      60.00   3.20   0.69 |  60.00   1.62   1.22 |  60.00   1.70   1.22
+gpuClear        59.99   4.34   0.96 |  60.00   1.32   1.25 |  60.00   1.38   1.24
+galaxy public widget {'image': [0], 'cards': [32], 'wide': [1]}
+canvas 63.02 6.64 4.06 19.92 39.72 32.71 23.46
+cards 49.45 8.94 3.79 8.86 54.26 62.62 32.95
+image 62.21 6.49 4.09 20.73 40.13 35.51 24.14
+wide 60.65 6.53 4.21 20.84 41.17 41.12 25.35
+a05s public widget {'image': [0], 'cards': [43], 'wide': [1]}
+canvas 34.76 4.94 6.37 7.41 61.94 100.00 53.02
+cards 14.31 5.55 9.42 10.61 150.32 100.00 131.92
+image 29.36 6.56 7.61 9.25 75.10 100.00 62.59
+wide 32.10 5.15 6.97 10.13 65.39 100.00 57.50
+pixel7 public widget {'image': [0], 'cards': [26], 'wide': [1]}
+canvas 90.01 2.49 0.86 1.43 7.82 0.00 5.84
+cards 90.01 2.17 0.78 1.16 7.80 0.00 6.15
+image 90.01 2.30 0.72 1.29 7.86 0.00 5.09
+wide 90.02 2.36 0.80 1.33 7.73 0.00 5.44
+pixel public widget {'image': [0], 'cards': [25], 'wide': [8]}
+canvas 118.95 3.55 1.10 1.72 10.97 0.93 8.21
+cards 118.93 2.43 0.73 1.47 11.27 0.93 6.79
+image 120.04 2.57 0.81 1.71 10.38 0.00 6.33
+wide 120.05 2.58 0.78 1.50 9.51 0.00 6.22
+iphone16pro public widget {'image': [0], 'cards': [41], 'wide': [2]}
+canvas 119.98 2.06 0.97 1.52 5.35 0.00 4.54
+cards 119.98 0.95 0.21 0.84 4.32 0.00 1.68
+image 119.98 1.90 0.95 1.38 5.39 0.00 4.30
+wide 119.98 2.01 0.96 1.44 5.37 0.00 4.49
+iphonese3 public widget {'image': [0], 'cards': [42], 'wide': [1]}
+canvas 60.00 2.97 0.58 0.73 6.63 0.00 5.74
+cards 60.00 3.05 0.58 0.75 6.38 0.00 5.23
+image 60.00 3.27 0.59 0.77 7.05 0.00 6.11
+wide 60.00 3.20 0.58 0.75 6.97 0.00 5.93
+Apple M3 Version 26.3 (Build 25D5087f) thermal states [0]
+GPU microseconds | scene per round | scene | atlas MAE, peak, temporal peak, screen peak
+clear         121.35  184.17  175.25 |  175.25
+rgbDense      419.87  601.52  594.88 |  594.88 | 0.0000 0 0 0
+planes        156.92  276.85  239.02 |  239.02 | 0.0581 2 2 1
+pairedDense   155.23  293.83  242.58 |  242.58 | 0.0509 1 2 1
+lane16        150.90  241.29  239.06 |  239.06 | 0.0937 5 7 2
+lattice       141.94  239.50  210.44 |  210.44 | 0.5883 13 23 8
+triangle      169.90  288.29  254.44 |  254.44 | 0.0581 2 2 1
+cellRGB       419.27  590.35  592.04 |  590.35 | 0.0000 0 0 1
+cellPlanes    206.56  302.58  289.83 |  289.83 | 0.0581 2 2 1
+cellPaired    196.25  308.19  284.10 |  284.10 | 0.0509 1 2 1
+cell16        199.50  309.02  293.21 |  293.21 | 0.0937 5 7 2
+cellGrid      187.79  300.25  263.17 |  263.17 | 0.5883 13 23 8
+planeDraw     157.17  259.54  230.83 |  230.83 | 0.0581 2 2 1
+boundedDraw   156.48  240.06  235.69 |  235.69 | 0.0581 2 2 1
+RGBA peak and channel count differing from planes across all 128 frames {'triangle': [1, 2120], 'cellPlanes': [1, 24179], 'planeDraw': [1, 2120], 'boundedDraw': [1, 2120]}
+boundedDraw vs planes 1.39% saved, 3/3 round medians lower
+boundedDraw vs planeDraw -2.10% saved, 2/3 round medians lower
+boundedDraw vs cellPlanes 18.68% saved, 3/3 round medians lower
+Apple M3 Version 26.3 (Build 25D5087f) thermal states [0]
+GPU microseconds | scene per round | scene | atlas MAE, peak, temporal peak, screen peak
+clear         217.85  227.69  216.29 |  217.85
+rgbDense      630.10  657.94  620.44 |  630.10 | 0.0000 0 0 0
+planes        287.73  333.60  283.25 |  287.73 | 0.0581 2 2 1
+pairedDense   290.33  320.92  282.44 |  290.33 | 0.0509 1 2 1
+lane16        280.85  287.08  278.65 |  280.85 | 0.0937 5 7 2
+lattice       259.10  326.12  257.35 |  259.10 | 0.5883 13 23 8
+triangle      302.94  377.69  281.40 |  302.94 | 0.0581 2 2 1
+cellRGB       626.88  637.58  600.25 |  626.88 | 0.0000 0 0 1
+cellPlanes    317.06  332.25  302.00 |  317.06 | 0.0581 2 2 1
+cellPaired    319.73  476.21  302.08 |  319.73 | 0.0509 1 2 1
+cell16        313.88  338.88  303.40 |  313.88 | 0.0937 5 7 2
+cellGrid      293.33  312.96  285.31 |  293.33 | 0.5883 13 23 8
+planeDraw     273.96  293.06  266.50 |  273.96 | 0.0581 2 2 1
+boundedDraw   254.69  287.60  248.13 |  254.69 | 0.0581 2 2 1
+RGBA peak and channel count differing from planes across all 128 frames {'triangle': [1, 2120], 'cellPlanes': [1, 24179], 'planeDraw': [1, 2120], 'boundedDraw': [1, 2120]}
+boundedDraw vs planes 11.48% saved, 3/3 round medians lower
+boundedDraw vs planeDraw 7.03% saved, 3/3 round medians lower
+boundedDraw vs cellPlanes 19.67% saved, 3/3 round medians lower

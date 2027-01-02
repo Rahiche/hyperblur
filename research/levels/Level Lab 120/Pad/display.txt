@@ -1,0 +1,2 @@
+phase=0 fps=59.9658194829022 max=120 lowPower=false thermal=0 captured=false reduceMotion=false idleOff=true
+phase=4 fps=59.15316399211827 max=120 lowPower=false thermal=0 captured=false reduceMotion=false idleOff=true

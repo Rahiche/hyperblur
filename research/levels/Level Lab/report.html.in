@@ -1,0 +1,128 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Level Lab • iPhone 16 Pro</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1015;--panel:#161c23;--line:#2b343e;--text:#f4f7fa;--sub:#a3b1c1;--a:#ffc27c;--b:#76efc6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;font-variant-numeric:tabular-nums}
+main{margin:auto;max-width:1240px;padding:26px 36px 56px}header,nav,.row,.stats,.tags,.scale,.between{display:flex;align-items:center;gap:14px}header,.between,.tags{justify-content:space-between}
+header{padding:0 0 18px;border-bottom:1px solid var(--line)}.wordmark{font-size:19px;letter-spacing:-.5px;font-weight:700}.wordmark svg{vertical-align:middle;margin-right:6px;margin-top:-4px}
+small,.small,figcaption{color:var(--sub);font-size:13px}h1,h2,h3,p,figure{margin:0}h1{font-size:clamp(30px,4vw,52px);letter-spacing:-.045em;line-height:1.06;margin:26px 0 12px}h2{font-size:24px;letter-spacing:-.04em}h3{font-size:15px;letter-spacing:-.01em}
+p{color:var(--sub);max-width:860px}.kicker{font-size:11px;color:var(--b);letter-spacing:.13em;font-weight:700;text-transform:uppercase}.row{margin:23px 0 17px;flex-wrap:wrap}.row b{margin-right:auto}
+.hero{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(310px,1fr);gap:22px}
+button,select{color:var(--text);padding:9px 13px;border:1px solid var(--line);background:var(--panel);border-radius:9px;font:500 14px -apple-system,BlinkMacSystemFont,sans-serif;cursor:pointer}select{max-width:100%}button:hover,select:hover{border-color:var(--b)}
+button.active{background:var(--b);border-color:var(--b);color:#0b1d19}
+#still{position:relative;isolation:isolate;width:100%;aspect-ratio:16/9;border-radius:17px;background:var(--panel);overflow:hidden;--x:50%;touch-action:pan-y;cursor:ew-resize}
+#still img,#still canvas{position:absolute;inset:0;width:100%;height:100%;user-select:none;pointer-events:none}#left{clip-path:inset(0 calc(100% - var(--x)) 0 0)}#bar{position:absolute;left:var(--x);width:1.5px;top:0;bottom:0;background:white;box-shadow:0 0 10px #0004}#bar:after{position:absolute;content:"‹  ›";font-weight:700;white-space:pre;text-align:center;top:50%;left:50%;transform:translate(-50%,-50%);color:#141c22;background:#fff;border-radius:100%;line-height:34px;width:34px;box-shadow:0 0 16px #0005}
+.tags{position:absolute;top:14px;left:14px;right:14px;pointer-events:none}.pill{font:600 12px/1.3 ui-monospace,monospace;padding:7px 10px;border-radius:7px;background:#070c15db}
+.amber,.a{color:var(--a)}.mint,.b{color:var(--b)}.stats{flex-direction:column;align-items:stretch;padding:20px 22px 18px;border-radius:17px;background:var(--panel);justify-content:space-between;gap:16px}
+#still[data-view=diff] #bar,#still[data-view=diff] .tags{display:none}.s+.s{padding-top:15px;border-top:1px solid var(--line)}.amount{font-size:20px;font-weight:670;letter-spacing:-.025em}
+.scale{margin:7px 0;gap:10px;font-size:12px}.scale>span{min-width:34px}.scale>div{flex:1;background:#26313b;border-radius:5px}.scale i{display:block;height:7px;border-radius:5px;background:currentColor}.scale code{font:500 13px ui-monospace,monospace;min-width:99px;text-align:right;color:#edf4fa}
+nav{gap:7px;margin:14px 0 11px;flex-wrap:wrap}nav select{margin-left:auto}figcaption{margin:6px 0}section{margin-top:32px;padding-top:24px;border-top:1px solid var(--line)}.stats .small{font-size:12px;line-height:1.4}.split{display:grid;grid-template-columns:1fr 1fr;gap:35px}.split p,section p{font-size:14px;margin:9px 0}strong{color:var(--text);font-weight:600}a{color:var(--b)}.scroll{overflow-x:auto}table{width:100%;white-space:nowrap;border-collapse:collapse;text-align:right;margin:12px 0;font-size:14px}th,td{padding:11px 9px;border-bottom:1px solid #28303a}td:first-child,th:first-child{text-align:left;padding-left:0}th{font-size:12px;color:var(--sub);font-weight:500}#patch{width:95px;height:95px;image-rendering:pixelated;border-radius:8px;flex:none}.note{padding:14px 18px;background:var(--panel);border-radius:12px;margin-top:14px;font-size:14px}
+@media(max-width:850px){.hero,.split{grid-template-columns:1fr}main{padding:18px}.stats{gap:12px}.split{gap:22px}.row{gap:8px}nav select{margin-left:0}.pill{font-size:10px;padding:5px 7px}.tags{top:9px;left:9px;right:9px}th,td{font-size:12px;padding:9px 7px}header small{font-size:11px}button,select{font-size:13px;min-height:40px}}
+</style></head><body><main>
+<header><div class="wordmark"><svg width="26" height="26" fill="none" stroke="#76efc6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M2 8 13 2 24 8 13 14Z M2 13 13 19 24 13 M2 18 13 24 24 18"/></svg>Level Lab</div><small>iPhone 16 Pro &nbsp;·&nbsp; iOS 18.3.2 &nbsp;·&nbsp; Metal</small></header>
+<h1>One more bit. One fewer image.</h1>
+<p>Compare seven blur levels at 12 bits with six at 13 bits. Both render the same moving focus effect. The extra bit controls how finely two neighboring levels can be mixed.</p>
+<div class="row"><b class="kicker">Physical device &nbsp;/&nbsp; Two runs</b>
+<select id="preset" aria-label="Output size, working grid and storage"></select>
+<select id="trial" aria-label="Test run"><option value="2">Both runs</option><option value="0">First run</option><option value="1">Reverse run</option></select></div>
+<div class="hero">
+<figure><div id="still" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-label="Wipe between 12 and 13 bits">
+<img id="right" alt="13 bits, six levels"><img id="left" alt="12 bits, seven levels"><canvas id="diff" hidden></canvas><div id="bar"></div>
+<div class="tags"><span class="pill a">12-bit · 7 levels</span><span class="pill b">13-bit · 6 levels</span></div></div>
+<nav><button class="active" id="wipe">Drag to compare</button><button id="heat">Difference ×128</button>
+<select id="image" aria-label="Saved frame"><option value="forward">120 × 68 grid</option><option value="reverse">480 × 270 grid</option></select></nav>
+<figcaption id="caption"></figcaption><figcaption id="pixel"></figcaption></figure>
+<div class="stats" id="stats"></div></div>
+<div id="takeaway" class="note"></div>
+<section><div class="kicker" id="active"></div><h2>Where the time goes</h2>
+<div class="scroll"><table><thead><tr><th>GPU stage</th><th>12-bit, 7 levels</th><th>13-bit, 6 levels</th><th>Change</th><th>95% interval for savings</th></tr></thead><tbody id="times"></tbody></table></div>
+<p id="context"></p>
+<p class="small">Build measures the two separable passes. Full pipeline also creates the source, reduces it and composites the output. It excludes display, CPU setup and file I/O. The two stages were timed separately. Tail time is the 95th percentile.</p>
+</section>
+<section class="split"><div><div class="kicker">Metal allocations</div><h2>What fits in memory</h2><table><thead><tr><th>Textures</th><th>12-bit</th><th>13-bit</th></tr></thead><tbody id="mem"></tbody></table><p id="memoryNote"></p></div>
+<div><div class="kicker">The two-code limit</div><h2>Why six levels need 13 bits</h2><div class="row"><canvas id="patch" width="19" height="19"></canvas><p style="flex:1">This 19 × 19 pattern exposes a rounding failure at σ = 60.50942. The phone sampled the center before final byte conversion. Both rows use the same six filters.</p></div>
+<table><thead><tr><th>Weight</th><th>FP32 error</th><th>Limit</th></tr></thead><tbody id="test"></tbody></table>
+<p>The table uses the first run when both are selected. The theorem covers ideal filters, all input patches, a two-code tolerance and adjacent interpolation by variance. The pattern illustrates one case. Finite texture storage can shift the boundary.</p></div></section>
+<section><h2>All six workloads</h2><div class="scroll"><table><thead><tr><th>Output · Grid · Storage</th><th>Storage saved</th><th>Build time saved</th><th>Full time saved</th><th>First / reverse</th></tr></thead><tbody id="all"></tbody></table></div>
+<p>The main columns use pooled medians. The last column gives each session’s full-pipeline savings separately. At 1080p the sign changes. Pooled medians can give a different percentage from either session. The 120 × 68 grid at 4K uses the baseline 32-pixel spacing. Denser grids produce a lighter blur. FP16 saves bandwidth and introduces extra rounding. The original photographs measure 1376 × 768.</p>
+<p>Each run used 96 matched poses after warm-up. The intervals use paired block resampling within runs. They describe timing variability on the measured devices. Small gains that reverse sign or straddle zero are inconclusive. Measurements come from completed Metal command buffers on Firebase Test Lab.</p>
+<p><a href="README.md">Protocol and limitations</a> &nbsp; · &nbsp; <a href="Results/Summary.csv">Summary CSV</a> &nbsp; · &nbsp; <a href="Results/forward/timing.csv">First run</a> &nbsp; · &nbsp; <a href="Results/reverse/timing.csv">Reverse run</a></p></section>
+</main><script>
+const data=__DATA__,images=__PHOTOS__,mask=__MASK__;
+const $=id=>document.getElementById(id), F=(x,n=2)=>x.toFixed(n), time=x=>F(x,4)+' ms',mem=x=>x>=1048576?F(x/1048576)+' MiB':F(x/1024,0)+' KiB', save=(n)=>F(n)+'%',num=n=>F(n,1)+'%', row=(...cells)=>'<tr>'+cells.map(x=>'<td>'+x+'</td>').join('')+'</tr>';
+function title(k){let [w,s,b]=k.split('-'),m=data.cases[k].mem;return (w==='3840'?'4K':'1080p')+' · '+m.w+' × '+m.h+' · FP'+b}
+const keys=Object.keys(data.cases);
+for(const key of keys){
+ $('preset').add(new Option(title(key),key))
+ let d=data.cases[key],m=d.mem;
+ $('all').innerHTML+=row(title(key),mem(m.bank7-m.bank6),save(d.build[2].save_pct),save(d.frame[2].save_pct), save(d.frame[0].save_pct)+' / '+save(d.frame[1].save_pct));
+}
+function bars(title,x,y,fmt,note) {
+ const w=Math.max(x,y), percent=100*(1-y/x)
+ let tag='<div class="s"><div class="between"><h3>'+title+'</h3><span class="amount '+(percent>=0?'b':'a')+'">'+(percent>=0?'−':'+')+save(Math.abs(percent))+'</span></div>'
+ for(let i=0;i<2;i++) {
+   const z=i===0?x:y;
+   tag+='<div class="scale '+(i?'b':'a')+'"><span>'+(i?'13-bit':'12-bit')+'</span><div><i style="width:'+100*z/w+'%"></i></div><code>'+fmt(z)+'</code></div>'
+ }
+ return tag+'<div class="small">'+note+'</div></div>'
+}
+function render(){
+ let k=$('preset').value,d=data.cases[k], i=+$('trial').value, m=d.mem, b=d.build[i],f=d.frame[i],bytes=m.bank7-m.bank6+m.temp7-m.temp6;
+ let base=m.source+m.output+m.grid, total=base+m.bank7+m.temp7,delta=f.save_ms;
+ $('active').textContent=title(k)+'   /   '+f.pairs+' pairs'
+ let gap=x=>(x>=0?'−':'+')+F(Math.abs(x)*1000,1)+' µs'
+ $('stats').innerHTML=bars('Stored images',m.bank7,m.bank6,mem,mem(m.bank7-m.bank6)+' saved across the blur levels')+
+ bars('Build only',b.ms7,b.ms6,time,gap(b.save_ms)+' per build, median GPU time')+
+ bars('Full pipeline',f.ms7,f.ms6,time,gap(delta)+' per output frame, median GPU time')
+ let uncertain=(f.ci_low<=0 && f.ci_high>=0)||(i===2 && d.frame.slice(0,2).some(x=>x.ci_low<=0&&x.ci_high>=0));
+ $('takeaway').innerHTML='<strong>'+mem(bytes)+' saved including temporary storage.</strong> '+(uncertain?'The full-frame saving is small or uncertain in at least one selected run. Check the individual runs below.':('The full pipeline used '+save(Math.abs(f.save_pct))+(delta>=0?' less':' more')+' median GPU time.'))+' '+(k.endsWith('16')?'FP16 texture rounding can change the error bound.':'The stored levels use FP32 here.')
+ $('times').innerHTML='';
+ for(const [name,z] of [['Build',b],['Full pipeline',f]]) {
+  $('times').innerHTML+=row(name+' · median',time(z.ms7),time(z.ms6),gap(z.save_ms),save(z.ci_low)+' to '+save(z.ci_high))+row(name+' · tail',time(z.p95_7),time(z.p95_6),'—','—')
+ }
+ $('context').innerHTML='Keeping seven images and changing only the weight precision took <strong>'+time(f.control13_7_ms)+'</strong> at 13 bits. Removing the seventh image cuts the work to build the stack. Every output pixel still mixes two levels.'
+ $('mem').innerHTML=row('Stored levels',mem(m.bank7),mem(m.bank6))+row('Horizontal pass',mem(m.temp7),mem(m.temp6))+row('Shared textures',mem(base),mem(base))+row('Working textures',mem(total),mem(total-bytes))
+ $('memoryNote').textContent='Working texture allocation fell by '+save(bytes*100/total)+'. This includes source, grid and output. The comparison counts one active configuration at a time and excludes photo assets, display, app UI and driver overhead.'
+ let p=data.patch[data.runs[i===1?1:0]]
+ $('test').innerHTML=[12,13].map(bit=>{const x=p.find(r=>r.bits==bit&&r.levels==6&&r.storage==32);return row(bit+' bits',F(Number(x.error),6),Number(x.error)>2?'<span class="a">Above 2</span>':'<span class="b">Below 2</span>')}).join('')
+}
+let ctx=$('patch').getContext('2d');mask.forEach((b,i)=>{ctx.fillStyle=b?'#76efc6':'#05080c';ctx.fillRect(i%19,Math.floor(i/19),1,1)})
+function position(x){x=Math.min(100,Math.max(0,x));$('still').style.setProperty('--x',x+'%');$('still').setAttribute('aria-valuenow',Math.round(x))}
+function drag(e){const r=$('still').getBoundingClientRect();position(100*(e.clientX-r.left)/r.width)}
+$('still').onpointerdown=e=>{$('still').setPointerCapture(e.pointerId);drag(e)}
+$('still').onpointermove=e=>{if(e.buttons)drag(e)}
+$('still').onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();position(Number($('still').getAttribute('aria-valuenow'))+(e.key==='ArrowRight'?5:-5))}}
+for(let id of ['right','left'])$(id).draggable=false;
+let cached='', request=0;
+async function view(diff) {
+ $('wipe').classList.toggle('active',!diff);$('heat').classList.toggle('active',diff)
+ $('still').dataset.view=diff?'diff':'wipe'
+ $('diff').hidden=!diff
+ let run=$('image').value
+ if (!diff || cached===run) return;
+ const id=++request
+ await Promise.all([$('left').decode(),$('right').decode()])
+ if(id!==request||run!==$('image').value)return;
+ let c=$('diff');c.width=3840;c.height=2160;let g=c.getContext('2d',{willReadFrequently:true})
+ // Work at native resolution before scaling. Limit temporary memory to two small strips.
+ for(let y=0;y<2160;y+=120) {
+   const read=n=>{g.drawImage($(n),0,y,3840,120,0,y,3840,120);return g.getImageData(0,y,3840,120)}
+   let a=read('left'),b=read('right')
+   for(let i=0;i<a.data.length;i+=4)for(let j=0;j<3;j++)a.data[i+j]=128*Math.abs(a.data[i+j]-b.data[i+j])
+   g.putImageData(a,0,y)
+ }
+ cached=run
+}
+function show(){
+ const r=$('image').value,k=r==='forward'?'3840-32-32':'3840-8-32',q=data.cases[k].quality[r==='forward'?0:1];
+ $('left').src=images[r][0];$('right').src=images[r][1]
+ $('caption').textContent='Saved iPhone frame · '+title(k)+' · '+(r==='forward'?'first':'reverse')+' run. Drag the divider or reveal the RGB difference.'
+ $('pixel').textContent='Largest channel difference '+q[2]+' out of 255. '+save(100*(1-q[0]/q[1]))+' of pixels match exactly. The saved frames have their own grid selector.'
+ view(false);position(50)
+}
+$('wipe').onclick=()=>{view(false);position(50)}
+$('heat').onclick=()=>view(true)
+$('preset').onchange=()=>{render();if(['3840-32-32','3840-8-32'].includes($('preset').value)){$('image').value=$('preset').value==='3840-32-32'?'forward':'reverse';show()}}
+$('trial').onchange=render;$('image').onchange=show
+render();show()
+</script></body></html>

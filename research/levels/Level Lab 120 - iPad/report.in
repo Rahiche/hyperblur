@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Level Lab 120 • Frame pacing</title>
+<style>
+:root{color-scheme:dark;--bg:#0a1018;--ink:#f5f8fd;--sub:#acbbcb;--mint:#76efc5;--gold:#ffc378;--line:#243141;--red:#ff816d}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--ink);margin:0;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1200px;margin:0 auto;padding:24px 32px 64px}h1,h2,h3,p,figure{margin:0}
+header,nav,.between,.select,.title{display:flex;align-items:center;gap:13px;flex-wrap:wrap}header,.between{justify-content:space-between}
+header{border-bottom:1px solid var(--line);padding-bottom:18px;color:var(--sub);font-size:14px}
+.brand{font-size:20px;font-weight:700;color:var(--ink);letter-spacing:-.45px}.brand svg{margin:-4px 7px 0 0;vertical-align:middle}
+h1{font-size:clamp(31px,4.5vw,56px);font-weight:680;letter-spacing:-.055em;line-height:1.1}
+h2{font-size:26px;letter-spacing:-.045em}
+p,figcaption{color:var(--sub);max-width:885px;text-wrap:pretty}a{color:var(--mint);text-underline-offset:4px}
+.title{justify-content:space-between;margin:23px 0 12px}.title span,.k{font-size:11px;letter-spacing:.13em;color:var(--mint);font-weight:bold;text-transform:uppercase}
+.a{color:var(--gold)}.b{color:var(--mint)}.red{color:var(--red)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 295px;gap:22px;align-items:start;margin:25px 0 16px}
+figure{width:100%}video{width:100%;display:block;border-radius:12px;background:#080b11;outline:1px solid #273342;aspect-ratio:2}
+.buttons,nav{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+nav{margin:14px 0 10px}button,select{font:500 14px -apple-system,BlinkMacSystemFont,sans-serif;padding:9px 12px;cursor:pointer;max-width:100%;background:#17202c;color:#e7f0fc;border:1px solid #304051;border-radius:9px}
+button:hover,select:hover{border-color:#c3d4e7}
+button.active{color:#0b171d;background:var(--mint);border-color:var(--mint)}figcaption,small,.sub{font-size:13px;color:var(--sub)}
+figcaption{max-width:750px}aside{padding:21px 19px;background:#151e29;border-radius:14px}.big{font-size:38px;letter-spacing:-1.6px;font-weight:650;line-height:1.25}.big span{font-size:16px;font-weight:500;letter-spacing:0}
+aside .result{padding:16px 0;border-bottom:1px solid #2f3e50}aside .result:last-child{border:none;padding-bottom:0}aside .result b{font-size:14px}
+aside .meter{display:flex;gap:4px;margin:8px 0}.meter i{height:5px;border-radius:3px;background:currentColor;flex:1}.meter i.empty{background:#334052}
+section{border-top:1px solid var(--line);padding-top:23px;margin-top:28px}.between{margin-bottom:10px}
+.note{background:#12222a;color:#bfdae0;padding:14px 18px;border-left:3px solid var(--mint);font-size:15px;border-radius:4px 10px 10px 4px}.note strong{color:white}.scroll{overflow:auto}
+table{border-collapse:collapse;width:100%;min-width:690px;text-align:right;font-size:14px;white-space:nowrap;margin:12px 0}
+th,td{border-bottom:1px solid var(--line);padding:9px 8px}th{font-weight:500;font-size:13px;color:var(--sub)}td:first-child,th:first-child{text-align:left;padding-left:3px}tr.best{background:#17303366}
+.trace{margin-top:18px;padding:15px;border-radius:12px;background:#131c27}
+canvas{width:100%;height:135px;display:block;margin:6px 0 12px;cursor:crosshair;touch-action:pan-y}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}h3{font-size:16px;margin-bottom:6px}.cols p{font-size:14px;margin-bottom:14px}code{color:var(--ink)}
+@media(max-width:860px){main{padding:16px}.hero,.cols{grid-template-columns:1fr}.hero{margin:17px 0}.hero aside{display:grid;grid-template-columns:1fr 1fr;gap:13px;padding:16px}aside .k{grid-column:span 2}aside .result{border:0;padding:0}aside .result b{font-size:13px}header{font-size:12px;gap:6px}.big{font-size:31px}nav{gap:6px}button{padding:9px 11px}.select{gap:7px}.title{margin-top:20px}body{font-size:15px}.trace{padding:10px}.sub{font-size:12px}}
+</style><body><main>
+<header><div class="brand"><svg width="26" height="26" fill="none" stroke="#76efc6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M2 8 13 2 24 8 13 14Z M2 13 13 19 24 13 M2 18 13 24 24 18"/></svg>Level Lab 120</div><a href="Research/Study.html">Four-field study ↗</a><div>iPad Pro 12.9″ &nbsp;·&nbsp; M1 &nbsp;·&nbsp; iPadOS 17.5.1</div></header>
+<div class="title"><h1>One frame in flight</h1><span id="format"></span></div>
+<p>Both modes request 120 Hz. In the one-frame test, each uses the latest input and submits only when the previous GPU frame is finished. Watch the frame spacing below each scene. A taller coral bar means the previous frame stayed on screen longer.</p>
+<div class="hero">
+<figure><video id="movie" playsinline loop muted preload="auto" autoplay poster="Replay.png" src="Replay.mp4"></video>
+<nav><button id="play">Pause</button><button id="restart">Restart</button>
+<div class="buttons"><button data-rate="1" class="active">⅛ speed</button><button data-rate="2">¼ speed</button><button data-rate="4">½ speed</button></div>
+<button id="expand">Full screen</button><a class="sub" href="Replay.mp4">Open MP4</a></nav>
+<figcaption id="caption"></figcaption></figure>
+<aside id="scores"></aside>
+</div>
+<div class="note" id="finding"></div>
+<section>
+<div class="between"><h2>Inspect the live measurements</h2><div class="select"><select aria-label="Device run" id="run"></select><select aria-label="Grid width" id="grid"></select></div></div>
+<p id="about" class="sub"></p>
+<div class="scroll"><table><thead><tr><th>Mode</th><th>Presented fps</th><th>Intervals</th><th>Busy</th><th>Long gaps</th><th>p95 gap</th><th>Max gap</th><th>GPU p50</th><th>GPU p95</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="trace"><div class="between"><select id="block" aria-label="Measured block"></select><b id="label"></b></div><canvas id="bars" aria-label="Time between displayed frames"></canvas>
+<div class="between"><span class="sub">Hover or drag to inspect each gap.</span><span class="sub">White line at 8.33 ms &nbsp; / &nbsp; <span class="red">Coral above 10.42 ms</span></span></div></div>
+<div class="between sub"><span id="raw"></span><span id="unshown"></span></div>
+</section>
+<section><h2>How repeatable was the difference?</h2>
+<div class="scroll"><table><thead><tr><th>Session</th><th>Output</th><th>Blur grid</th><th class="a">12-bit fps</th><th class="b">13-bit fps</th><th>12-bit long gaps</th><th>13-bit long gaps</th></tr></thead><tbody id="repeat"></tbody></table></div>
+<p class="sub">All tested settings appear above. Highlighted rows make up the headline comparison. A change in workload, power state or temperature can move the crossover.</p>
+</section>
+<section class="cols"><div><h3>What the iPad did</h3>
+<p>Each refresh animates two source photographs, samples a new grid, builds the blur levels with 19 taps per axis and writes a full output. A moving band keeps some detail sharp. Both modes use FP32 textures, the same endpoints and the same clamp rule. One mode runs at a time.</p>
+<p>Timing uses Metal’s positive <code>presentedTime</code> values. Each block excludes its warm-up. Rates use the number of gaps divided by the sum of their durations. The GPU columns measure whole command buffers. Busy counts opportunities where the previous work still occupied every slot. Those callbacks produced no submission. The long intervals they caused count in the displayed rate.</p></div>
+<div><h3>What the replay shows</h3>
+<p>The iPad rendered the visible poses again after timing finished. The replay preserves each side’s measured cadence, aligned on the first displayed frame and rounded to 60 fps at one-eighth speed. It is silent. Screen recording was disabled during measurement.</p>
+<p>The replay makes differences visible on a 60 Hz screen. To feel them live, run the <a href="Source/LevelLab.xcodeproj">Xcode project</a> on a ProMotion device, then switch between the modes during motion.</p>
+<p><a href="README.md">Method and limits</a> &nbsp; · &nbsp; <a href="Pad/pooled.csv">Combined data</a></p></div></section>
+</main>
+<script>
+const data=__DATA__, {opts,total,runs}=data;
+const $=id=>document.getElementById(id), fmt=(x,d=2)=>x.toFixed(d), ms=x=>fmt(x)+' ms', size=w=>w+' × '+w*9/16, row=(...arr)=>'<tr>'+arr.map(q=>'<td>'+q+'</td>').join('')+'</tr>';
+const mode=b=>'<b class="'+(b===12?'a':'b')+'">'+b+'-bit</b>';
+$('format').textContent=size(opts.width)+' output  /  '+size(opts.grid)+' blur grid';
+$('scores').innerHTML='<div class="k">'+opts.head+'</div>'+total.map((r,i)=>'<div class="result"><b>'+mode(r.bits)+' &nbsp; · &nbsp; '+r.levels+' stored levels</b><div class="meter '+(i?'b':'a')+'">'+'<i></i>'.repeat(r.levels)+(i?'<i class="empty"></i>':'')+'</div><div class="big">'+fmt(r.fps)+' <span>fps</span></div><div class="sub">'+r.long+' long gaps in '+r.intervals.toLocaleString()+' intervals<br>p95 spacing &nbsp; '+ms(r.gap95)+'</div></div>').join('');
+$('finding').innerHTML=opts.finding;
+$('caption').textContent=opts.caption+' The player shows both clips together. The scores pool the indicated live tests.';
+let video=$('movie');
+video.onpause=()=>$('play').textContent='Play';video.onplay=()=>$('play').textContent='Pause';
+$('play').onclick=()=>{if(video.paused)video.play();else video.pause()};
+$('restart').onclick=()=>{video.currentTime=0;video.play()};
+$('expand').onclick=()=>{if(video.requestFullscreen)video.requestFullscreen();else video.webkitEnterFullscreen?.()};
+video.onclick=$('play').onclick
+document.querySelectorAll('[data-rate]').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('[data-rate]').forEach(el=>el.classList.toggle('active',b===el))
+ video.playbackRate=Number(b.dataset.rate);video.play()
+})
+let chosen=[], at=0;
+function chooseRun(){
+ const v=$('run').value,d=runs[v];
+ const grids=Array.from(new Set(d.summary.map(g=>g.grid)));
+ $('grid').replaceChildren();for(let n of grids)$('grid').add(new Option(size(n)+' grid',n));
+ if(grids.includes(opts.grid))$('grid').value=String(opts.grid);
+ $('raw').innerHTML='<a href="Pad/'+v+'/frames.csv">Frame data</a> &nbsp; · &nbsp; <a href="Pad/'+v+'/perBlock.csv">Block results</a>';
+ refresh()
+}
+function refresh(){
+ const name=$('run').value, d=runs[name], w=+$('grid').value;
+ const seq=d.summary.filter(z=>z.grid===w);
+ $('rows').innerHTML=seq.map(z=>row(mode(z.bits)+'  ·  '+z.levels,fmt(z.fps),z.intervals,z.backpressure,z.long,ms(z.gap95),ms(z.maxGap),ms(z.gpu50),ms(z.gpu95))).join('');
+ chosen=d.blocks.filter(b=>b.stats.grid===w);
+ $('unshown').textContent=seq.reduce((n,r)=>n+r.empty,0)+' submissions without a positive display timestamp'
+ $('about').textContent=size(seq[0].width)+' texture · '+chosen[0].stats.dw+' × '+chosen[0].stats.dh+' drawable · '+seq[0].blocks+' measured block'+(seq[0].blocks===1?'':'s')+' per mode. Busy counts callbacks that could not get a free frame slot.'
+ $('block').replaceChildren()
+ for(let [index,b] of chosen.entries())$('block').add(new Option('Block '+(b.stats.block+1)+'  ·  '+b.stats.bits+'-bit   /   '+fmt(b.stats.fps)+' fps',index))
+ change()
+}
+function change(){
+ const a=chosen[+$('block').value].dt;
+ at=a.indexOf(Math.max(...a)); plot();
+}
+function plot(){
+ const b=chosen[+$('block').value],arr=b.dt,c=$('bars'),g=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,p=window.devicePixelRatio||1;
+ c.width=w*p;c.height=h*p;g.scale(p,p);
+ const scale=(h-16)/Math.max(18,Math.max(...arr)),unit=w/arr.length;
+ arr.forEach((t,j)=>{g.fillStyle=t>10.4167?'#ff816d':(b.stats.bits===13?'#76efc5':'#ffc378');g.fillRect(j*unit,h-t*scale,Math.max(1,unit-1),t*scale)});
+ g.fillStyle='#fff';g.fillRect(0,h-1000/120*scale-1,w,1);g.fillRect(at*unit,0,2,h);
+ $('label').textContent='Gap '+(at+1)+'  /  '+fmt(arr[at],3)+' ms'
+}
+function inspect(e){
+ const r=$('bars').getBoundingClientRect(),arr=chosen[+$('block').value].dt;
+ at=Math.max(0,Math.min(arr.length-1,Math.floor(arr.length*(e.clientX-r.left)/r.width))); plot()
+}
+$('bars').onpointermove=inspect;$('bars').onpointerdown=inspect;
+$('run').onchange=chooseRun;$('grid').onchange=refresh;$('block').onchange=change;window.onresize=()=>{if(chosen.length)plot()}
+for(let name of opts.order){
+ $('run').add(new Option(opts.labels[name],name))
+ const z=runs[name].summary
+ for(let i=0;i<z.length;i+=2){
+   const a=z[i],b=z[i+1];
+   let html=row(opts.labels[name],size(a.width),size(a.grid),fmt(a.fps),fmt(b.fps),a.long+' / '+a.intervals,b.long+' / '+b.intervals)
+   if(opts.include.includes(name)&&opts.grid===a.grid&&opts.width===a.width)html=html.replace('<tr>','<tr class="best">');
+   $('repeat').innerHTML+=html
+ }
+}
+$('run').value=opts.preferred;chooseRun();
+</script></body></html>

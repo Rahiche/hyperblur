@@ -1,0 +1,11 @@
+iPhone17,1
+Apple A18 Pro GPU
+Version 18.3.2 (Build 22D82)
+reverse=true
+inputs=1376x768 and 1376x768
+3840-32-16 thermalState 0 to 0
+1920-8-16 thermalState 0 to 0
+3840-4-16 thermalState 0 to 0
+3840-8-16 thermalState 0 to 0
+3840-8-32 thermalState 0 to 0
+3840-32-32 thermalState 0 to 0

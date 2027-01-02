@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stored Levels · HyperBlur</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10151c;color:#f3f7fd;font:15px/1.52 -apple-system,BlinkMacSystemFont,Arial,sans-serif}main{width:min(1200px,94%);margin:34px auto 48px}header,nav,.line,.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+small,.left{color:#a99cff}.right,header small,strong{color:#66eed1}h1{margin:0;font-size:40px;letter-spacing:-1.6px}header small{font-size:12px;font-weight:650;letter-spacing:2px}button,select{font:inherit;border:none;color:white;border-radius:9px;padding:8px 14px;cursor:pointer;background:#293240}button[aria-pressed="true"],#peak{background:#76e9d0;color:#102735}nav{gap:8px}section{display:grid;grid-template-columns:1fr 1fr;gap:20px}article{min-width:0}canvas{display:block;width:100%;border-radius:15px}h2{font-size:17px;letter-spacing:.1px;margin:12px 0}b{font-variant-numeric:tabular-nums}.num{font-size:30px;font-weight:550;letter-spacing:-1px}.line{margin-top:7px}.sub,p{color:#adbacc}#bar{margin:18px 0;padding:14px 17px;border-radius:13px;background:#1b2430}input{flex:1 1 240px;accent-color:#76e9d0}#sliderlabel{width:139px;font-size:17px}#chart{width:100%;height:176px;cursor:crosshair;touch-action:none}#photo{display:none}p{margin:8px 0 14px}button:hover{filter:brightness(1.12)}.panel{background:#151f2a;border-radius:12px;padding:12px 20px;margin-top:10px}h3{font-size:15px;margin:0}#view{margin-bottom:0}#notes{max-width:95ch}
+@media(max-width:750px){main{margin:20px auto}h1{font-size:32px}h2{font-size:14px}section{gap:9px}.num{font-size:21px}.sub{font-size:12px}body{font-size:14px}.line{gap:1px}canvas{border-radius:9px}#bar{gap:9px}nav{gap:4px}button,select{font-size:13px}}
+</style>
+<main><header><div><small>HYPERBLUR &nbsp; / &nbsp; STORAGE STUDY</small><h1>Stored Levels</h1></div><nav><button id="fit" aria-pressed="true">Fit five levels</button><button id="cliff" aria-pressed="false">Test 8-bit rounding</button><button id="bits" aria-pressed="false">12 vs 13 bits</button></nav></header>
+<p id="intro"></p>
+<section><article><div class="row"><h2 class="left" id="ln"></h2><b id="lm"></b></div><canvas id="a" width="832" height="448"></canvas><div class="line"><b class="num left" id="ld"></b><span id="ls" class="sub"></span></div></article>
+<article><div class="row"><h2 class="right" id="rn"></h2><b id="rm"></b></div><canvas id="b" width="832" height="448"></canvas><div class="line"><b class="num right" id="rd"></b><span id="rs" class="sub"></span></div></article></section>
+<div class="row" id="bar"><b id="sliderlabel"></b><input type="range" aria-label="Requested width" min="48" max="104" step=".00000001" value="64" id="slider"><select id="view" aria-label="View"><option value="0">Photo</option><option value="1">Photo error ×32</option><option value="2">Worst input</option></select><button id="compare">Use seven exact</button><button id="peak">Find peak</button></div>
+<div class="panel"><div class="line"><h3>Worst possible error &nbsp;·&nbsp; channel codes</h3><span class="sub">Move across the curve to change σ</span></div><canvas id="chart"></canvas></div>
+<p id="notes"></p><img id="photo" src="data:image/jpeg;base64,__PHOTO__"></main>
+<script>
+const $=x=>document.getElementById(x),uv=s=>s*s/1024-.25,sd=v=>Math.sqrt((v+.25)*1024),F=__TABLES__,Q0=__POS__,Q1=__HI__,W=52,H=28
+let Q=Q0,width=11,mode=0,seven=false,series=[],L,R,src,best=64,cap=4
+function marginal(v){
+ let lo=-1,hi=0,p=[],n=width*2+1
+ for(let u=0;u<44;u++){
+  let mid=.5*(lo+hi),z=[0,0,0,0],m=0
+  for(let j=0;j<n;j++){let i=j-width;p[j]=Math.exp(mid*i*i);z[j%4]+=p[j]}
+  for(let j=0;j<n;j++){p[j]/=z[j%4]*4;m+=p[j]*(j-width)**2}
+  if(m<v)lo=mid;else hi=mid
+ }
+ return p
+}
+function convolve(p){
+ let x=new Float64Array(W*H*3),y=x.slice(),m=Math.floor(p.length/2)
+ for(let i=0;i<y.length;i++){
+  let col=(i/3|0)%W
+  for(let j=-m;j<=m;j++)x[i]+=p[j+m]*src[i+3*Math.min(W-1-col,Math.max(-col,j))]
+ }
+ for(let i=0;i<y.length;i++){
+  let row=i/(3*W)|0
+  for(let j=-m;j<=m;j++)y[i]+=p[j+m]*x[i+3*W*Math.min(H-1-row,Math.max(-row,j))]
+ }
+ return y
+}
+function bank(N,fit,rounded){
+ let arr=[]
+ for(let i=0;i<N;i++){
+  let v=mode?Q[i]:uv(48*Math.pow(104/48,i/(N-1))),p
+  if(fit){p=Array.from({length:23},(_,k)=>F[i][Math.abs(k-11)]/2**24);v=p.reduce((t,x,k)=>t+x*(k-11)**2,0)}
+  else p=marginal(v)
+  arr.push({v,p,img:convolve(p)})
+ }
+ return {arr,rounded}
+}
+function blend(B,v){
+ let k=0;while(k<B.arr.length-2 && v>B.arr[k+1].v)k++
+ let [a,b]=[B.arr[k],B.arr[k+1]],t=(v-a.v)/(b.v-a.v)
+ return {a,b,t:B.rounded?Math.round(t*B.rounded)/B.rounded:t}
+}
+function err({a,b,t},p,mask){
+ let d=0
+ for(let i=0;i<p.length;i++)for(let j=0;j<p.length;j++){
+  let delta=(1-t)*a.p[i]*a.p[j]+t*b.p[i]*b.p[j]-p[i]*p[j]
+  if(delta>0)d+=255*delta
+  if(mask)mask.push(delta>0)
+ }
+ return d
+}
+function render(id,bank,v,p,truth){
+ let target=$(id),ctx=target.getContext('2d'),mask=[],z=blend(bank,v),d=err(z,p,mask),view=+$('view').value
+ let c=document.createElement('canvas');c.width=view===2?p.length:W;c.height=view===2?p.length:H
+ let cx=c.getContext('2d'),out=cx.createImageData(c.width,c.height)
+ for(let i=0;i<c.width*c.height;i++){
+  for(let j=0;j<3;j++){
+   let k=3*i+j,value=view===2?(mask[i]?255:0):z.a.img[k]*(1-z.t)+z.b.img[k]*z.t
+   out.data[4*i+j]=view===1?128+32*(value-truth[k]):value
+  }
+  out.data[i*4+3]=255
+ }
+ cx.putImageData(out,0,0);ctx.imageSmoothingEnabled=view!==2
+ ctx.fillStyle='#1b2530';ctx.fillRect(0,0,832,448)
+ if(view===2)ctx.drawImage(c,206,14,420,420);else ctx.drawImage(c,0,0,832,448)
+ $(id=='a'?'ld':'rd').textContent=d.toFixed(4)+' codes'
+ $(id=='a'?'ls':'rs').textContent=(d>2+1e-9?'Over budget':'Within budget')+' at this σ'
+}
+function plot(s){
+ const c=$('chart'),w=c.clientWidth,h=c.clientHeight;c.width=2*w;c.height=2*h;let g=c.getContext('2d');g.scale(2,2)
+ let x=s=>35+(w-50)*(s-48)/56,y=e=>h-25-(h-46)*e/cap
+ g.font='12px system-ui';g.fillStyle='#a2b1c2'
+ for(let v of [48,62,76,90,104])g.fillText(v,x(v)-10,h-6)
+ for(let t of [0,1,2,3])if(t<cap){g.fillText(t,12,y(t)+3);g.strokeStyle=t==2?'#ffab72':'#304050';g.setLineDash(t==2?[6,4]:[]);g.beginPath();g.moveTo(35,y(t));g.lineTo(w-15,y(t));g.stroke()}
+ g.setLineDash([])
+ for(let j of [1,2]){
+  g.beginPath();g.strokeStyle=j==1?'#b1a5ff':'#60e4ce';g.lineWidth=mode?1.6:2
+  series.forEach(t=>g.lineTo(x(t[0]),y(t[j])));g.stroke()
+ }
+ g.strokeStyle='#fff';g.lineWidth=1;g.beginPath();g.moveTo(x(s),6);g.lineTo(x(s),h-25);g.stroke()
+}
+function update(){
+ let s=+$('slider').value,v=uv(s),p=marginal(v),ground=convolve(p)
+ $('sliderlabel').textContent='σ  '+s.toFixed(5)
+ render('a',L,v,p,ground);render('b',R,v,p,ground);plot(s)
+ const notes=['The same photograph is averaged on a 52 × 28 grid. Each side blends two stored images. The numbers below the photos are worst-case errors over all possible input patches at the selected width.','Mid-gray means zero error on the photograph. Differences from the direct grid blur are amplified 32×.','These binary input patches maximize the error at their center for each method separately. White samples contribute positively to the signed difference.']
+ $('notes').textContent=notes[+$('view').value]+' The graph samples the continuum. The bounds in the interpolation tests cover all intermediate widths.'
+}
+function setup(){
+ width=mode?9:11;Q=mode==2?Q1:Q0;let den=mode==2?4095:255
+ $('fit').setAttribute('aria-pressed',String(!mode));$('cliff').setAttribute('aria-pressed',String(mode==1));$('bits').setAttribute('aria-pressed',String(mode==2))
+ $('compare').hidden=!!mode;$('compare').textContent=seven?'Use five exact':'Use seven exact'
+ $('ln').textContent=mode==2?'6 exact levels · 12-bit blend':mode?'6 exact levels · 8-bit blend':(seven?'7':'5')+' exact levels · log spacing'
+ $('rn').textContent=mode==2?'6 exact levels · 13-bit blend':mode?'6 exact levels · real blend':'5 fitted levels · HyperBlur'
+ $('lm').textContent=mode?'19 × 19':'23 × 23';$('rm').textContent=$('lm').textContent
+ $('intro').textContent=mode==2?'Six exact levels work with 13 bits. Even if we move all four interior knots, 12 bits require a seventh level. Find peak jumps to a failure.':mode?'The same six levels meet a two-code limit with a real blend. Rounding the weight can break it. Seven exact levels are necessary with 8-bit weights.':seven?'Both banks meet the two-code limit. The fitted bank stores 28.6% fewer grid values.':'Five ordinary levels can miss the two-code target. Fitting their shape makes five sufficient. Try seven ordinary levels for the same guarantee.'
+ L=bank(mode?6:seven?7:5,false,den);R=bank(mode?6:5,!mode,mode==2?8191:mode?0:255)
+ let xs=Array.from({length:561},(_,i)=>48+i*.1)
+ if(mode)for(let i=0;i<5;i++)for(let j=0;j<den;j++)for(let q of [-1e-5,1e-5])xs.push(sd(Q[i]+(Q[i+1]-Q[i])*(j+.5)/den)+q)
+ series=xs.sort((x,y)=>x-y).map(s=>{let v=uv(s),p=marginal(v);return [s,err(blend(L,v),p),err(blend(R,v),p)]})
+ let t=series.reduce((a,b)=>a[1]>b[1]?a:b);best=t[0];cap=Math.max(2.12,t[1]*1.04)
+ $('slider').value=best;update()
+}
+$('bits').onclick=()=>{mode=2;setup()}
+$('slider').oninput=update;$('peak').onclick=()=>{$('slider').value=best;update()}
+$('compare').onclick=()=>{seven=!seven;setup()}
+$('view').onchange=update;$('cliff').onclick=()=>{mode=1;setup()};$('fit').onclick=()=>{mode=0;setup()}
+$('chart').onpointermove=e=>{$('slider').value=48+56*(e.offsetX-35)/($('chart').clientWidth-50);update()}
+window.onresize=()=>{if(src)update()}
+function start(){
+ const c=document.createElement('canvas');c.width=W*16;c.height=H*16;let x=c.getContext('2d')
+ x.drawImage($('photo'),0,0,c.width,c.height)
+ src=new Float64Array(W*H*3)
+ let d=x.getImageData(0,0,c.width,c.height).data
+ for(let i=0;i<d.length/4;i++)for(let k=0;k<3;k++)src[3*((i%832>>4)+W*(i/832>>4))+k]+=d[4*i+k]/256
+ setup()
+}
+$('photo').decode().then(start)
+</script></html>

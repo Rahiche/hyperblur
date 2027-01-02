@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Light Run • Display timing</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a0f17;color:#eff4fc;font:16px/1.55 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-variant-numeric:tabular-nums}main{max-width:1030px;margin:auto;padding:40px 5% 64px}small,label,p{color:#b0c1d2}h1,h2,p{margin:0 0 14px}h1{font-size:clamp(34px,5vw,54px);letter-spacing:-.04em;line-height:1.1}h2{font-size:20px;letter-spacing:-.02em}header{font-size:12px;letter-spacing:.17em;text-transform:uppercase;color:#68e6d5;font-weight:650;margin-bottom:14px}.tools,section,article div{display:flex;gap:18px;flex-wrap:wrap}.tools{align-items:flex-end;margin:28px 0 16px}select{font:inherit;color:white;background:#182330;border:1px solid #415264;border-radius:10px;margin:6px 0;padding:9px 14px;display:block}article{flex:1;min-width:290px;border-radius:20px;padding:22px;background:#141d29;border:1px solid #243345;--signal:#68e6d5}article+article{--signal:#ffb786}h2,strong,a{color:var(--signal,#92dff3)}strong{font-size:45px;font-weight:600;letter-spacing:-.045em;line-height:1.25}article div{justify-content:space-between;gap:6px;margin:6px 0}svg{display:block;width:100%;margin:12px 0}b{font-weight:550}span,small{font-size:14px}article div span{color:#aabacb}footer{margin-top:32px}hr{border:0;border-top:1px solid #2a3b50;margin:26px 0}#status{color:#e1ebf8}a{display:inline-block;margin-right:18px}noscript{color:#ffbe85}
+</style><main>
+<header>HyperBlurMetal &nbsp; / &nbsp; Light Run</header>
+<h1>Where the frames drop</h1>
+<p>One moving scene, 24 bubbles and a stack of distinct 1080p blur strengths. Each output contributes to a changing depth of focus. The same app switches between filters. This is a deliberate stress test.</p>
+<div class="tools"><label>Device and run<select id="device"></select></label><label>Focus levels<select id="load"></select></label></div>
+<p id="status"></p>
+<section id="stats"></section>
+<noscript>Open the CSV files in Display to view the measurements without JavaScript.</noscript>
+<footer><h2>Reading the traces</h2>
+<p>Each bar shows the time between two presented frames. Taller bars indicate longer waits. The dotted line marks one target interval. The traces restart at every measured block. Each block has its own warmup.</p>
+<p>Displayed FPS uses elapsed presentation time within blocks. Frame shortfall estimates the gap from target by rounding the expected total frame intervals per block and subtracting the observed intervals. This handles fractional refresh periods on adaptive displays. An unshown submission has no unique positive presentation timestamp. Frame GPU time covers the scene, the blur stack and the glass compositor in one command buffer. Commands may overlap, so GPU time alone cannot tell you how many frames appeared.</p>
+<hr><p id="links"></p><small>Only the hardware and workloads shown here were tested. Each level adds a separate full-resolution blur. Ordinary Glass Harbor shares one blur across all bubbles.</small></footer>
+</main>
+<script>
+const data=MEASURED_JSON;
+const get=id=>document.getElementById(id),device=get('device'),load=get('load');
+function graph(series,hz,max){
+const budget=1000/hz,total=series.reduce((n,row)=>n+row.length,0),scale=800/(total+(series.length-1)*7),y=ms=>149-ms*146/max;
+let i=0,bars='';
+for(const row of series){for(const v of row){bars+='<rect x="'+i*scale+'" y="'+y(v)+'" width="'+Math.max(.75,scale*.93)+'" height="'+(149-y(v))+'" fill="var(--signal)" opacity="'+(v>budget*1.5?1:.45)+'"/>';i++}i+=7}
+return '<svg role="img" aria-label="Display intervals, largest '+max.toFixed(2)+' millisecond scale" viewBox="0 0 800 150">'+bars+'<path stroke="white" stroke-width="2" opacity=".8" stroke-dasharray="8 7" d="M0 '+y(budget)+' H800"/></svg>'
+}
+function draw(){
+ const d=data[device.value], c=d.cases[load.value];
+ const maxMs=Math.max(3000/d.hz,...Object.values(c).flatMap(a=>a.intervalTimes.flat()));
+ get('status').textContent=d.hz+' Hz target  ·  '+(1000/d.hz).toFixed(2)+' ms per slot  ·  '+d.drawable+' drawable  ·  '+maxMs.toFixed(1)+' ms chart ceiling';
+ const line=(title,value)=>'<div><span>'+title+'</span><b>'+value+'</b></div>';
+ get('stats').innerHTML=['HyperBlur','MPS'].map(m=>{const a=c[m];return '<article><h2>'+(m==='MPS'?'Apple MPS':m)+'</h2><strong>'+a.fps+'</strong> fps'+graph(a.intervalTimes,d.hz,maxMs)+line('FPS per block',a.segments.join(' / '))+line('Frame shortfall',a.missed)+line('Longest display gap',a.gap_max_ms+' ms')+line('Unshown / submitted',a.unshown+' / '+a.submitted)+'<hr>'+line('GPU frame median',a.gpu_p50+' ms')+line('GPU frame p95',a.gpu_p95+' ms')+line('GPU frame maximum',a.gpu_max+' ms')+'</article>'}).join('');
+ get('links').innerHTML='<a href="Display/'+device.value+'.csv">Raw data</a> <a href="Display/'+device.value+'-summary.csv">Block results</a> <a href="README.md">Study notes</a>';
+}
+function selectRun(){const levels=Object.keys(data[device.value].cases);load.replaceChildren(...levels.map(x=>new Option(x,x)));load.value=levels.includes('20')?'20':levels.includes('52')?'52':levels.includes('46')?'46':levels[Math.floor(levels.length/2)];draw()}
+for(const key of Object.keys(data))device.add(new Option((data[key].hz===120?'iPhone 16 Pro':'Apple M3')+'  ·  '+key,key));
+device.value=data['iphone-confirm']?'iphone-confirm':Object.keys(data)[0];device.onchange=selectRun;load.onchange=draw;selectRun()
+</script></html>

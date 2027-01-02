@@ -1,0 +1,131 @@
+--- a/Examples/Glass/App/Track.swift
++++ b/Examples/Glass/App/Track.swift
+@@ -77,11 +77,11 @@
+ /// the entire background glow. No repeated passes on discarded outputs.
+ final class FocusStack {
+   #if os(macOS)
+-    static let initial = 52
++    static let initial = 54
+     static let limit = 64
+   #else
+     static let initial = 7
+-    static let limit = 24
++    static let limit = 16
+   #endif
+   struct Slice {
+     let target: MTLTexture
+--- a/Examples/Glass/App/Instruments.swift
++++ b/Examples/Glass/App/Instruments.swift
+@@ -3,7 +3,7 @@
+ import Foundation
+ import Metal
+ 
+-enum Control { case hyper, apple, minus, plus, compare, preset }
++enum Control { case hyper, apple, minus, plus, compare }
+ 
+ struct DisplayState {
+   var apple: Bool
+@@ -60,7 +60,6 @@
+       (.minus, CGRect(x: stack.minX, y: base, width: height, height: height)),
+       (.plus, CGRect(x: stack.maxX - height, y: base, width: height, height: height)),
+       (.compare, action),
+-      (.preset, stack),
+     ]
+   }
+ 
+@@ -142,13 +141,13 @@
+     columns(
+       info,
+       [
+-        (s.fps, "Displayed FPS", active), (s.misses, "Shortfall · 2s", s.missed > 0 ? peach : white),
++        (s.fps, "Displayed FPS", active), (s.misses, "Missed · 2s", s.missed > 0 ? peach : white),
+         (String(state.target), "Target FPS", white),
+       ])
+     columns(
+       meter,
+       [
+-        (s.percentile(0.5), "P50 · GPU ms", white), (s.percentile(0.95), "P95 · ms", white),
++        (s.percentile(0.5), "GPU frame P50", white), (s.percentile(0.95), "P95 · ms", white),
+         (s.percentile(1), "Peak · ms", white),
+       ])
+     panel(levels, dark)
+@@ -158,7 +157,7 @@
+       label(i == 2 ? "−" : "+", box.midX, box.midY, 25, white)
+     }
+     let space = levels.width - levels.height * 2
+-    label("\(state.levels) focus levels ↻", levels.midX, levels.midY - 8, 18, white, space)
++    label("\(state.levels) focus levels", levels.midX, levels.midY - 8, 18, white, space)
+     label(
+       "1080p  ·  \(state.bubbles) bubbles", levels.midX, levels.midY + 11, sub, dim, space, false)
+     panel(compare, state.status == nil ? mint : peach)
+@@ -174,7 +173,7 @@
+         "Last A/B   ·   HyperBlur \(summary[0].fps)   /   MPS \(summary[1].fps) FPS", result.midX,
+         result.midY - 9, 17, white, result.width - 16)
+       label(
+-        "Median GPU   \(summary[0].percentile(0.5))  /  \(summary[1].percentile(0.5)) ms    ·    Shortfall   \(summary[0].misses)  /  \(summary[1].misses)",
++        "Median GPU   \(summary[0].percentile(0.5))  /  \(summary[1].percentile(0.5)) ms    ·    Misses   \(summary[0].misses)  /  \(summary[1].misses)",
+         result.midX, result.midY + 11, 13, dim, result.width - 16)
+     }
+     let d = MTLTextureDescriptor.texture2DDescriptor(
+--- a/Examples/Glass/App/Measure.swift
++++ b/Examples/Glass/App/Measure.swift
+@@ -43,16 +43,11 @@
+   mutating func append(_ rows: [Sample]) {
+     let stamps = rows.compactMap(\.presented).filter { $0 > 0 }.sorted()
+     let hz = Double(min(120, rows.first?.panel ?? 0))
+-    let oldCount = intervals
+-    let oldDuration = duration
+     for (a, b) in zip(stamps, stamps.dropFirst()) where b > a {
+       duration += b - a
+       intervals += 1
++      missed += max(0, Int(((b - a) * hz).rounded()) - 1)
+     }
+-    // On ProMotion two 12.5 ms intervals total three 120 Hz periods.
+-    // Rounding each gap separately would count twice the actual deficit.
+-    let expected = Int(((duration - oldDuration) * hz).rounded())
+-    missed += max(0, expected - (intervals - oldCount))
+     times += rows.compactMap(\.gpu)
+     times.sort()
+   }
+--- a/Examples/Glass/App/Renderer.swift
++++ b/Examples/Glass/App/Renderer.swift
+@@ -38,14 +38,7 @@
+     self.input = input
+     filter = try HyperBlur(device: device)
+     track = try Track(device: device, library: lib)
+-    var initial = FocusStack.initial
+-    #if os(iOS)
+-      if #available(iOS 17, *), device.supportsFamily(.apple9),
+-        UIScreen.main.maximumFramesPerSecond >= 120 {
+-        initial = 20
+-      }
+-    #endif
+-    stack = try FocusStack(device: device, filter: filter, levels: initial)
++    stack = try FocusStack(device: device, filter: filter, levels: FocusStack.initial)
+     super.init()
+     #if os(macOS)
+       let env = ProcessInfo.processInfo.environment
+@@ -72,8 +65,7 @@
+           appropriateFor: nil, create: true)
+         let out = docs.appendingPathComponent("GameLoopResults", isDirectory: true)
+         try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+-        trial = Trial(levels: [20,18,16,20], file: out.appendingPathComponent("frames.csv"),
+-                      warmup: 0.75, seconds: 3)
++        trial = Trial(levels: Array(4...10), file: out.appendingPathComponent("frames.csv"))
+       } catch { print("Cannot create game loop folder: \(error)") }
+     }
+   #endif
+@@ -132,13 +124,6 @@
+           reset()
+         case .plus, .minus:
+           try setLevels(stack.levels + (hit == .plus ? 1 : -1))
+-        case .preset:
+-          #if os(macOS)
+-            let presets = [54, 52, 46, 40, 36, 24, 12, 1]
+-          #else
+-            let presets = [20, 18, 16, 12, 8, 5, 1]
+-          #endif
+-          try setLevels(presets.first(where: { $0 < stack.levels }) ?? presets[0])
+         case .compare:
+           results = nil
+           trial = Trial(levels: [stack.levels], seconds: 3)

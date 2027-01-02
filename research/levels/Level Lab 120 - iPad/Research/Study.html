@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Four responses for a spatially varying blur · HyperBlur</title>
+<style>
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{background:#fbfaf6;margin:0;color:#18282d;font:18px/1.64 Georgia,serif}
+main,header{max-width:940px;margin:auto;padding:0 42px}header,nav,.scroll,.cal,figcaption,.hero,pre,footer{font:15px/1.48 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;font-variant-numeric:tabular-nums}
+header{display:flex;align-items:center;gap:19px;flex-wrap:wrap;padding-top:27px;padding-bottom:22px;border-bottom:1px solid #c9d6d4}
+header strong{margin-right:auto;letter-spacing:2px;font-size:13px}header a{text-decoration:none}
+h1,h2,h3{font-family:-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.1;letter-spacing:-.043em;color:#101d28;text-wrap:balance;margin:1.55em 0 .65em}
+h1{font-size:clamp(34px,5.5vw,57px);margin:.7em 0 .4em}h2{font-size:33px}h3{font-size:25px;letter-spacing:-.024em}a{color:#08705d;text-underline-offset:3px}
+p,li{max-width:79ch;overflow-wrap:anywhere}li{margin-bottom:11px}
+.hero{background:#0b151c;color:#cee2e4;display:flex;justify-content:space-between;gap:20px;border-radius:12px;padding:19px 24px;margin:25px 0;flex-wrap:wrap}
+.hero b{display:block;color:#70efc5;font-size:29px;letter-spacing:-1px}
+figure{margin:24px 0}video{display:block;width:100%;aspect-ratio:2;border-radius:10px;background:#0a111b}figcaption{color:#455f61;margin-top:8px}
+.scroll{overflow-x:auto;margin:16px 0}table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right}
+th,td{padding:9px 12px 9px 0;border-bottom:1px solid #ccd6d3}th{color:#175445;font-size:14px}
+th:first-child,td:first-child{text-align:left}tr:hover,summary:hover{background:#ebf3ed}
+pre,.equation{max-width:100%;overflow:auto;border-left:3px solid #288973;padding:15px 18px;background:#edf2ee}
+.equation{font-size:19px;line-height:1.7;text-align:center}
+.cal{border:1px solid #cbd7cf;border-radius:12px;padding:18px 22px;background:#fffefa}
+.cal figcaption{color:#173f37;font-size:18px;font-weight:700;margin:0}.cal p{font-size:14px;color:#40595c}
+.bar{display:grid;grid-template-columns:80px 1fr 72px;align-items:center;column-gap:14px;padding:6px 0;cursor:pointer;border-bottom:1px solid #e5eae8}
+.bar b{text-align:right}.bar.legend{font-size:13px;margin-top:12px;color:#46635f;cursor:default}.legend>span:last-child{text-align:right}
+.rail{position:relative;height:14px;background:linear-gradient(90deg,transparent 49.8%,#aebbb9 50%,transparent 50.2%)}
+.rail i{position:absolute;display:block;height:100%;min-width:1px}.axis{display:flex;justify-content:space-between}
+details div{padding:12px;color:#33534b;background:#f0f5f1}summary::-webkit-details-marker{display:none}
+section{border-top:1px solid #c5ccca;margin-top:48px;padding-top:8px}section h1{font-size:36px}
+footer{padding:32px 0 60px;color:#46635f}
+@media(max-width:610px){main,header{padding-left:17px;padding-right:17px}body{font-size:17px}header{gap:14px;font-size:14px}header strong{width:100%}.hero{gap:15px;font-size:13px;padding:15px}.hero b{font-size:24px}.cal{padding:12px}.bar{grid-template-columns:63px 1fr 60px;font-size:13px;gap:6px}.axis{font-size:11px}section h1{font-size:30px}}
+@media print{body{background:white;font-size:11pt}main{max-width:none;padding:0}header,.cal p{display:none}a{color:inherit}h1,h2,h3{break-after:avoid}table,.cal,figure,pre{break-inside:avoid}.scroll{font-size:9pt}section{break-before:page}.hero{background:white;color:black;padding:0}.hero b{color:black}}
+</style><body><header><strong>HYPERBLUR &nbsp; / &nbsp; iPAD STUDY</strong><a href="#proof">Proof</a><a href="#methods">Methods</a><a href="../Motion.html">12 vs 13 bits ↗</a></header><main><h1>Four responses for a spatially varying blur</h1>
+<p><strong>M1 iPad Pro measurements · 1 January 2027</strong></p>
+<p>A designer can ask for more or less blur at each point after the image has already been filtered. How much information must be kept per point to support all those choices? For this 19 × 19, four-residue family and a tolerance of two brightness codes, <strong>four real responses suffice, and any continuous encoder needs at least four</strong>. This statement and the finite-precision upper bounds below describe a specified mathematical model. The implementation experiments ask separately when storing fewer fields pays off.</p>
+<div class="hero"><span><b>4 fields</b>Minimum in the continuous model</span><span><b>17.3% less</b>GPU time at 1080p · 1040 grid</span><span><b>39,424</b>Timed GPU commands</span></div><h3>What changes on the iPad</h3>
+<p>We compared four fields using a signed mixture with six fields using two adjacent reads and 13-bit interpolation. Both reuse the same horizontal input taps. At 1080p with a 1040 × 585 grid, the four-field method cut median full-pipeline GPU time by <strong>17.3%</strong>. It won all 96 paired comparisons there. Each FP32 field array shrank from <strong>58.78 to 39.19 MiB</strong> with a matching reduction in horizontal scratch. A fixed 2,064-byte coefficient table is added. This saves one third of the field and scratch capacity. The source and output costs remain.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Output</th>
+<th style="text-align: right;">Grid width</th>
+<th style="text-align: right;">Six, ms</th>
+<th style="text-align: right;">Four, ms</th>
+<th style="text-align: right;">Time saved by four</th>
+<th style="text-align: right;">Paired median saving, ms</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1080p</td>
+<td style="text-align: right;">480</td>
+<td style="text-align: right;">2.017</td>
+<td style="text-align: right;">2.105</td>
+<td style="text-align: right;">−4.4%</td>
+<td style="text-align: right;">−0.089</td>
+</tr>
+<tr>
+<td>1080p</td>
+<td style="text-align: right;">1040</td>
+<td style="text-align: right;">5.376</td>
+<td style="text-align: right;">4.444</td>
+<td style="text-align: right;">17.3%</td>
+<td style="text-align: right;">0.932</td>
+</tr>
+<tr>
+<td>1080p</td>
+<td style="text-align: right;">1200</td>
+<td style="text-align: right;">6.855</td>
+<td style="text-align: right;">5.540</td>
+<td style="text-align: right;">19.2%</td>
+<td style="text-align: right;">1.316</td>
+</tr>
+<tr>
+<td>1080p</td>
+<td style="text-align: right;">1360</td>
+<td style="text-align: right;">8.638</td>
+<td style="text-align: right;">6.942</td>
+<td style="text-align: right;">19.6%</td>
+<td style="text-align: right;">1.698</td>
+</tr>
+<tr>
+<td>4K</td>
+<td style="text-align: right;">120</td>
+<td style="text-align: right;">4.454</td>
+<td style="text-align: right;">5.848</td>
+<td style="text-align: right;">−31.3%</td>
+<td style="text-align: right;">−1.394</td>
+</tr>
+<tr>
+<td>4K</td>
+<td style="text-align: right;">480</td>
+<td style="text-align: right;">5.302</td>
+<td style="text-align: right;">6.446</td>
+<td style="text-align: right;">−21.6%</td>
+<td style="text-align: right;">−1.144</td>
+</tr>
+<tr>
+<td>4K</td>
+<td style="text-align: right;">1040</td>
+<td style="text-align: right;">8.677</td>
+<td style="text-align: right;">8.792</td>
+<td style="text-align: right;">−1.3%</td>
+<td style="text-align: right;">−0.118</td>
+</tr>
+</tbody>
+</table></div>
+<p>Fewer images lower construction cost on the grid. Four texture lookups per output pixel cost more than two. At small grid sizes the six-field path wins. At 1080p and grid 1040 the bootstrap interval for the paired saving was 0.931–0.934 ms under these repeated conditions. Across devices the uncertainty is unknown. <a href="timing_summary.csv">All medians and p95s</a> · <a href="contrasts.csv">Paired comparisons</a></p>
+<figure><video controls muted playsinline preload="metadata" poster="../Live/Four.png" src="../Live/Four.mp4"></video><figcaption>Level Probe &nbsp; / &nbsp; One frame in flight, measured display timestamps at ⅛ speed. <a href="../Live/Four.mp4">Open movie</a></figcaption></figure><h3>What reaches the display</h3>
+<p>With a 1360 × 765 grid, the live app includes a draw to the screen. Different queue policies change scheduling. The following are actual presentation rates on this iPad Pro. The repeat values include all long intervals.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>In flight</th>
+<th>Order</th>
+<th style="text-align: right;">Six, fps</th>
+<th style="text-align: right;">Four, fps</th>
+<th style="text-align: right;">Long gaps, six / four</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Three</td>
+<td><a href="../Live/Pad/bankA/summary.csv">6–4–4–6</a></td>
+<td style="text-align: right;">106.69</td>
+<td style="text-align: right;">119.93</td>
+<td style="text-align: right;">132 / 0</td>
+</tr>
+<tr>
+<td>Three</td>
+<td><a href="../Live/Pad/bankB/summary.csv">4–6–6–4</a></td>
+<td style="text-align: right;">108.01</td>
+<td style="text-align: right;">119.23</td>
+<td style="text-align: right;">119 / 7</td>
+</tr>
+<tr>
+<td>One</td>
+<td><a href="../Live/Pad/bankC/summary.csv">6–4–4–6</a></td>
+<td style="text-align: right;">59.97</td>
+<td style="text-align: right;">118.13</td>
+<td style="text-align: right;">598 / 18</td>
+</tr>
+</tbody>
+</table></div>
+<p>The one-slot setting takes the newest pose only if the previous command has completed. A miss can cost most of a refresh period. The one-slot clip covers the first 2.5 seconds per mode and was reconstructed after measurement at 8× slow motion from displayed timestamps. The chart and the table cover different durations. Switch between <strong>6 fields</strong> and <strong>4 fields</strong> in Level Probe on the iPad. Use <strong>3 frames</strong> to see the buffered experiment. The original <a href="../Motion.html">12-bit versus 13-bit demonstration</a> is a separate app.</p>
+<h3>A prediction that could be wrong</h3>
+<p>We fitted a straight line to paired savings as a function of grid area divided by output area on the four 1080p settings. The sign predicts four fields above a grid-to-output <strong>width ratio of 0.2777</strong>. The <a href="prediction.md">local plan</a> was fixed before collecting fourteen more settings. We had already seen the first 4K tests. The <a href="prediction.sha256">hash</a> checks file consistency and provides no independent timestamp.</p>
+<p>The rule picked the faster paired median in <strong>13 of 14</strong> cases. The wrong choice at 2560 × 1440, grid 720, cost 0.0169 ms. At 4K, grid 1088, the pooled win was only 0.0011 ms and the two orders disagreed. The mean cost above the observed better option, weighting settings equally, was 0.0012 ms with the rule, 0.1181 always using four and 0.2537 always using six. A sensitivity check after the fact found 12 of 12 correct outside a ±0.02 ms band. No thresholds were tuned on those fourteen measurements. These settings share hardware, images and code. They are correlated tests. Recalibrate for other hardware, pixel formats and samplers.</p>
+<p><a href="holdout.csv">All predictions and errors</a> · <a href="orders.csv">Split by order</a> · <a href="recheck.py">Check calibration</a></p>
+<figure class="cal"><figcaption>Paired milliseconds saved by using four fields</figcaption><p>Left of zero favors six. Right favors four. Select a row to inspect the two launch orders.</p><div class="bar legend"><span>2560 wide</span><span class="axis"><span>−1.4 ms</span>0<span>+1.4 ms</span></span><span>Saving</span></div><details><summary class="bar"><span>512 px</span><span class="rail"><i style="right:50%;width:11.66%;background:#b65a29"></i></span><b>-0.3266</b></summary><div>Predicted -0.2709 ms · Forward -0.3265 ms · Reverse -0.3267 ms · Chose 6 fields</div></details><details><summary class="bar"><span>640 px</span><span class="rail"><i style="right:50%;width:5.25%;background:#b65a29"></i></span><b>-0.1470</b></summary><div>Predicted -0.1067 ms · Forward -0.1475 ms · Reverse -0.1466 ms · Chose 6 fields</div></details><details><summary class="bar"><span>704 px</span><span class="rail"><i style="right:50%;width:1.72%;background:#b65a29"></i></span><b>-0.0482</b></summary><div>Predicted -0.0110 ms · Forward -0.0475 ms · Reverse -0.0494 ms · Chose 6 fields</div></details><details><summary class="bar"><span>720 px</span><span class="rail"><i style="right:50%;width:0.60%;background:#b65a29"></i></span><b>-0.0169</b></summary><div>Predicted +0.0144 ms · Forward -0.0163 ms · Reverse -0.0174 ms · Chose 4 fields</div></details><details><summary class="bar"><span>768 px</span><span class="rail"><i style="left:50%;width:2.39%;background:#188165"></i></span><b>+0.0669</b></summary><div>Predicted +0.0939 ms · Forward +0.0677 ms · Reverse +0.0667 ms · Chose 4 fields</div></details><details><summary class="bar"><span>896 px</span><span class="rail"><i style="left:50%;width:11.60%;background:#188165"></i></span><b>+0.3247</b></summary><div>Predicted +0.3310 ms · Forward +0.3256 ms · Reverse +0.3244 ms · Chose 4 fields</div></details><details><summary class="bar"><span>1280 px</span><span class="rail"><i style="left:50%;width:47.58%;background:#188165"></i></span><b>+1.3323</b></summary><div>Predicted +1.2613 ms · Forward +1.3292 ms · Reverse +1.3416 ms · Chose 4 fields</div></details><div class="bar legend"><span>3840 wide</span><span class="axis"><span>−1.4 ms</span>0<span>+1.4 ms</span></span><span>Saving</span></div><details><summary class="bar"><span>768 px</span><span class="rail"><i style="right:50%;width:25.62%;background:#b65a29"></i></span><b>-0.7174</b></summary><div>Predicted -0.6096 ms · Forward -0.7150 ms · Reverse -0.7197 ms · Chose 6 fields</div></details><details><summary class="bar"><span>960 px</span><span class="rail"><i style="right:50%;width:11.30%;background:#b65a29"></i></span><b>-0.3165</b></summary><div>Predicted -0.2402 ms · Forward -0.3174 ms · Reverse -0.3141 ms · Chose 6 fields</div></details><details><summary class="bar"><span>1056 px</span><span class="rail"><i style="right:50%;width:2.88%;background:#b65a29"></i></span><b>-0.0807</b></summary><div>Predicted -0.0247 ms · Forward -0.0785 ms · Reverse -0.0816 ms · Chose 6 fields</div></details><details><summary class="bar"><span>1088 px</span><span class="rail"><i style="left:50%;width:0.04%;background:#188165"></i></span><b>+0.0011</b></summary><div>Predicted +0.0517 ms · Forward +0.0020 ms · Reverse -0.0005 ms · Chose 4 fields</div></details><details><summary class="bar"><span>1152 px</span><span class="rail"><i style="left:50%;width:6.25%;background:#188165"></i></span><b>+0.1750</b></summary><div>Predicted +0.2113 ms · Forward +0.1732 ms · Reverse +0.1759 ms · Chose 4 fields</div></details><details><summary class="bar"><span>1280 px</span><span class="rail"><i style="left:50%;width:19.79%;background:#188165"></i></span><b>+0.5540</b></summary><div>Predicted +0.5579 ms · Forward +0.5470 ms · Reverse +0.5624 ms · Chose 4 fields</div></details><details><summary class="bar"><span>1440 px</span><span class="rail"><i style="left:50%;width:39.19%;background:#188165"></i></span><b>+1.0974</b></summary><div>Predicted +1.0424 ms · Forward +1.0928 ms · Reverse +1.1098 ms · Chose 4 fields</div></details></figure><h3>Fair comparisons changed the conclusion</h3>
+<p>At 1080p and grid 1040, comparing an optimized four-field build to the unspecialized six-field implementation would suggest a 31.3% reduction. Sharing the same tap reads with six fields narrows this to 17.3%. Horizontal sharing alone saved 17.6%, 16.9% and 13.3% for seven, six and four fields respectively. Rebuilding halo rows in threadgroup memory removed a scratch array but cost 4.9% and 5.7% relative to separate unshared passes for four and six. The separate precision control found less than 0.1% median change from changing bits alone at a fixed level count. The threshold matters because it permits a different number of fields under the adjacent-read contract.</p>
+<p>These first experiments contain 34,304 timed GPU commands including construction-only runs and 708 RGB frame comparisons including repeats. Matching implementations with shared reads or tiled storage reproduced the corresponding original bytes on the checked poses. Four and six differed by at most one RGB code on those output frames. They can differ more on other inputs. Both photographs, repeated poses and nearly identical output samples cannot establish visual quality over all content.</p><h3>What storage precision changes</h3>
+<p>A separate 5,120 timed commands and 120 RGB frame comparisons tested two storage formats with both methods. The 1080p results at grid 1040 isolate the effects. All median timings here include the full offscreen pipeline. The memory column includes the field and horizontal arrays at four levels. Six levels used 117.56 MiB in FP32 and 60.56 MiB in FP16. Texture alignment accounts for the small difference from the nominal ratio.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Field storage / spatial read</th>
+<th style="text-align: right;">Six, ms</th>
+<th style="text-align: right;">Four, ms</th>
+<th style="text-align: right;">Four, MiB</th>
+<th style="text-align: right;">Saving from fewer fields</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FP32 / explicit</td>
+<td style="text-align: right;">5.386</td>
+<td style="text-align: right;">4.450</td>
+<td style="text-align: right;">78.38</td>
+<td style="text-align: right;">17.4%</td>
+</tr>
+<tr>
+<td>FP16 / explicit</td>
+<td style="text-align: right;">3.675</td>
+<td style="text-align: right;">3.315</td>
+<td style="text-align: right;">40.38</td>
+<td style="text-align: right;">9.8%</td>
+</tr>
+<tr>
+<td>Centered FP16 / explicit</td>
+<td style="text-align: right;">3.682</td>
+<td style="text-align: right;">3.318</td>
+<td style="text-align: right;">40.38</td>
+<td style="text-align: right;">9.9%</td>
+</tr>
+<tr>
+<td>Centered FP16 / sampler</td>
+<td style="text-align: right;">3.467</td>
+<td style="text-align: right;">2.790</td>
+<td style="text-align: right;">40.38</td>
+<td style="text-align: right;">19.5%</td>
+</tr>
+</tbody>
+</table></div>
+<p>Changing both field count and storage from six FP32 to four centered FP16 with manual spatial reads saved <strong>38.4% of median GPU time and 65.7% of the two array allocations</strong>. This comparison combines two interventions. The corresponding within-format time reduction is 9.9%. Against its own four-field FP32 reference, ordinary FP16 changed RGB codes by 0.01084 on average across the five tested settings and two poses. Centering reduced this to 0.00472, <strong>56.4% less deviation</strong>, with a 0.003 ms increase at grid 1040. The six-field values were 0.00942 and 0.00411. These averages weight each RGB channel sample equally, including repeated launches. All observed individual changes were at most one byte value.</p>
+<p>The hardware sampler gave the lowest four-field times on this iPad and changed the ranking at small grids. At 4K with a 1040-wide grid, four centered fields took 7.657 ms versus 7.001 ms with six using explicit spatial reads. With the sampler those times became 5.112 and 6.135 ms, a 16.7% saving for four. The sampler path won all 64 four-versus-six pairs at each of the five settings. Its mean deviation from the corresponding FP32 reference was 0.00894 for four and 0.00799 for six. A convenient precision/performance tradeoff for these scenes does not certify the hardware interpolation error.</p>
+<p><a href="storage.csv">Storage timings and byte changes</a> · <a href="storage_pairs.csv">All matched savings</a> · <a href="storage.log">Saved output</a></p><h3>Live 4K on the same device</h3>
+<p>These are measured rates with three slots, a 3840 × 2160 output texture, a 1040 × 585 working grid and a 2732 × 1536 drawable. Each launch measured two four-second blocks per mode. The first two launches changed format in sequence. The final two repeated the sampler with reversed ordering. Each test compares the two field counts within a single storage setting.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Storage and sampling</th>
+<th style="text-align: right;">Six, fps</th>
+<th style="text-align: right;">Four, fps</th>
+<th style="text-align: right;">Long intervals, six / four</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../Live/Pad/original/summary.csv">FP32</a></td>
+<td style="text-align: right;">104.13</td>
+<td style="text-align: right;">102.78</td>
+<td style="text-align: right;">126 / 137</td>
+</tr>
+<tr>
+<td><a href="../Live/Pad/centered/summary.csv">Centered FP16</a></td>
+<td style="text-align: right;">119.93</td>
+<td style="text-align: right;">117.93</td>
+<td style="text-align: right;">0 / 16</td>
+</tr>
+<tr>
+<td><a href="../Live/Pad/sampled/summary.csv">Fast, forward</a></td>
+<td style="text-align: right;">119.93</td>
+<td style="text-align: right;">119.93</td>
+<td style="text-align: right;">0 / 0</td>
+</tr>
+<tr>
+<td><a href="../Live/Pad/sampledRev/summary.csv">Fast, reversed</a></td>
+<td style="text-align: right;">119.93</td>
+<td style="text-align: right;">119.93</td>
+<td style="text-align: right;">0 / 0</td>
+</tr>
+</tbody>
+</table></div>
+<p>In Level Probe, select <strong>4K demo</strong> and use <strong>Field storage</strong> in the grid menu. The app animates photographs. No video decoding is included. GPU intervals of concurrent frame commands may overlap. Use display timestamps for throughput and the serial experiment for isolated GPU comparisons.</p><h3>A larger 4K workload with ordinary buffering</h3>
+<p>We enlarged the shared grid from 1040 × 585 to 1360 × 765 for both methods, keeping the hardware sampler and three slots. The smaller grid already filled the display on both paths. With the larger grid, four fields averaged <strong>117.13 fps versus 103.80 fps</strong> for six over roughly thirty seconds per method. There were <strong>84 of 3,511</strong> display intervals over 10.42 ms with four versus <strong>484 of 3,113</strong> with six. Each rate uses the total positive within-block intervals divided by their combined duration. The result fell short of a consistent 120 fps.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Repetition</th>
+<th style="text-align: right;">Six, fps</th>
+<th style="text-align: right;">Four, fps</th>
+<th style="text-align: right;">Long gaps, six / four</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../Live/Pad/bigA/summary.csv">Forward</a></td>
+<td style="text-align: right;">98.95</td>
+<td style="text-align: right;">119.03</td>
+<td style="text-align: right;">210 / 9</td>
+</tr>
+<tr>
+<td><a href="../Live/Pad/bigB/summary.csv">Reverse</a></td>
+<td style="text-align: right;">110.32</td>
+<td style="text-align: right;">118.33</td>
+<td style="text-align: right;">96 / 16</td>
+</tr>
+<tr>
+<td><a href="../Live/Pad/bigClip/summary.csv">Forward, with replay after timing</a></td>
+<td style="text-align: right;">102.13</td>
+<td style="text-align: right;">114.04</td>
+<td style="text-align: right;">178 / 59</td>
+</tr>
+</tbody>
+</table></div>
+<figure><video controls muted playsinline preload="metadata" poster="../Live/Buffered.png" src="../Live/Buffered.mp4"></video><figcaption>Three slots and a 4K render target. The first 2.5 seconds per mode of the third run are smoother than the full trial. The iPad re-rendered the poses after measurement for a 960 × 540 preview per side. <a href="../Live/Buffered.mp4">Open slow motion</a></figcaption></figure>
+
+<p>In Level Probe choose <strong>4K demo</strong>, reopen the grid menu and choose <strong>4K output → 1360 × 765</strong>. Keep <strong>3 frames</strong> selected. Run A/B measures a new session. The two methods use identical sources, grid, preview and timing policy. Long intervals reflect all causes of missed display updates. This is a selected stress test on one device.</p><section id="proof"><h1>Four scalar responses suffice, three cannot</h1>
+<p><strong>Error bounds · 1 January 2027 · Bounds for one 19 × 19 blur family.</strong> The claim below is about how much information must be available for a later query at a single grid point. It does not impose a particular implementation or give a general lower bound on texture memory.</p>
+<h2>1. Precise claim</h2>
+<p>Let a single-channel patch x belong to the real cube [0,255]³⁶¹. For offsets i from −9 through 9, define</p>
+<div class="equation">pᵢ(t) = t<sup>i²</sup> / (4 ∑<sub>j ≡ i mod 4</sub> t<sup>j²</sup>) &nbsp; · &nbsp; v(t) = ∑ᵢ i² pᵢ(t) &nbsp; · &nbsp; K(v) = p(t) ⊗ p(t).</div>
+
+<p>All sums use exactly these 19 offsets. Each residue has mass 1/4. The derivative of v with respect to log t is the average of the conditional variances of i² and is positive for t &gt; 0. Thus t is unique for each requested variance in I = [2,165/16]. The included rational brackets verify both ends of this range.</p>
+<p>A continuous encoder E sends the patch to m real numbers <strong>before</strong> a variance is requested. A decoder D, unrestricted as a function of the code and the variance, approximates the scalar dot product K(v)·x for every v in I. Its only image-dependent input is E(x). We measure worst absolute error in brightness codes over all patches and queries.</p>
+<p><strong>Proposition.</strong> The minimum m at error 2 is exactly <strong>four</strong>. In fact, four fixed filter responses achieve error below 1.9. Any continuous encoding into three numbers incurs worst error greater than 3.2. The upper construction preserves mass, the four-class marginal sums and the requested second moment on each axis. The final kernel is nonnegative even though some mixing coefficients are negative.</p>
+<p>This is a different question from the adjacent two-read theorem. That theorem permits many stored responses but reads only a neighboring pair with rounded, variance-linear mixing. The four-coordinate decoder reads all four and uses a piecewise linear vector of signed weights. It also needs a small fixed table. Its result does not contradict the six-versus-seven count.</p>
+<h2>2. A finite construction</h2>
+<p>Sample K exactly at v = 2, 13/4, 11/2, 165/16. Store the four scalar responses at each location. Let B = 2²². At the 129 equally spaced query nodes vⱼ = 2 + 133j/2048, take the corresponding row aⱼ in <a href="bank.csv">bank.csv</a> divided by B. Interpolate the four coefficients linearly in v between successive rows. This takes two table reads independent of the image. The FP32 table payload is 2,064 bytes. Every integer numerator is exactly representable and scaling by the power of two is exact.</p>
+<p>The row sums are B. With q = (32,52,88,165), each row satisfies</p>
+<div class="equation">q · aⱼ = B (32 + 133j/128).</div>
+
+<p>Hence the two axial second moments of the blended kernel are exactly v in real arithmetic. The basis kernels are symmetric and each residue-pair has mass 1/16. Linear mixing with coefficient sum one preserves those constraints. Each endpoint mixture is verified entrywise nonnegative. Convex interpolation between the <strong>combined kernels</strong> then gives nonnegativity everywhere. No clipping is needed for the real filter. The maximum sum of absolute mixing coefficients is at most 1.800112. This also bounds amplification of a common per-field absolute error before coefficient arithmetic.</p>
+<p>For unit-mass kernels A and K, the largest absolute response error on the patch cube is exactly (255/2)‖A−K‖₁. To see this, split the zero-sum residual into its positive and negative parts. Each has the same total mass. A binary patch supported on one part attains the bound.</p>
+<p>The optimization used <a href="basic.py">linear programming</a> with row sum, moment and positivity constraints, followed by <a href="propose.py">a small integer search</a> for dyadic coefficients preserving the two equalities. The LP is a proposal mechanism. The proof uses only the fixed tables and elementary inequalities.</p>
+<h3>Exact certificate</h3>
+<p><a href="verify.py">verify.py</a> folds symmetry into offsets 0 through 9 on each axis, retaining multiplicities. Within each residue it removes the smallest exponent before forming ratios. It bounds every numerator and denominator using endpoint powers of integer fractions, rounds each marginal outwards, and encloses products by multiplication of nonnegative bounds. The bisection in floating point only proposes brackets. Integer inequalities must verify them.</p>
+<p>For each of 128 adjacent node pairs, enclose the relevant t range. Subdivide it, intersect the implied variance range with that row interval, and bound the affine mixture entrywise using the enclosed mixture endpoints. For signed coefficients the lower and upper stored bounds swap roles when multiplied by a negative number. Sum the larger absolute endpoint residual in each cell. Both boundaries are covered. The <a href="verified.log">successful log</a> has 1,421 accepted closed subintervals with maximum enclosure below 1.900. This value bounds the maximum. It is not an estimate of its exact location.</p>
+<h3>A second argument using conditional order</h3>
+<p>For t increasing, the conditional distribution of squared offset in each residue is stochastically increasing by the monotone likelihood ratio. Couple two such draws by a common quantile and pick the same sign for ties of equal squared magnitude. Whenever the two magnitudes differ, their squares differ by at least 8. The probability of a change is at most the conditional change in second moment divided by 8. Averaging residues and using the coupling bound gives ‖p(v)−p(w)‖₁ ≤ |v−w|/4. By the product rule for probability vectors,</p>
+<div class="equation">‖K(v)−K(w)‖₁ ≤ |v−w|/2.</div>
+
+<p><a href="independent.py">Independent verification</a> uses a uniform 8,192-interval mesh in v, exactly aligned with the coefficient table. At each point it evaluates integer powers at a nearby rational parameter. It bounds variance displacement by 2⁻³⁴ and accounts for flooring all 19 probabilities before forming the product. The resulting kernel L¹ allowance is below 2⁻³⁴. Coefficient sums in absolute value are below two, so three such allowances suffice for mixture and target. Because the mixture is affine on each subinterval of length h, its residual at any point is bounded by the largest endpoint residual plus at most h/4 in L¹. This follows by weighting the two distances by the opposite interpolation fractions. The <a href="independent.log">second bound</a> is below 1.890 codes. The two programs share the proposed tables, with different validation arithmetic and reasoning. Both were developed in the same project. A third-party audit is still needed.</p>
+<h2>3. A lower certificate for arbitrary continuous encoders</h2>
+<p>Use four target variances 2, 3, 7 and 165/16. Let T be the matrix of those four exact kernel rows. For each sign vector s in {−1,1}⁴ there is a contrast zₛ in [−1,1]³⁶¹ satisfying</p>
+<div class="equation">sᵢ (T zₛ)ᵢ × 127.5 &gt; 3.2 &nbsp; for all i.</div>
+
+<p>The <a href="faces.csv">eight stored witnesses</a> correspond to signs with first coordinate +1 and the other three signs in lexicographic order, negative first. Divide by 32,767, unfold absolute offsets in row-major order and define z₋ₛ = −zₛ. <a href="rank.py">rank.py</a> proposes these contrasts by maximizing the smallest coordinate margin. The integer certificate establishes a lower margin above 3.2363. The alternative verifier checks the same inequalities separately.</p>
+<p>For u on the boundary of [−1,1]⁴, interpolate the contrasts multilinearly with weights ∏ᵢ ((1+sᵢuᵢ)/2). The resulting z(u) is a continuous, odd, cube-valued map. Some coordinate uᵢ is ±1. Every vertex with positive weight has the same sign there, so 127.5 |(T z(u))ᵢ| &gt; 3.2.</p>
+<p>Consider E(127.5 (1+z(u))). The boundary is an antipodally symmetric copy of the three-sphere by radial projection. By Borsuk–Ulam, any such continuous map into ℝ³ identifies two antipodal points. Their target responses at the indicated variance differ by more than 6.4 codes. A decoder with the same code and query must give the same answer, so its error exceeds 3.2 on at least one input. Any smaller dimension embeds into three. This proves the lower bound.</p>
+<p><strong>A byte-input corollary.</strong> Even an arbitrary encoder of integer-valued patches into three reals cannot reach two codes when the decoder is affine in those three values for each query. The four outputs must lie in one affine subspace of dimension at most three. Take a nonzero normal n and the vertex with signs matching n, choosing either sign at zero entries. Round its patch and its opposite to nearest byte values. Each output changes by at most 0.5 since its kernel is a probability vector. The normal projections of the two true outputs differ by more than 2(3.2−0.5)‖n‖₁. Their predictions have equal projection, so one has error greater than 2.7. This reasoning does not require continuity of the encoder.</p>
+<h2>4. Scope and prior work</h2>
+<p>A finite byte domain with unrestricted real encoding and arbitrary decoding can be indexed by one number. If a decoder can also inspect spatial neighbors, access the original patch or choose a code after learning the query, this lower bound does not apply. One stored channel is not one arbitrary-precision real on hardware. The certificates cover ideal samples and the scalar common-grid response. They do not prove a bound for FP32 instructions, spatial resampling, output packing, alpha treatment or perceptual quality.</p>
+<p>The research candidate is the <strong>matching finite upper and lower construction under this precise model</strong>, including the nonnegative exact-moment mixture. Kernel expansion, signed weights, accelerated convolution and topological dimension bounds all have substantial precedents.</p>
+<ul>
+<li><a href="https://authors.library.caltech.edu/records/pvkj4-fmg64">Perona, Deformable kernels for early vision</a> studies finite basis approximations of deformable kernel families. <a href="https://www.sciencedirect.com/science/article/abs/pii/026288569290011Q">Steerable-scalable kernels</a> treats continuum scale and orientation with discrete basis responses.</li>
+<li><a href="https://graphics.stanford.edu/papers/spvarying/">Accelerating Spatially Varying Gaussian Filters</a> considers spatially invariant filters and region-specific computation. Uniformly building all levels, as done here, is one design choice. Sparse evaluation is an important alternative.</li>
+<li><a href="https://arxiv.org/abs/2303.05687">Chimitt et al., Scattering and Gathering for Spatially Varying Blurs</a> discusses indexing mixtures at input versus output coordinates. This implementation gathers at the output.</li>
+<li><a href="https://gwern.net/doc/cs/algorithm/1989-devore.pdf#page=5">DeVore, Howard and Micchelli, Optimal Nonlinear Approximation, §3</a> develops lower bounds using continuous approximation widths and antipodal arguments. The proof above uses that classical principle with explicit witnesses for four blur queries.</li>
+<li>The project's <a href="https://github.com/Rahiche/hyperblur/blob/main/RESULTS.md#711-fewer-levels-for-continuous-blur">public predecessor</a> and the 23 × 23 signed four-read control are direct antecedents. This construction targets 19 × 19, tests a stronger encoder model and enforces positivity of the mixed kernel and exact second moments.</li>
+</ul>
+
+<p>A fixed offset makes binary16 useful even when rounding between the horizontal and vertical passes. Normalize the input to [0,1]. After the exact horizontal filter, subtract 1/2, round to nearest binary16 and store. Apply the vertical filter to those centered values, again storing nearest binary16. Restore 1/2 once after the signed mixture. Each vertical kernel is a probability vector. All four unrounded vertical results remain within [−1/2,1/2]. Each store has absolute rounding error at most 2⁻¹³ in this interval, since the largest gap inside is 2⁻¹² and both endpoints are representable. The vertical pass cannot magnify the first error. The two stores together give at most 2⁻¹² per normalized response.</p>
+<p>Let a(v) be the vector of four mixing coefficients. A valid pointwise error bound in codes is</p>
+<div class="equation">127.5 ‖∑ aᵢ Kᵢ − K(v)‖₁ + (255/4096) ‖a(v)‖₁.</div>
+
+<p>The largest certified error and largest coefficient norm can occur at different queries. Bounding both terms separately over the entire interval needlessly loses precision here. On each mesh interval the norm of the affine coefficient vector is convex. Therefore interpolate the <strong>sum</strong> of both endpoint bounds, adding only the target variation allowance in Section 2. The <a href="independent.py">integer mesh check</a> gives a bound below <strong>1.976</strong>. The same argument covers exact fields rounded once to 11-bit uniform [0,1] storage with nearest rounding and 2,047 intervals, replacing 4,096 by 4,094. That alternative is a mathematical storage example and has not been timed.</p>
+<p>This corollary keeps the other computations exact. It does not assume that a physical shader performs exact arithmetic. Centering does not change the mixed kernel before rounding. Rounding makes the resulting operator nonlinear. The continuous lower bound applies to the ideal continuous encoder, before any discretization. The affine-decoder byte-input obstruction remains applicable separately.</p>
+<p>For a hardware check we ran another balanced experiment with matched horizontal sharing and two FP16 textures per method, leaving the input grid, accumulation and decoder arithmetic in FP32. We compared ordinary FP16 storage, centered storage, and centered storage with hardware linear spatial sampling against the corresponding FP32 implementation. Only spatial interpolation used the sampler. The coefficient table and adjacent-level weights were still evaluated explicitly. <a href="halfplan.md">Experiment plan</a> · <a href="Half/App/Blur.metal">Implementation</a> · <a href="storage.py">Reanalysis</a>. The direct hardware sampler is outside the numerical certificate.</p></section><section id="methods"><h2>Physical device protocol</h2>
+<p>A 12.9-inch iPad Pro (5th generation) with Apple M1, iPadOS 17.5.1 and ProMotion was connected by cable to the build Mac. The tablet reported nominal thermal state at the recorded checkpoints. The charge readings varied between 5% and 10% while plugged in. No debugger or movie recorder was active in the command-timing benchmark. The session represents one device and one software stack. Uncontrolled clock rate and power management can shift absolute times.</p>
+<h3>First separate three effects</h3>
+<ol>
+<li><strong>Interpolation precision.</strong> Test seven at each bit count and six at each bit count. The six-at-12 control violates the original error contract and is included only to isolate numerical precision. Changing bits while holding the level count fixed changed the median full-frame time by less than 0.1% at six measured resolutions and grid settings, for each of the two depths. Changing how many images are built is the substantial intervention.</li>
+<li><strong>Kernel count.</strong> Compare six at 13 bits with four using the certified table. Hold the horizontal read strategy constant. A four-read decoder is more expensive per output pixel. Its construction cost is lower per grid cell. Vary both areas independently.</li>
+<li><strong>Implementation.</strong> Horizontal sharing uses one set of 19 input samples for every level required at that pixel. Each level still gets its own accumulator, weights and vertical pass. This optimization also works with six and seven levels, so all three receive it in the matched test. A second alternative recomputes halo rows into 16 × 34 threadgroup storage and performs the vertical pass locally. It trades overlapping work for eliminating the large horizontal texture.</li>
+</ol>
+<h3>Data collection and pairing</h3>
+<p>The app issues one command at a time and waits for completion after submission. It records Metal GPU start and end timestamps. The build stage uses a prepared, shared input grid for each pose. Full work includes animating the photographs, shrinking to an FP32 grid, both filter passes, spatial interpolation, mixing and a BGRA8 output. It excludes screen presentation, CPU encoding, video decoding and the interactive overlay. Use the live app for actual display rates. The shaders use identical clamped spatial rules. Each common-grid query reads two or four fields. The main runs use explicit FP32 spatial interpolation. The sampler control in the storage experiment uses hardware bilinear filtering. The source images are two 1376 × 768 project assets, rendered with a moving crop and crossfade. The 4K figure describes output texture dimensions. The GPU's approximate arithmetic, screen output and image assets are outside the idealized mathematical proof.</p>
+<p>Every comparison uses the same sequence of poses for all eight methods. A cyclically shifted order alternates offsets around the start so each method appears equally in each slot. The reverse launch reverses order, grids and stages. Eight warm-up rounds precede each grid and stage. Each of the two initial experiments has 48 rounds per launch. Each holdout has 32 per launch. Every measured cell therefore has 96 or 64 observations per method. CSV checks require positive durations, valid order, full slot balance and complete paired rows. The intervals in <a href="contrasts.csv">contrasts.csv</a> resample full eight-pose cycles separately by launch with a fixed seed, 3,000 draws. These conditional intervals measure short-run variability only. The percent changes are ratios of medians. Paired differences are medians of within-pose savings. The two statistics need not agree exactly.</p>
+<p>A stored FP32 texture array and equally deep horizontal scratch array are allocated for each depth in the benchmark. The tiled variant does not reference the scratch array. The reported tile allocation is what that path needs, while the comparison harness keeps all three depths and intermediates resident. Metal allocation sizes include alignment. The lookup entry counts payload only. Neither allocation metric gives the application's total memory footprint.</p>
+<h3>Reproduce the proof and the device runs</h3>
+<p>From this Research directory run the following with Python 3 and assertions enabled. The two certificate checkers need only the standard library. The tested tables are provided. To rebuild the candidates in a copy use propose.py with NumPy and SciPy. The LP solver may select different optima. Revalidate changed candidates, and update the embedded tables whenever changing bank.csv.</p>
+<pre><code class="language-sh">python3 verify.py
+python3 independent.py
+python3 analyze.py
+python3 holdout.py
+python3 recheck.py
+python3 storage.py
+</code></pre>
+<p>For the saved timings, <a href="Source/LevelLab.xcodeproj">Source</a> contains the second, matched executable. Use Xcode 16.4 or a compatible version, select the iOS scheme and a development team, and install in Release. To reproduce the initial factorial experiment use a scratch copy with Source/App replaced by FirstBuild. Use <a href="Half/LevelLab.xcodeproj">Half</a> for halfA through halfD with 32 rounds and the grids in <a href="halfplan.md">the plan</a>, reversing order in B and D. The benchmark app and the interactive Level Probe use the same bundle identifier. Install the interactive project last. For a fresh run, export DEVICE with the identifier from xcrun devicectl list devices and use a unique name. From the parent folder, after installing the appropriate benchmark binary, run a fresh command of the following form. The arguments specify name, reverse flag, output width, grid list and rounds.</p>
+<pre><code class="language-sh">./research.sh freshA 0 1920 480,1040,1200,1360 48
+./research.sh freshB 1 1920 1360,1200,1040,480 48
+</code></pre>
+<p><a href="Results">Results</a> holds the original command timestamps, texture sizes, thermal logs and output comparisons. fwd and rev are 1080p factorial runs. uhd and uhdrev are 4K factorial runs. matchedA and matchedB are optimized 1080p runs. matchedU and matchedV are optimized 4K runs. holdA through holdD are the <a href="prediction.md">frozen holdout</a>. A separate <a href="../Live/Source/LevelLab.xcodeproj">live project</a> compares four with six in the same interactive scene. In the live logs, levels=4 with bits=0 identifies the signed table. It does not mean zero precision. The six-field path uses 13-bit interpolation.</p>
+<h3>Where these timings apply</h3>
+<p>A timing advantage in a deliberately stressed app is not a general throughput result. The renderer builds every level for every frame. A workload that reuses images, uses a fixed blur, has a smaller grid, or uses lower-precision hardware sampling can give a different ranking. The 19 taps, four residue classes and variance range are essential to the numerical theorem. The stored tables include negative cases and slower GPU variants. Check the filter and pixel model before applying these bounds to another renderer.</p>
+<h3>Further work on the physical iPad</h3>
+<p>Use the tethered ProMotion iPad as the first local target whenever it is connected, paired and unlocked. Confirm nominal thermal state and a stable charge before long runs. Keep the foreground app awake only during use. Repeat across power levels with a separate powered connection and include a second device before recommending defaults. Precommit workload ranges, the decision rule, tolerances and session duration. Retain all failed cases. Recheck small grids with changing scenes, single-pixel highlights, ramps, diagonals, saturated channels and temporal transitions. Compare a cached or sparse alternative when queries are coherent, and measure full-app frame time and energy separately. An independent proof audit and a comparison to prior filter-basis and approximation-width results remain open.</p>
+<p>The offline report can be regenerated by running publish.py with Python Markdown installed after regenerating the CSV files. The chart uses the frozen predictor and paired medians. The renderer and measurements use local files only.</p></section><footer>Recorded measurements · <a href="../README.md">Instructions</a> · <a href="Results">Raw data</a> · <a href="../Motion.html">Frame pacing</a></footer></main></body></html>

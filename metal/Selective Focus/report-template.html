@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Selective focus · iPhone 16 Pro</title>
+<style>
+:root{color-scheme:light dark;--fg:CanvasText;--rule:color-mix(in srgb,CanvasText 16%,Canvas);--sub:color-mix(in srgb,CanvasText 70%,Canvas);--teal:light-dark(#006355,#64ded0);--low:light-dark(#924216,#ffb784);--soft:color-mix(in srgb,CanvasText 5%,Canvas)}
+*{box-sizing:border-box}body{font:16px/1.5 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;margin:0 auto;max-width:1080px;padding:44px 5vw 80px;color:var(--fg)}
+header{padding-bottom:18px;border-bottom:1px solid var(--rule)}
+h1,h2,p{margin:0}h1{font-size:clamp(30px,5vw,58px);line-height:1.13;letter-spacing:-.045em;margin:8px 0 12px}
+h2{letter-spacing:-.03em;font-size:24px;line-height:1.2}p{color:var(--sub);max-width:75ch}
+.small,.note{font-size:13px;color:var(--sub)}.small{letter-spacing:.13em;font-weight:620;color:var(--teal);text-transform:uppercase}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+section{margin-top:30px}
+select{font:inherit;padding:9px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--soft);color:inherit;max-width:100%}
+table{width:100%;font-size:15px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{text-align:right;padding:13px 5px;border-bottom:1px solid var(--rule)}
+th{font-size:13px;line-height:1.4;font-weight:500;color:var(--sub)}
+td:first-child,th:first-child{text-align:left;padding-left:0}td:nth-child(2){font-size:19px;font-weight:600;letter-spacing:-.02em}
+.scroll{overflow:auto;margin:10px 0 12px}td:last-child{font-size:13px;color:var(--sub);max-width:210px}
+.frame{position:relative;aspect-ratio:16/9;overflow:hidden;touch-action:pan-y;cursor:ew-resize;border-radius:10px;background:var(--soft);margin:16px 0 8px}
+.frame img{width:100%;height:100%;position:absolute;inset:0;pointer-events:none;object-fit:cover}
+#left{clip-path:inset(0 50% 0 0)}#split{position:absolute;top:0;bottom:0;left:50%;width:2px;background:white;box-shadow:0 0 2px #0006}#split:after{content:"‹  ›";display:grid;place-items:center;background:white;width:36px;height:36px;border-radius:50%;color:#111;position:absolute;top:50%;transform:translate(-50%,-50%);font-weight:bold}
+input{width:100%;accent-color:var(--teal);margin:0}
+a{color:var(--teal)}summary{font-weight:600;cursor:pointer;padding:14px 0}details{margin-top:18px;border-top:1px solid var(--rule)}details p{margin-bottom:10px;font-size:14px}
+#preview{margin-top:34px;border-top:1px solid var(--rule);padding-top:30px}
+@media(max-width:650px){body{padding:22px 16px 48px}table,td:nth-child(2){font-size:14px}th{font-size:12px}td,th{padding:10px 4px}td:last-child,th:last-child{display:none}.row select{max-width:100%;font-size:14px}h2{font-size:21px}.frame{border-radius:5px}}
+</style>
+<main>
+<header>
+<div class="small">HyperBlurMetal &nbsp; / &nbsp; iPhone 16 Pro &nbsp; / &nbsp; iOS 18.3</div>
+<h1>Selective focus at 120 Hz</h1>
+<p>A moving band stays sharp while two photos slide past each other. Every frame rebuilds the image and varies the blur from the focus line to the edges.</p>
+</header>
+<section>
+<div class="row"><h2>Displayed frames per second</h2><select id="case" aria-label="Test setting"></select></div>
+<div class="scroll">
+<table>
+<thead><tr><th>Rendering method</th><th>FPS</th><th>95th percentile<br>gap (ms)</th><th>Longest<br>gap (ms)</th><th>FPS by block</th></tr></thead>
+<tbody id="rows" aria-live="polite"></tbody>
+</table>
+</div>
+<p id="scope" class="note"></p>
+</section>
+<details>
+<summary>How close did the 120 FPS versions come to full-size MPS?</summary>
+<p>On one fixed phone frame with three wide levels, the largest sampled RGB difference on a 0–255 scale was 2 for HyperBlurMetal, 1 for HyperBlur grids, 3 for reduced MPS, 31 for the MPS pyramid and 23 for Core Image. The reference is full-size MPS. Differences include how the methods handle the transition near the sharp band.</p>
+<p>Each comparison used 1,463,718 channel samples after the timing blocks. Both full-size methods and the MPS pyramid spread the test edge across 154 pixels at maximum strength. Core Image spread it across 126 pixels. Other images and motion can behave differently.</p>
+</details>
+<section id="preview">
+<h2>Compare the 4K output</h2>
+<p style="margin:8px 0 14px">Same pose on the M3. Drag across the frame to inspect the focus transition.</p>
+<div class="row">
+<label>Left &nbsp;<select id="a" aria-label="Left image"></select></label>
+<label>Right &nbsp;<select id="b" aria-label="Right image"></select></label>
+</div>
+<div class="frame" id="frame"><img id="right" alt="Right rendering"><img id="left" alt="Left rendering"><div id="split"></div></div>
+<input type="range" min="0" max="100" value="50" id="position" aria-label="Image divider">
+<div class="row note"><a id="openA" target="_blank">Open left image</a><span>3840 × 2160 · three wide levels</span><a id="openB" target="_blank">Open right image</a></div>
+</section>
+<details open>
+<summary>What each method does</summary>
+<p><strong>HyperBlurMetal and MPS full size</strong> run independent blurs from the current frame. All the wide levels have full-size outputs. Both methods use identical narrow levels, masks and interpolation.</p>
+<p><strong>HyperBlur grids</strong> is a new prototype. All strengths share a first reduction. The final shader samples only the two grids it needs at each pixel. <strong>Reduced MPS</strong> uses that same HyperBlur reduction and applies MPS at one eighth the width and height.</p>
+<p><strong>MPS pyramid</strong> uses Apple’s Gaussian pyramid, followed by Gaussian blur at one eighth scale. The same compositor samples the resulting textures. It uses no HyperBlur filters.</p>
+<p><strong>Core Image</strong> uses a grayscale mask and radius 60. It has its own blur profile and uses no stack. Its output differs in softness.</p>
+</details>
+<details><summary>How to read these numbers</summary>
+<p>Actual Metal presentation timestamps within each timed block determine frame rate. The 120 Hz target corresponds to 8.33 ms between presentations. The image dimensions refer to the rendered texture. The phone displays a 2032 × 1143 preview. The two photos are each 1376 × 768. There is no video decoding, recording or export in the timed loop.</p>
+<p>The full-size methods use the same sharp input and two narrow soft images. Their wide levels span strengths 12 through 60. The same timeline restarts in each block. The first test explored different loads. The second repeated the 4K setting where the first showed a difference. These short tests do not measure battery life or sustained performance.</p>
+<p><a href="Results/survey-frames.csv">First run</a> &nbsp; · &nbsp; <a href="Results/confirm-frames.csv">Second run</a> &nbsp; · &nbsp; <a href="Results/confirm-quality.csv">Phone image check</a> &nbsp; · &nbsp; <a href="Results/pixels.csv">M3 image check</a></p>
+</details>
+</main>
+<script>
+const data=/*ROWS*/{};
+const byId=id=>document.getElementById(id), choose=byId('case');
+const methods={'HyperBlur':'HyperBlurMetal','MPS':'MPS full size','HyperBlur grids':'HyperBlur grids','MPS pyramid':'MPS pyramid','Reduced MPS':'Reduced MPS','Core Image':'Core Image'};
+const order=Object.keys(methods);
+function label(key) {
+ const [run,w,n]=key.split('-');
+ return (run==='survey'?'First':'Second')+' run · '+(w==='3840'?'4K':(+w*9/16)+'p')+' · '+(n==='ci'?'Core Image':n+' wide levels');
+}
+for(const key of Object.keys(data).sort((a,b)=>a.localeCompare(b))) choose.add(new Option(label(key),key));
+choose.value=data['confirm-3840-3']?'confirm-3840-3':'survey-3840-3';
+function render(){
+ const key=choose.value, rows=byId('rows');
+ rows.replaceChildren();
+ const parts=data[key].slice().sort((a,b)=>order.indexOf(a.method)-order.indexOf(b.method));
+ for(const r of parts){
+  const row=rows.insertRow();
+  for(const v of [methods[r.method],r.fps,r.gap95,r.gapMax,r.fpsByBlock.split(' ').join(' · ')]) row.insertCell().textContent=v;
+  row.cells[1].style.color= +r.fps>=119.9?'var(--teal)':'var(--low)';
+ }
+ const duration=key.startsWith('survey')?'1.6 s':'3.5 s';
+ byId('scope').textContent=duration+' per block · '+parts[0].width+' × '+(+parts[0].width*9/16)+' render · 2032 × 1143 preview. The phone requested 120 Hz.';
+}
+choose.onchange=render;render();
+function load(id,img,link,value){
+ const sel=byId(id);
+ for (const method of order) sel.add(new Option(methods[method],method));
+ sel.value=value;
+ function show(){
+   const url='Results/frames/3840-3-'+encodeURIComponent(sel.value)+'.png';
+   byId(img).src=url;byId(img).alt=methods[sel.value];byId(link).href=url;
+ }
+ sel.onchange=show;show();
+}
+load('a','left','openA','HyperBlur'); load('b','right','openB','MPS');
+const slider=byId('position'), frame=byId('frame');
+function wipe(){byId('left').style.clipPath='inset(0 '+(100-slider.value)+'% 0 0)';byId('split').style.left=slider.value+'%'}
+function drag(e){const b=frame.getBoundingClientRect();slider.value=100*(e.clientX-b.left)/b.width;wipe()}
+slider.oninput=wipe;frame.onpointerdown=e=>{frame.setPointerCapture(e.pointerId);drag(e)};
+frame.onpointermove=e=>{if(frame.hasPointerCapture(e.pointerId))drag(e)};
+</script>
+</html>

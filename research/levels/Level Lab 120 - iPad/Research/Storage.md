@@ -1,0 +1,13 @@
+## 5. Storage at finite precision
+
+A fixed offset makes binary16 useful even when rounding between the horizontal and vertical passes. Normalize the input to [0,1]. After the exact horizontal filter, subtract 1/2, round to nearest binary16 and store. Apply the vertical filter to those centered values, again storing nearest binary16. Restore 1/2 once after the signed mixture. Each vertical kernel is a probability vector. All four unrounded vertical results remain within [−1/2,1/2]. Each store has absolute rounding error at most 2⁻¹³ in this interval, since the largest gap inside is 2⁻¹² and both endpoints are representable. The vertical pass cannot magnify the first error. The two stores together give at most 2⁻¹² per normalized response.
+
+Let a(v) be the vector of four mixing coefficients. A valid pointwise error bound in codes is
+
+<div class="equation">127.5 ‖∑ aᵢ Kᵢ − K(v)‖₁ + (255/4096) ‖a(v)‖₁.</div>
+
+The largest certified error and largest coefficient norm can occur at different queries. Bounding both terms separately over the entire interval needlessly loses precision here. On each mesh interval the norm of the affine coefficient vector is convex. Therefore interpolate the **sum** of both endpoint bounds, adding only the target variation allowance in Section 2. The [integer mesh check](independent.py) gives a bound below **1.976**. The same argument covers exact fields rounded once to 11-bit uniform [0,1] storage with nearest rounding and 2,047 intervals, replacing 4,096 by 4,094. That alternative is a mathematical storage example and has not been timed.
+
+This corollary keeps the other computations exact. It does not assume that a physical shader performs exact arithmetic. Centering does not change the mixed kernel before rounding. Rounding makes the resulting operator nonlinear. The continuous lower bound applies to the ideal continuous encoder, before any discretization. The affine-decoder byte-input obstruction remains applicable separately.
+
+For a hardware check we ran another balanced experiment with matched horizontal sharing and two FP16 textures per method, leaving the input grid, accumulation and decoder arithmetic in FP32. We compared ordinary FP16 storage, centered storage, and centered storage with hardware linear spatial sampling against the corresponding FP32 implementation. Only spatial interpolation used the sampler. The coefficient table and adjacent-level weights were still evaluated explicitly. [Experiment plan](halfplan.md) · [Implementation](Half/App/Blur.metal) · [Reanalysis](storage.py). The direct hardware sampler is outside the numerical certificate.

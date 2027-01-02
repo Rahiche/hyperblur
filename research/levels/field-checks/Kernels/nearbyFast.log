@@ -1,0 +1,6 @@
+radius 7 classes 4 cells 974 strictly positive; upper 1.8999392797264087 three-coordinate lower 3.2205463702373236
+radius 8 classes 4 cells 1005 strictly positive; upper 1.8999814247817512 three-coordinate lower 3.252873734149245
+radius 6 classes 4 worst nodal error at least 2.0947789320103904 at 527/64 negative node not asserted
+radius 9 classes 1 worst nodal error at least 2.1112182314117023 at 4575/1024 negative node not asserted
+radius 10 classes 4 worst nodal error at least 1.949964402551794 at 8299/1024 negative node 11
+radius 11 classes 4 worst nodal error at least 2.0404985360385486 at 8299/1024 negative node 11

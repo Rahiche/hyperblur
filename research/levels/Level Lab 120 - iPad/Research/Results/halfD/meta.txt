@@ -1,0 +1,4 @@
+Apple M1 GPU
+Version 17.5.1 (Build 21F90)
+1040 battery=0.1 heat=0
+480 battery=0.1 heat=0

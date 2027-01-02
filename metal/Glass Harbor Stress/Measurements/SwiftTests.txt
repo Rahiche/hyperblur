@@ -1,0 +1,5 @@
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.709 (0.711) seconds
+Apple M3 1920x1080 strength 32.0 HyperBlur: median 0.2500 ms, p95 0.3961 ms
+Apple M3 1920x1080 strength 32.0 MPS: median 0.3115 ms, p95 0.6173 ms
+Apple M3 3840x2160 strength 32.0 HyperBlur: median 0.8645 ms, p95 0.9662 ms
+Apple M3 3840x2160 strength 32.0 MPS: median 1.1054 ms, p95 1.2122 ms

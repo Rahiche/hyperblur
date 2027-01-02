@@ -1,0 +1,3 @@
+Six unmodified levels, exact blend, two codes, upper leaves 6042
+Forcing four interior knots, exact or nearest/255, two codes exact levels or one fitted [72, 98, 91, 48]
+Forcing five interior knots under nearest/255, two codes unmodified or one fitted [(191, 0.026191813626019547), (168, 0.042554400926464016), (158, 0.03819085685931447), (157, 0.03306712459222771), (90, 0.03164613723109979)]

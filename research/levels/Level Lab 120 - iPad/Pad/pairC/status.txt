@@ -1,0 +1,1 @@
+policy=standard waitMs=0.0 lowPower=false battery=0.05 chargeState=2 idleDisabled=true

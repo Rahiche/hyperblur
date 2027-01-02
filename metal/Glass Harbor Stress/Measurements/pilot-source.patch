@@ -1,0 +1,322 @@
+diff -ruN HyperBlurMetal/Examples/Glass/App/GlassHarbor.swift Baseline/Examples/Glass/App/GlassHarbor.swift
+--- HyperBlurMetal/Examples/Glass/App/GlassHarbor.swift	2027-01-01 17:39:31
++++ Baseline/Examples/Glass/App/GlassHarbor.swift	2027-01-01 17:34:50
+@@ -26,12 +26,12 @@
+         Text(problem).foregroundColor(.white).padding()
+       } else {
+         Surface(problem: $problem, gameLoop: gameLoop)
+-          #if HARBOR_GAME_LOOP && os(iOS)
+-            .aspectRatio(16.0 / 9.0, contentMode: .fit)
+-            .onOpenURL { request in
+-              if request.scheme == "firebase-game-loop" { gameLoop = true }
+-            }
+-          #endif
++        #if HARBOR_GAME_LOOP && os(iOS)
++          .aspectRatio(16.0 / 9.0, contentMode: .fit)
++          .onOpenURL { request in
++            if request.scheme == "firebase-game-loop" { gameLoop = true }
++          }
++        #endif
+       }
+     }
+     .preferredColorScheme(.dark)
+diff -ruN HyperBlurMetal/Examples/Glass/App/Instruments.swift Baseline/Examples/Glass/App/Instruments.swift
+--- HyperBlurMetal/Examples/Glass/App/Instruments.swift	2027-01-01 17:39:31
++++ Baseline/Examples/Glass/App/Instruments.swift	2027-01-01 17:36:58
+@@ -11,7 +11,6 @@
+   var target: Int
+   var stats: Stats
+   var status: String?
+-  var automated: Bool
+   var results: [Stats]?
+   var bubbles: Int
+ }
+@@ -28,24 +27,20 @@
+   private let narrow: Bool
+   init(size: CGSize) {
+     self.size = size
+-    let w = size.width
+-    let h = size.height
++    let w = size.width, h = size.height
+     let margin: CGFloat = w < 940 ? 9 : 21
+     let width = w - margin * 2
+     let step: CGFloat = 8
+     let small = width < 650
+     narrow = small
+     let height: CGFloat = h < 355 ? 42 : 54
+-    let top = CGRect(
+-      x: margin, y: margin, width: small ? width : min(326, width * 0.35), height: height)
++    let top = CGRect(x: margin, y: margin, width: small ? width : min(326, width * 0.35), height: height)
+     bar = top
+     let right = small ? width : min(478, width * 0.54)
+-    info = CGRect(
+-      x: w - margin - right, y: small ? top.maxY + step : margin, width: right, height: height)
++    info = CGRect(x: w - margin - right, y: small ? top.maxY + step : margin, width: right, height: height)
+     let base = h - margin - height
+     let bw = small ? width * 0.34 : min(width * 0.18, 180)
+-    let stack = CGRect(
+-      x: margin, y: base, width: small ? width - bw - step : top.width, height: height)
++    let stack = CGRect(x: margin, y: base, width: small ? width - bw - step : top.width, height: height)
+     levels = stack
+     let action = CGRect(x: w - margin - bw, y: base, width: bw, height: height)
+     compare = action
+@@ -124,9 +119,7 @@
+       let box = buttons[i].1.insetBy(dx: 5, dy: 5)
+       let selected = state.apple == (i == 1)
+       if selected { panel(box, active, 13, false) }
+-      label(
+-        i == 1 ? "Apple MPS" : "HyperBlur", box.midX, box.midY, 18, selected ? dark : white,
+-        box.width - 8)
++      label(i == 1 ? "Apple MPS" : "HyperBlur", box.midX, box.midY, 18, selected ? dark : white, box.width - 8)
+     }
+     func columns(_ rect: CGRect, _ cells: [(String, String, CGColor)]) {
+       panel(rect, dark)
+@@ -138,18 +131,10 @@
+       }
+     }
+     let s = state.stats
+-    columns(
+-      info,
+-      [
+-        (s.fps, "Displayed FPS", active), (s.misses, "Missed · 2s", s.missed > 0 ? peach : white),
+-        (String(state.target), "Target FPS", white),
+-      ])
+-    columns(
+-      meter,
+-      [
+-        (s.percentile(0.5), "GPU frame P50", white), (s.percentile(0.95), "P95 · ms", white),
+-        (s.percentile(1), "Peak · ms", white),
+-      ])
++    columns(info, [(s.fps, "Displayed FPS", active), (s.misses, "Missed slots", s.missed > 0 ? peach : white),
++                   (String(state.target), "Target FPS", white)])
++    columns(meter, [(s.percentile(0.5), "GPU ms P50", white), (s.percentile(0.95), "GPU ms P95", white),
++                    (s.percentile(1), "GPU ms max", white)])
+     panel(levels, dark)
+     for i in 2...3 {
+       let box = buttons[i].1.insetBy(dx: 5, dy: 5)
+@@ -158,23 +143,16 @@
+     }
+     let space = levels.width - levels.height * 2
+     label("\(state.levels) focus levels", levels.midX, levels.midY - 8, 18, white, space)
+-    label(
+-      "1080p  ·  \(state.bubbles) bubbles", levels.midX, levels.midY + 11, sub, dim, space, false)
++    label("1080p  ·  \(state.bubbles) bubbles", levels.midX, levels.midY + 11, sub, dim, space, false)
+     panel(compare, state.status == nil ? mint : peach)
+-    label(
+-      state.status == nil ? "Run A/B" : (state.automated ? "Auto A/B" : "Stop"), compare.midX,
+-      compare.midY, 18, dark, compare.width - 12)
++    label(state.status == nil ? "Run A/B" : "Stop", compare.midX, compare.midY, 18, dark, compare.width - 12)
+     if let progress = state.status, !narrow || size.height > 300 {
+       panel(result, dark)
+       label(progress, result.midX, result.midY, 17, active, result.width - 12)
+     } else if let summary = state.results {
+       panel(result, dark)
+-      label(
+-        "Last A/B   ·   HyperBlur \(summary[0].fps)   /   MPS \(summary[1].fps) FPS", result.midX,
+-        result.midY - 9, 17, white, result.width - 16)
+-      label(
+-        "Median GPU   \(summary[0].percentile(0.5))  /  \(summary[1].percentile(0.5)) ms    ·    Misses   \(summary[0].misses)  /  \(summary[1].misses)",
+-        result.midX, result.midY + 11, 13, dim, result.width - 16)
++      label("Last A/B   ·   HyperBlur \(summary[0].fps)   /   MPS \(summary[1].fps) FPS", result.midX, result.midY - 9, 17, white, result.width - 16)
++      label("Median GPU   \(summary[0].percentile(0.5))  /  \(summary[1].percentile(0.5)) ms    ·    Misses   \(summary[0].misses)  /  \(summary[1].misses)", result.midX, result.midY + 11, 13, dim, result.width - 16)
+     }
+     let d = MTLTextureDescriptor.texture2DDescriptor(
+       pixelFormat: .bgra8Unorm, width: w, height: h, mipmapped: false)
+diff -ruN HyperBlurMetal/Examples/Glass/App/Measure.swift Baseline/Examples/Glass/App/Measure.swift
+--- HyperBlurMetal/Examples/Glass/App/Measure.swift	2027-01-01 17:39:31
++++ Baseline/Examples/Glass/App/Measure.swift	2027-01-01 17:35:28
+@@ -9,10 +9,8 @@
+   var presented: Double?
+   var gpu: Double?
+ 
+-  init(
+-    frame: Int, block: Int, levels: Int, panel: Int, size: CGSize, apple: Bool,
+-    elapsed: Double, target: Double
+-  ) {
++  init(frame: Int, block: Int, levels: Int, panel: Int, size: CGSize, apple: Bool,
++       elapsed: Double, target: Double) {
+     self.frame = frame
+     self.block = block
+     self.levels = levels
+@@ -25,12 +23,10 @@
+   }
+ 
+   var csv: String {
+-    [
+-      String(block), String(levels), apple ? "MPS" : "HyperBlur", "24",
+-      String(min(120, panel)), String(panel), String(Track.width), String(Track.height),
+-      String(width), String(height), String(frame), String(elapsed), String(target),
+-      presented.map { String($0) } ?? "", gpu.map { String($0) } ?? "",
+-    ].joined(separator: ",")
++    [String(block), String(levels), apple ? "MPS" : "HyperBlur", "24",
++     String(min(120, panel)), String(panel), String(Track.width), String(Track.height),
++     String(width), String(height), String(frame), String(elapsed), String(target),
++     presented.map { String($0) } ?? "", gpu.map { String($0) } ?? ""].joined(separator: ",")
+   }
+ }
+ 
+@@ -117,8 +113,7 @@
+     return summary
+   }
+   func write(to url: URL) throws {
+-    var text =
+-      "segment,levels,filter,bubbles,requested_fps,display_max_hz,source_width,source_height,width,height,frame,elapsed_s,animation_clock_s,presented_s,gpu_ms\n"
++    var text = "segment,levels,filter,bubbles,requested_fps,display_max_hz,source_width,source_height,width,height,frame,elapsed_s,animation_clock_s,presented_s,gpu_ms\n"
+     for row in rows { text += row.csv + "\n" }
+     try Data(text.utf8).write(to: url, options: .withoutOverwriting)
+   }
+diff -ruN HyperBlurMetal/Examples/Glass/App/Renderer.swift Baseline/Examples/Glass/App/Renderer.swift
+--- HyperBlurMetal/Examples/Glass/App/Renderer.swift	2027-01-01 17:39:31
++++ Baseline/Examples/Glass/App/Renderer.swift	2027-01-01 17:36:58
+@@ -32,7 +32,7 @@
+   init(device: MTLDevice) throws {
+     self.device = device
+     guard let commands = device.makeCommandQueue(), let lib = device.makeDefaultLibrary(),
+-      let input = device.makeTexture(descriptor: FocusStack.descriptor())
++          let input = device.makeTexture(descriptor: FocusStack.descriptor())
+     else { throw HyperBlurError.allocation }
+     self.commands = commands
+     self.input = input
+@@ -49,9 +49,8 @@
+         else { throw CocoaError(.fileWriteFileExists) }
+         let warmup = Double(env["STRESS_WARMUP"] ?? "") ?? 0.65
+         let seconds = Double(env["STRESS_SECONDS"] ?? "") ?? 1.9
+-        trial = Trial(
+-          levels: levels, file: URL(fileURLWithPath: path),
+-          warmup: max(0.25, warmup), seconds: max(0.5, seconds))
++        trial = Trial(levels: levels, file: URL(fileURLWithPath: path),
++                      warmup: max(0.25, warmup), seconds: max(0.5, seconds))
+       }
+     #endif
+   }
+@@ -60,9 +59,8 @@
+     func startGameLoop() {
+       guard trial == nil, !completed else { return }
+       do {
+-        let docs = try FileManager.default.url(
+-          for: .documentDirectory, in: .userDomainMask,
+-          appropriateFor: nil, create: true)
++        let docs = try FileManager.default.url(for: .documentDirectory, in: .userDomainMask,
++                                               appropriateFor: nil, create: true)
+         let out = docs.appendingPathComponent("GameLoopResults", isDirectory: true)
+         try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+         trial = Trial(levels: Array(4...10), file: out.appendingPathComponent("frames.csv"))
+@@ -151,10 +149,8 @@
+     update = now + 0.20
+     var stats = Stats()
+     stats.append(recent)
+-    let state = DisplayState(
+-      apple: apple, levels: stack.levels, target: min(120, panel),
+-      stats: stats, status: trial?.status, automated: trial?.file != nil, results: results,
+-      bubbles: field.drops.count)
++    let state = DisplayState(apple: apple, levels: stack.levels, target: min(120, panel),
++                             stats: stats, status: trial?.status, results: results, bubbles: field.drops.count)
+     if hud == nil {
+       hud = Instruments(size: size).draw(device, physical, state)
+     } else {
+@@ -175,8 +171,7 @@
+   func draw(in view: MTKView) {
+     let logical = view.bounds.size
+     guard !completed, logical.width > 1, logical.height > 1,
+-      inflight.wait(timeout: .now()) == .success
+-    else { return }
++          inflight.wait(timeout: .now()) == .success else { return }
+     var submitted = false
+     defer { if !submitted { inflight.signal() } }
+     let now = CACurrentMediaTime()
+@@ -193,8 +188,7 @@
+       results = nil
+     }
+     let scale = min(2, 1920 / max(logical.width, logical.height))
+-    let physical = CGSize(
+-      width: round(logical.width * scale), height: round(logical.height * scale))
++    let physical = CGSize(width: round(logical.width * scale), height: round(logical.height * scale))
+     if view.drawableSize != physical { view.drawableSize = physical }
+     viewport = SIMD2(Float(physical.width), Float(physical.height))
+ 
+@@ -221,19 +215,16 @@
+       animation = scene * 6.4
+       if let drag { field.drag(drag, time: animation) }
+       guard let drawable = view.currentDrawable, let pass = view.currentRenderPassDescriptor,
+-        let command = commands.makeCommandBuffer()
+-      else { return }
++            let command = commands.makeCommandBuffer() else { return }
+       instruments(now, logical, physical)
+       guard let hud else { throw HyperBlurError.allocation }
+       try track.generate(input, on: command, at: scene * 2)
+       try stack.encode(command, from: input, apple: apple)
+-      try track.compose(
+-        pass, on: command, source: input, output: stack.layers, hud: hud,
+-        drops: field.layout(animation, viewport))
++      try track.compose(pass, on: command, source: input, output: stack.layers, hud: hud,
++                        drops: field.layout(animation, viewport))
+       frame += 1
+-      let row = Sample(
+-        frame: frame, block: trial?.index ?? 0, levels: stack.levels, panel: panel,
+-        size: physical, apple: apple, elapsed: elapsed, target: tick)
++      let row = Sample(frame: frame, block: trial?.index ?? 0, levels: stack.levels, panel: panel,
++                       size: physical, apple: apple, elapsed: elapsed, target: tick)
+       if elapsed >= 0 {
+         trial?.rows.append(row)
+         recent.append(row)
+@@ -242,10 +233,7 @@
+ 
+       command.addCompletedHandler { [inflight] buffer in
+         inflight.signal()
+-        guard buffer.status == .completed else {
+-          print("GPU failure: \(String(describing: buffer.error))")
+-          return
+-        }
++        guard buffer.status == .completed else { print("GPU failure: \(String(describing: buffer.error))"); return }
+         #if !targetEnvironment(simulator)
+           let ms = (buffer.gpuEndTime - buffer.gpuStartTime) * 1000
+           if ms > 0 { DispatchQueue.main.async { row.gpu = ms } }
+diff -ruN HyperBlurMetal/Examples/Glass/App/Track.swift Baseline/Examples/Glass/App/Track.swift
+--- HyperBlurMetal/Examples/Glass/App/Track.swift	2027-01-01 17:41:39
++++ Baseline/Examples/Glass/App/Track.swift	2027-01-01 17:35:28
+@@ -1,7 +1,6 @@
+ import Foundation
+ import HyperBlurMetal
+ import Metal
+-import MetalPerformanceShaders
+ 
+ /// The interactive and timed paths use the same full-frame Metal passes.
+ struct Track {
+@@ -72,12 +71,14 @@
+   }
+ }
+ 
++import MetalPerformanceShaders
++
+ /// Every layer is independently blurred from this frame's sharp source.
+ /// The shader interpolates neighboring radii across the screen, including
+ /// the entire background glow. No repeated passes on discarded outputs.
+ final class FocusStack {
+   #if os(macOS)
+-    static let initial = 54
++    static let initial = 42
+     static let limit = 64
+   #else
+     static let initial = 7
+@@ -109,9 +110,8 @@
+     self.layers = layers
+     for i in 0..<levels {
+       let sigma: Float = levels == 1 ? 32 : 16 + 64 * Float(i) / Float(levels - 1)
+-      guard
+-        let target = layers.makeTextureView(
+-          pixelFormat: .bgra8Unorm, textureType: .type2D, levels: 0..<1, slices: i..<(i + 1))
++      guard let target = layers.makeTextureView(
++        pixelFormat: .bgra8Unorm, textureType: .type2D, levels: 0..<1, slices: i..<(i + 1))
+       else { throw HyperBlurError.allocation }
+       let mps = MPSImageGaussianBlur(device: device, sigma: sigma)
+       mps.edgeMode = .clamp
+@@ -123,8 +123,7 @@
+   func encode(_ command: MTLCommandBuffer, from source: MTLTexture, apple: Bool) throws {
+     for slice in slices {
+       if apple {
+-        slice.mps.encode(
+-          commandBuffer: command, sourceTexture: source, destinationTexture: slice.target)
++        slice.mps.encode(commandBuffer: command, sourceTexture: source, destinationTexture: slice.target)
+       } else {
+         try slice.hyper.encode(command, from: source, to: slice.target)
+       }

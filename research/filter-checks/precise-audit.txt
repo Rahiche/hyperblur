@@ -1,0 +1,13 @@
+cal 3240 verified records
+test 32400 verified records
+solo 660 verified records
+imagej 16 no loss 300 full 300 fastest precise
+imagej 32 no loss 300 full 300 fastest precise
+imagej 48 no loss 300 full 300 fastest precise
+imagej 64 no loss 300 full 300 fastest precise
+imagej 96 no loss 300 full 300 fastest precise
+imagej-tight 16 no loss 300 full 300 fastest precise
+imagej-tight 32 no loss 300 full 300 fastest precise
+imagej-tight 48 no loss 300 full 300 fastest precise
+imagej-tight 64 no loss 300 full 300 fastest precise
+imagej-tight 96 no loss 300 full 300 fastest precise

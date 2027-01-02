@@ -1,0 +1,11 @@
+bits,m,minimum,argument
+8,255,7,basic
+9,511,7,basic
+10,1023,7,basic
+11,2047,7,tightened gaps
+12,4095,7,tightened gaps
+13,8191,6,signed endpoints
+14,16383,6,basic
+15,32767,6,basic
+16,65535,6,basic
+17,131071,6,basic

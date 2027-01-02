@@ -1,0 +1,3 @@
+# Centered storage experiment
+
+Test whether shifting the field range before storage reduces errors from binary16, and whether the four-response advantage survives matched compact storage. Both alternatives share input taps. Use 32 rounds, both orders and both stages at 1080p (480,1040,1360) and 4K (480,1040). Compare manual FP32 spatial reads of FP32, ordinary FP16 and centered FP16. Include centered storage with hardware linear spatial filtering separately, outside the certificate. Record two scene poses. Use the FP32 path for the corresponding field count as the reference for all three alternatives. Check byte deviations and paired timings. Report all outcomes.

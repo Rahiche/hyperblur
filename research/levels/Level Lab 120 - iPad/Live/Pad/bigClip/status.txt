@@ -1,0 +1,1 @@
+policy=standard storage=Fast lowPower=false battery=0.05 chargeState=2 idleDisabled=true

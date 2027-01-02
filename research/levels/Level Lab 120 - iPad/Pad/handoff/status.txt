@@ -1,0 +1,1 @@
+policy=latest shared=false lowPower=false battery=0.1 chargeState=2 idleDisabled=true

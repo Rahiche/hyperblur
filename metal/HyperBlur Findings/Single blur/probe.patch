@@ -1,0 +1,147 @@
+--- a/Examples/Glass/App/Renderer.swift
++++ b/Examples/Glass/App/Renderer.swift
+@@ -301,6 +301,9 @@
+       throw HyperBlurError.encoder
+     }
+     let (selected, pair) = meter.next(mode)
++    #if HARBOR_REFRESH_PROBE || os(macOS)
++      let slot = test?.index
++    #endif
+     buffer.label = selected.title
+     if selected == .hyper {
+       try plan.encode(buffer, from: source, to: target)
+@@ -313,6 +316,11 @@
+         let ok = completed.status == .completed
+         let ms = (completed.gpuEndTime - completed.gpuStartTime) * 1000
+         DispatchQueue.main.async {
++          #if HARBOR_REFRESH_PROBE || os(macOS)
++            if let slot, ok, ms.isFinite, ms > 0 {
++              self?.test?.blurTimes[slot] = (selected.title, ms)
++            }
++          #endif
+           guard let self, epoch == self.meter.epoch else { return }
+           guard ok, ms.isFinite, ms > 0 else {
+             self.info = ok ? "Timing unavailable" : "GPU command failed"
+@@ -414,7 +422,7 @@
+     #if HARBOR_REFRESH_PROBE || os(macOS)
+       if let test {
+         if let phase = test.advance(now) {
+-          setRate(phase.fps)
++          if rate != phase.fps { setRate(phase.fps) }
+           select(phase.mps ? .mps : .hyper)
+           field = Field()
+           if phase.count != 24 { field.reset(phase.count) }
+@@ -438,6 +446,13 @@
+       clock += delta * speed
+       animation += delta * speed * (isTrack ? 3.2 : 1)
+     }
++    #if HARBOR_REFRESH_PROBE || os(macOS)
++      if let sample {
++        clock = Double(sample.scene) / 120
++        animation = clock * 3.2
++        mode = sample.apple ? .mps : .hyper
++      }
++    #endif
+     var logical = view.bounds.size
+     var physical = CGSize(width: round(logical.width * 2), height: round(logical.height * 2))
+     let factor = min(1, 1920 / max(physical.width, physical.height))
+--- a/Examples/Glass/App/Track.swift
++++ b/Examples/Glass/App/Track.swift
+@@ -75,58 +75,63 @@
+   /// Opt-in diagnostic. Never encodes a movie while measuring display cadence.
+   /// Keep samples in memory to avoid disk I/O during the test.
+   final class FrameTest {
+-    static let phases = [
+-      (60, 24, false), (120, 24, false), (120, 24, true), (120, 100, false), (120, 100, true),
+-      (120, 24, false),
+-    ]
++    // 16 blocks with 240 distinct scene frames apiece. Each adjacent pair
++    // of blocks draws identical source times, swapping which filter runs first.
++    // Four further blocks alternate inside pairs to limit clock drift.
++    static let length = 240
++    static let blocks = 20
+     struct Sample {
+-      let group: Int
+-      let sequence: Int
+-      let time: Double
+-      let target: Double
++      let index: Int
++      let scene: Int
++      let apple: Bool
++      let count: Int
++      let warmup: Bool
+       let panel: Int
+-      let width: Int
+-      let height: Int
++      let size: CGSize
+     }
+-    private(set) var stage = -1
+-    private var origin: Double?
+-    private let file: URL
++    var index = -1
++    let file: URL
+     var samples = [(Sample, Double)]()
+-    var finished = false
++    var blurTimes = [Int: (String, Double)]()
++    private var finished = false
+     init(url: URL) {
+       file = url
+       samples.reserveCapacity(5000)
++      blurTimes.reserveCapacity(5000)
+     }
+-
+     func advance(_ now: Double) -> (fps: Int, count: Int, mps: Bool)? {
+-      if origin == nil { origin = now }
+-      let next = Int((now - origin!) / 6)
+-      guard next != stage else { return nil }
+-      stage = next
+-      guard stage < Self.phases.count else { return nil }
+-      return Self.phases[stage]
++      index += 1
++      guard index % Self.length == 0,
++        let s = sample(at: now, target: now, panel: 0, size: .zero, frame: 0)
++      else { return nil }
++      return (120, s.count, s.apple)
+     }
+     func sample(at now: Double, target: Double, panel: Int, size: CGSize, frame: Int) -> Sample? {
+-      guard let origin, stage >= 0, stage < Self.phases.count else { return nil }
+-      let age = now - origin - Double(stage) * 6
+-      guard age >= 1 else { return nil }
++      guard index < Self.blocks * Self.length else { return nil }
++      let b = index / Self.length
++      let i = index % Self.length
++      let paired = b >= 16
++      let scene = paired ? 1440 + (b - 16) / 2 * 120 + i / 2 : (b / 4) * 240 + i
++      let count = paired ? (b % 2 == 0 ? 24 : 100) : ((b / 2 + b / 4) % 2 == 0 ? 24 : 100)
++      let apple = paired ? (i + i / 2) % 2 == 0 : (b + b / 4) % 2 == 0
+       return Sample(
+-        group: stage, sequence: frame, time: age, target: target, panel: panel,
+-        width: Int(size.width), height: Int(size.height))
++        index: index, scene: scene, apple: apple, count: count, warmup: i < 60, panel: panel,
++        size: size)
+     }
+     func needsSave(_ now: Double) -> Bool {
+-      !finished && now - (origin ?? now) > Double(Self.phases.count) * 6 + 0.6
++      !finished && index >= Self.blocks * Self.length + 65
+     }
+     func save() throws {
+       finished = true
+-      var s =
+-        "segment,requested_fps,display_max_hz,filter,bubbles,width,height,frame,elapsed_s,animation_clock_s,presented_s\n"
+-      for (row, time) in samples {
+-        let (rate, count, apple) = Self.phases[row.group]
+-        s +=
+-          "\(row.group),\(rate),\(row.panel),\(apple ? "MPS":"HyperBlur"),\(count),\(row.width),\(row.height),\(row.sequence),\(row.time),\(row.target),\(time)\n"
++      var csv =
++        "frame,block,design,source_step,method,bubbles,strength,warmup,gpu_ms,presented_s,panel,width,height\n"
++      for (s, stamp) in samples.sorted(by: { $0.0.index < $1.0.index }) {
++        let b = s.index / Self.length
++        let (filter, gpu) = blurTimes[s.index] ?? ("unavailable", -1)
++        csv +=
++          "\(s.index),\(b),\(b>=16 ? "alternating":"continuous"),\(s.scene),\(filter),\(s.count),32,\(s.warmup),\(gpu),\(stamp),\(s.panel),\(Int(s.size.width)),\(Int(s.size.height))\n"
+       }
+-      try Data(s.utf8).write(to: file, options: .withoutOverwriting)
++      try Data(csv.utf8).write(to: file, options: .withoutOverwriting)
+     }
+   }
+ #endif

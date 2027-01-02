@@ -1,0 +1,26 @@
+survey Counter({'Apple A18 Pro GPU': 2400}) Counter({'0': 2400})
+(3840, 3, 'band') HB 1.9037 MPS 2.3663 savings 19.55% p95 3.2284 / 3.7131 won 6/6 blocks
+(3840, 6, 'band') HB 2.6163 MPS 3.1695 savings 17.46% p95 3.1925 / 3.8808 won 6/6 blocks
+(3840, 6, 'iris') HB 2.1954 MPS 2.6052 savings 15.73% p95 2.7889 / 3.1026 won 6/6 blocks
+(1920, 6, 'band') HB 1.8943 MPS 2.1778 savings 13.02% p95 2.0482 / 2.2854 won 6/6 blocks
+full all 0.2626 vs 0.5496, 52.2% less MAE, wins 17/20
+full photo 0.2466 vs 0.4045, 39.0% less MAE, wins 12/12
+gaussian all 0.6720 vs 0.8791, 23.6% less MAE, wins 16/20
+gaussian photo 0.6510 vs 0.7175, 9.3% less MAE, wins 12/12
+full pattern 0.5563 vs 1.5189, 63.4% less MAE, wins 4/4
+gaussian pattern 1.3316 vs 2.1823, 39.0% less MAE, wins 4/4
+full edge 0.0168 vs 0.0155, -8.3% less MAE, wins 1/4
+gaussian edge 0.0754 vs 0.0609, -23.8% less MAE, wins 0/4
+confirm Counter({'Apple A18 Pro GPU': 1920}) Counter({'1': 1920})
+(1920, 6, 'band') HB 1.6405 MPS 1.9907 savings 17.59% p95 3.4146 / 3.5950 won 11/12 blocks
+(3840, 6, 'iris') HB 2.8174 MPS 3.1074 savings 9.33% p95 3.5420 / 3.8530 won 12/12 blocks
+(3840, 6, 'band') HB 2.9848 MPS 3.4655 savings 13.87% p95 3.5012 / 4.0004 won 12/12 blocks
+(3840, 3, 'band') HB 2.8370 MPS 3.1388 savings 9.62% p95 3.3375 / 3.6145 won 12/12 blocks
+full all 0.2606 vs 0.5435, 52.0% less MAE, wins 17/20
+full photo 0.2453 vs 0.3915, 37.4% less MAE, wins 12/12
+gaussian all 0.6532 vs 0.8542, 23.5% less MAE, wins 15/20
+gaussian photo 0.6578 vs 0.7068, 6.9% less MAE, wins 11/12
+full pattern 0.5508 vs 1.5277, 63.9% less MAE, wins 4/4
+gaussian pattern 1.2269 vs 2.0930, 41.4% less MAE, wins 4/4
+full edge 0.0166 vs 0.0152, -8.8% less MAE, wins 1/4
+gaussian edge 0.0655 vs 0.0576, -13.7% less MAE, wins 0/4

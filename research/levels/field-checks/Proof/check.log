@@ -1,0 +1,32 @@
+bank.csv 9ad10c8bd1e251ec08842ea0c4e1568875e10dadf0bee23cab64df7b45c9d549
+faces.csv 36ccdbe499f94048837009cda230d451f951a611a834cf53d5dccd4122a38406
+129 exact row sums and moments, max norm 943777/524288 1.8001117706298828
+Polynomial identities for all four residue sums and positive dv/dy pass
+64 signed face inequalities, minimum lower margin 3.236301298982175
+46,569 mixed endpoint entries, strict minimum lower bound 2.774928996570736e-21 at row 0 entry (-9, -9)
+ideal continuum upper bound 1.8567779817131982 at control 37 10
+centered binary16 x2 continuum upper bound 1.9432499216104995 at control 93 28
+uniform 11-bit x1 continuum upper bound 1.943304218761426 at control 93 28
+PASS on all 128 closed intervals and all 5,760 weighted controls.
+node 0 v 2 depth 1 packed [0, 0, 0, 0] exact target 127.49999999999991 ideal 127.49999999999991 prediction 0.0 lower error 127.49999999999991
+node 0 v 2 depth 2 packed [1, 1, 1, 1] exact target 127.49999999999991 ideal 127.49999999999991 prediction 85.0 lower error 42.499999999999915
+node 0 v 2 depth 3 packed [3, 3, 2, 1] exact target 127.49999999999991 ideal 127.49999999999991 prediction 109.28571428571429 lower error 18.214285714285634
+node 0 v 2 depth 4 packed [7, 6, 4, 3] exact target 127.49999999999991 ideal 127.49999999999991 prediction 119.0 lower error 8.499999999999918
+node 0 v 2 depth 5 packed [15, 12, 8, 6] exact target 127.49999999999991 ideal 127.49999999999991 prediction 123.38709677419355 lower error 4.112903225806369
+node 0 v 2 depth 6 packed [31, 24, 17, 11] exact target 127.49999999999991 ideal 127.49999999999991 prediction 125.47619047619048 lower error 2.0238095238094416
+Binary input row masks (low bit = column -9) 7403f 74097 61243 00100 00301 00280 10004 00080 00700 10724 00700 00000 00000 00000 00000 00000 40001 60003 70007
+node 93 v 16465/2048 depth 7 packed [118, 106, 93, 75] exact target 163.12586036821216 ideal 164.8672832711828 prediction 166.2995583710708 lower error 3.17369800285865
+Binary input row masks (low bit = column -9) 7ffff 7ffff 7e03f 7800f 70007 70f87 618c3 63fe3 62fa3 62fa3 66fa3 63fe3 618c3 70f87 70007 7800f 7e03f 7ffff 7ffff
+node 93 v 16465/2048 depth 8 packed [222, 201, 177, 144] exact target 155.6348619050141 ideal 157.454461912427 prediction 158.1985945701599 lower error 2.563732665145811
+Binary input row masks (low bit = column -9) 7ffff 7ffff 7e03f 7800f 70007 70f87 618c3 63fe3 62fa3 62da3 62fa3 61fe3 618c3 70f87 50007 7800f 7e03f 7ffff 7ffff
+node 93 v 16465/2048 depth 9 packed [445, 403, 355, 290] exact target 156.35246927515183 ideal 158.15506887740494 prediction 158.59378833360168 lower error 2.2413190584498492
+Binary input row masks (low bit = column -9) 7ffff 7ffff 7e03f 7800f 70007 70f87 618c3 63fe3 62fa3 62da3 62fa3 61fe3 618c3 72f87 70007 7800f 7e03f 7ffff 7ffff
+node 38 v 4575/1024 depth 10 packed [509, 485, 427, 441] exact target 111.35632579520411 ideal 113.20512986496074 prediction 113.3616497160053 lower error 2.0053239208011893
+Binary input row masks (low bit = column -9) 3fffe 7ffff 7ffff 7fdff 7e03f 7c01f 7870f 7820f 7924f 71fc7 79a4f 7820f 7c70f 7c01f 7e03f 7fdff 7ffff 7ffff 3fffe
+node 37 v 9017/2048 depth 0 packed output only exact target 148.66181260758086 ideal 150.51028896291388 prediction 151.0 lower error 2.3381873924191305
+Binary input row masks (low bit = column -9) 3fffe 7ffff 7ffff 7fdff 7e03f 7c01f 7870f 7870f 79acf 71fc7 79acf 7870f 6c70f 7c01f 7e03f 7fdff 7ffff 7ffff 3fffe
+PASS. Nearest uniform final-field storage fails for every b=1,...,10.
+PASS. Rounding only the predicted output can exceed 2 vs the real target.
+White impulse (1, 6) node 11, denominator 2047 fields [0, 0, 2, 5] signed result -0.03501345602314124
+White impulse (4, 5) node 11, denominator 4096 fields [0, 0, 3, 9] signed result -0.022925951052457094
+Ideal worst-case error lower bound at 199039/45056 1.856748316685416

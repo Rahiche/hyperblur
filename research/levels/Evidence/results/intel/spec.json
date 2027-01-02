@@ -1,0 +1,12 @@
+{
+  "cpuPlatform": "Intel Cascade Lake",
+  "machineType": "n2-standard-8",
+  "scheduling": {
+    "instanceTerminationAction": "DELETE",
+    "maxRunDuration": {
+      "nanos": 0,
+      "seconds": "2280"
+    }
+  },
+  "zone": "us-central1-a"
+}

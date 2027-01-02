@@ -1,0 +1,36 @@
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+Linux 6.12.122+deb13-cloud-amd64 x86_64
+Architecture:                            x86_64
+CPU(s):                                  8
+Model name:                              AMD EPYC 7B13
+Thread(s) per core:                      2
+Core(s) per socket:                      4
+Hypervisor vendor:                       KVM
+Debian clang version 19.1.7 (3+b1)
+Python 3.13.5
+jpype1==1.8.1
+mpmath==1.3.0
+numpy==2.6.0
+packaging==26.4
+pillow==13.0.0
+scipy==1.18.1
+225cfc08b344672cbb24e9010df397d5b8386b97903332e47d5ac6d27e9d6e91  common/cpu/src/area.cpp
+1eb429a16524a36960839f823c716a055028213783c7fbbdc6c65854adf65580  common/cpu/src/area.h
+1d65a36cf009abb5c3752ff81656e8c68224d9a73c5ad64a3de1acfb2b9ea728  common/cpu/src/area_simd.cpp
+5d24a9bc2994f9945a1010c2faeea60a3d02c6855b34a97e867b3cb3749b3e52  common/cpu/src/hyperblur.cpp
+b9012419ac655002ffd9a07767fbb7b4bfe7139fa26394011e068230f5e78cae  common/cpu/src/pixels.h
+9487291d08b2c105b601660dd5905ce3496eb9b8f55b71d4f6205af654ab556d  common/cpu/src/precision.cpp
+00e103ac99b91b1a2e84a7d3ffe2b9b8cc636da0c0316011bef7394363c14740  precise/gram.py
+b9d02ccca02dd4dcf9df4b473a285d28219fb26deb82434241e36017da113afd  precise/compare_stencil.py
+1a3f2f56c0a124faefb2fe770e4f7a22dcf216bc9ec236da4579e28cd5537908  precise/test.py
+9800c3a0d9e237f7d91b400c2734a2cdf7d27e2654e9565141c0be653e20db41  precise/linux.sh
+34479b6bae7f42b1357aa1b6e1ee90c2abfc6318a47fd65a0ac7e29a7071ad55  precise/build/gram.cpp
+d2250afe4e9c8d9de1f846ebb239ca03844be0eacf5780df636a3151afd5c173  precise/build/integrated.cpp
+72f839c4b1d6601eb11ccd456640b34c5201713c473f23d66c40fae93d02a882  precise/build/peak.cpp
+5c64763cc092c885db3eb819bd9d368591ae6fb6ff728b01ef9380d2eb49b4c0  precise/build/plain.cpp
+9487291d08b2c105b601660dd5905ce3496eb9b8f55b71d4f6205af654ab556d  precise/build/quarter.cpp
+5acd426d809d1c175e38bfa6424226e800d286c37848b8f215dbd84259d96545  precise/build/gram.so
+ee7cd1aa148fec74a258a82763a83710f8e354a839b072ece27a1ba161da8cdc  precise/build/integrated.so
+a331d7e0c17560d97d436f00151f974ef38a826bb76f07b377371ae9f965049f  precise/build/peak.so
+f398504453f87ea833e872e99c43dcded6207ce75e1e50827bf62f072a0b3a79  precise/build/plain.so
+2c1f3c6858325643459578c714fbecb0d9ee1d5c335495a65017813ac95beeed  precise/build/quarter.so

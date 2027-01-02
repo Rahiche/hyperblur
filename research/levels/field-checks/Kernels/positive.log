@@ -1,0 +1,8 @@
+patch 1 target 2 white count 25 cells 2 gap > 2.20634
+patch 2 target 5/2 white count 165 cells 94 gap > 2.05042
+patch 3 target 483/128 white count 69 cells 85 gap > 2.05054
+patch 4 target 363/64 white count 85 cells 69 gap > 2.05296
+patch 5 target 1069/128 white count 108 cells 88 gap > 2.05965
+patch 6 target 165/16 white count 292 cells 12 gap > 2.10037
+K(4,4)/K(3,5) at 2,3,165/16 [(1.1760415718959896, 1.1760415718960096), (1.2671084147451963, 1.267108414745206), (1.0966848194241732, 1.0966848194241776)]
+six-level convex upper, cells 10223 bound 1.9999995164070372 < 2

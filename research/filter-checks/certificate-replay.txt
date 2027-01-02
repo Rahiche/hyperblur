@@ -1,0 +1,68 @@
+Phase-balanced
+fit4, 442 intervals, upper bound 3.999799 codes including weight rounding
+fit5, 1522 intervals, upper bound 1.999700 codes including weight rounding
+fit7, 2061 intervals, upper bound 0.999620 codes including weight rounding
+log5, 493 intervals, upper bound 3.992195 codes including weight rounding
+log7, 822 intervals, upper bound 1.997949 codes including weight rounding
+log9, 2368 intervals, upper bound 0.999996 codes including weight rounding
+Truncated Gaussian
+fit4, 494 intervals, upper bound 3.999041 codes including weight rounding
+fit5, 1664 intervals, upper bound 1.999972 codes including weight rounding
+fit7, 2261 intervals, upper bound 0.999830 codes including weight rounding
+log5, 521 intervals, upper bound 3.999829 codes including weight rounding
+log7, 849 intervals, upper bound 1.999953 codes including weight rounding
+log9, 2847 intervals, upper bound 0.999980 codes including weight rounding
+Phase-balanced
+1 code tolerance requires at least 9 unmodified levels, 7 forced interior knots, 956 intervals, minimum center margin 0.022734
+2 code tolerance requires at least 7 unmodified levels, 5 forced interior knots, 1096 intervals, minimum center margin 0.005519
+1 code tolerance requires at least 7 levels for arbitrary adjacent linear blends, exact or nearest 8-bit weight
+4 code tolerance requires at least 5 unmodified levels, 3 forced interior knots, 180 intervals, minimum center margin 0.296676
+2 code tolerance requires at least 5 levels for arbitrary adjacent linear blends, exact or nearest 8-bit weight
+8 code tolerance requires at least 4 unmodified levels, 2 forced interior knots, 47 intervals, minimum center margin 3.917446
+4 code tolerance requires at least 4 levels for arbitrary adjacent linear blends, exact or nearest 8-bit weight
+Truncated Gaussian
+1 code tolerance requires at least 9 unmodified levels, 7 forced interior knots, 778 intervals, minimum center margin 0.019216
+2 code tolerance requires at least 7 unmodified levels, 5 forced interior knots, 507 intervals, minimum center margin 0.005561
+1 code tolerance requires at least 7 levels for arbitrary adjacent linear blends, exact or nearest 8-bit weight
+4 code tolerance requires at least 5 unmodified levels, 3 forced interior knots, 165 intervals, minimum center margin 0.284879
+2 code tolerance requires at least 5 levels for arbitrary adjacent linear blends, exact or nearest 8-bit weight
+8 code tolerance requires at least 4 unmodified levels, 2 forced interior knots, 45 intervals, minimum center margin 3.856512
+4 code tolerance requires at least 4 levels for arbitrary adjacent linear blends, exact or nearest 8-bit weight
+m3 mean | peak | filters | sparse prep | sparse full | dense prep | dense full
+fit4 0.3323 1.9693 16.7465 126.5938 624.4271 384.1979 1035.3021
+log4 0.4442 2.5286 16.7153 125.6875 608.8576 388.0312 889.4688
+fit5 0.2802 1.4051 19.8750 131.4618 613.0521 388.2083 944.1493
+log5 0.3297 1.7938 19.9340 130.5521 611.9965 400.1250 1009.6250
+fit7 0.2576 0.9507 26.2500 140.6146 636.7708 397.3229 948.9688
+log7 0.2668 1.0261 26.2083 139.8299 626.8194 393.7083 1048.0417
+even8 0.2600 1.0881 29.2118 142.8333 623.7188 398.4063 923.2500
+log9 0.2574 0.8163 32.4479 147.5451 637.1771 426.6806 1075.9201
+log12 0.2534 0.7432 42.0729 159.3646 653.8750 415.3125 965.3090
+fit4 vs log5 filters reduction % 16.86 15.61 15.42
+fit4 vs log5 sparse full reduction % 3.08 -2.68 -7.98
+fit4 vs log5 dense full reduction % 7.98 0.23 -2.54
+fit5 vs log7 filters reduction % 24.03 24.17 24.17
+fit5 vs log7 sparse full reduction % 7.60 -2.79 2.20
+fit5 vs log7 dense full reduction % 9.91 -1.26 -2.75
+fit7 vs log9 filters reduction % 19.45 18.32 19.18
+fit7 vs log9 sparse full reduction % -2.06 1.50 2.11
+fit7 vs log9 dense full reduction % 15.91 -3.24 2.36
+l4 mean | peak | filters | sparse prep | sparse full | dense prep | dense full
+fit4 0.3332 1.9693 10.2400 50.1760 223.7440 170.0693 348.5867
+log4 0.4444 2.5286 10.2400 58.2827 219.8187 176.8107 348.3306
+fit5 0.2808 1.4051 12.1173 60.1600 223.4880 172.6293 349.9520
+log5 0.3301 1.7828 12.2027 60.5013 222.3787 178.4320 350.5493
+fit7 0.2587 0.9507 14.2507 62.2080 228.5227 180.8213 352.4266
+log7 0.2679 1.0671 14.3360 56.1493 224.7680 180.6507 350.2933
+even8 0.2610 1.1725 15.5307 56.4907 229.2907 181.6747 352.6827
+log9 0.2584 0.8701 17.4080 65.6213 232.0213 178.0053 354.3040
+log12 0.2545 0.7952 20.9067 68.4373 235.6907 179.8827 358.7413
+fit4 vs log5 filters reduction % 17.81 16.20 16.08
+fit4 vs log5 sparse full reduction % -0.31 -0.69 -0.73
+fit4 vs log5 dense full reduction % 0.24 0.58 0.51
+fit5 vs log7 filters reduction % 14.79 14.97 16.07
+fit5 vs log7 sparse full reduction % 0.83 0.57 0.46
+fit5 vs log7 dense full reduction % 0.53 -0.07 0.10
+fit7 vs log9 filters reduction % 16.91 17.73 18.14
+fit7 vs log9 sparse full reduction % 1.72 1.54 1.47
+fit7 vs log9 dense full reduction % 0.91 0.75 0.36

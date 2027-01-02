@@ -1,0 +1,22 @@
+100 photos with 5 widths. Near ties 4.0
+precise miss total 15144 edge total 0 peak 0.5000809773623387 mismatch vs Precise 0 cases differing 0 miss per width [2958. 2450. 3136. 3246. 3354.]
+  cases improved tied worsened 0 500 0 peak improved tied worsened 0 500 0
+  percent improvement versus quarter, CI 0.0 [0. 0.]
+  dense discrepancy 5.684341886080801e-13
+plain miss total 17874 edge total 0 peak 0.5001003755818658 mismatch vs Precise 17545 cases differing 500 miss per width [3180. 2558. 3808. 3957. 4371.]
+  cases improved tied worsened 115 31 354 peak improved tied worsened 138 23 339
+  percent improvement versus quarter, CI -18.026941362916006 [-21.19749999 -14.98844899]
+  dense discrepancy 4.547473508864641e-13
+skip miss total 15190 edge total 46 peak 0.5000809773623387 mismatch vs Precise 46 cases differing 44 miss per width [2969. 2457. 3147. 3255. 3362.]
+  cases improved tied worsened 0 456 44 peak improved tied worsened 0 500 0
+  percent improvement versus quarter, CI -0.3037506603275286 [-0.38984154 -0.22369151]
+  dense discrepancy 5.684341886080801e-13
+star miss total 14639 edge total 0 peak 0.5000669372967721 mismatch vs Precise 9593 cases differing 500 miss per width [2803. 2413. 3021. 3102. 3300.]
+  cases improved tied worsened 269 37 194 peak improved tied worsened 255 81 164
+  percent improvement versus quarter, CI 3.3346539883782333 [1.41738666 5.21045022]
+small miss total 15144 edge total 0 peak 0.5000809773623387 mismatch vs Precise 0 cases differing 0 miss per width [2958. 2450. 3136. 3246. 3354.]
+  cases improved tied worsened 0 500 0 peak improved tied worsened 0 500 0
+  percent improvement versus quarter, CI 0.0 [0. 0.]
+pack miss total 12460 edge total 0 peak 0.5000809773623387 mismatch vs Precise 8575 cases differing 500 miss per width [2382. 1785. 2650. 2771. 2872.]
+  cases improved tied worsened 413 25 62 peak improved tied worsened 243 174 83
+  percent improvement versus quarter, CI 17.723190702588486 [15.78564813 19.65854718]

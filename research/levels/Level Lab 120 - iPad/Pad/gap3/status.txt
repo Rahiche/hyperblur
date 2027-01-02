@@ -1,0 +1,1 @@
+policy=latest lowPower=false battery=0.05 chargeState=2 idleDisabled=true

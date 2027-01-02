@@ -1,0 +1,1 @@
+seconds=7 battery=5 fps=119.92790777192484 chargeState=2 lowPower=false

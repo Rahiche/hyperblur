@@ -1,0 +1,47 @@
+intel max oracle gap 4.55e-13
+max per s [14.2743 12.2261 11.2057 13.1681 16.7751] / p95 per s [13.728365 11.705605 10.53301  12.006675 14.19327 ]
+  plain ratio 1.0007959589125437 raw min ratio 0.756138562512295 per-case min ratio 0.8078833423066132 all metrics 323 strict 0 4way 1e-9 339 4way 1e-6 378 time p95/med 1.212936546756192
+    worker med ratios and first/last 20 cases [1.00184934 0.99517848 0.99995326 1.00459898] 1.0005293362742806 1.002600268360634
+  plain miss savings [ 222  108  672  711 1017] count by sigma [array([60, 57, 70, 75, 92]), array([36, 32, 22, 19,  6])] percent [ 6.98113208  4.22204848 17.64705882 17.9681577  23.26698696]
+  cluster intervals [0.13034743 0.17490047]
+  delta/width [array([0.73975, 3.7    ]), array([0.13975, 2.03   ]), array([4.98, 8.57]), array([5.38, 8.85]), array([ 8.46   , 11.72025])]
+  count photos improved 93 PSNR delta quantiles [-1.59905014e-08  3.52951446e-10  3.44380169e-09  7.83062504e-09
+  4.58398048e-08]
+  p99 equality 500 edge equality 500
+skip loses 846 16.0 [ 2.04505348e-05  0.00000000e+00 -1.02914999e-09  1.97806368e-03]
+  skip ratio 0.7588480377105407 raw min ratio 0.39143730886850153 per-case min ratio 0.4485140091368599 all metrics 500 strict 0 4way 1e-9 500 4way 1e-6 500 time p95/med 1.6490666367955298
+    worker med ratios and first/last 20 cases [0.75702455 0.73955851 0.76147752 0.77578241] 0.7718939877009525 0.7497063414948528
+  spline ratio 2.3504223132419857 raw min ratio 1.3040876060351356 per-case min ratio 1.4410619585625348 all metrics 500 strict 0 4way 1e-9 500 4way 1e-6 500 time p95/med 1.3195033651575467
+    worker med ratios and first/last 20 cases [2.35197687 2.34428108 2.30458287 2.38842849] 2.334940300275708 2.3434803381223768
+  ij ratio 6.813406839553215 raw min ratio 4.190919875291355 per-case min ratio 4.4866189383464965 all metrics 500 strict 500 4way 1e-9 500 4way 1e-6 500 time p95/med 1.4160088137048414
+    worker med ratios and first/last 20 cases [6.7255851  6.82539968 6.83660677 7.04131477] 6.173308740327337 6.841405372437926
+per-worker ratios [[np.float64(6.097), np.float64(7.243), np.float64(7.934), np.float64(6.66), np.float64(5.416)], [np.float64(6.172), np.float64(7.927), np.float64(7.895), np.float64(6.759), np.float64(5.701)], [np.float64(6.133), np.float64(7.501), np.float64(7.519), np.float64(6.512), np.float64(5.521)], [np.float64(6.824), np.float64(7.653), np.float64(8.023), np.float64(6.722), np.float64(5.461)]]
+  tight ratio 7.176045452870405 raw min ratio 4.280445422083922 per-case min ratio 4.556452371817609 all metrics 500 strict 13 4way 1e-9 500 4way 1e-6 500 time p95/med 1.466057013495728
+    worker med ratios and first/last 20 cases [7.0698756  7.26487498 7.0203418  7.27553787] 6.610629453302693 7.30448232148593
+amd max oracle gap 4.26e-13
+max per s [12.387  10.3099 10.9856 12.9644 15.6416] / p95 per s [ 9.887235  8.96699   8.541925  9.755715 11.63344 ]
+  plain ratio 0.9912138188885807 raw min ratio 0.6663994201820268 per-case min ratio 0.8118886705676591 all metrics 323 strict 0 4way 1e-9 339 4way 1e-6 378 time p95/med 1.2892751893836671
+    worker med ratios and first/last 20 cases [0.98699338 0.99570392 0.99705811 0.98436117] 1.0006520225611744 0.9872012750274904
+  skip ratio 0.6737683515959743 raw min ratio 0.27019902380204086 per-case min ratio 0.3462193770367062 all metrics 500 strict 0 4way 1e-9 500 4way 1e-6 500 time p95/med 1.6343508151640151
+    worker med ratios and first/last 20 cases [0.67859355 0.65575027 0.65768742 0.69411326] 0.687789674945587 0.6546302636652508
+  spline ratio 2.3331145549136285 raw min ratio 0.9856792144026186 per-case min ratio 1.3116031302597557 all metrics 500 strict 0 4way 1e-9 500 4way 1e-6 500 time p95/med 1.3831684756609346
+    worker med ratios and first/last 20 cases [2.3155577  2.26081154 2.35337699 2.35795124] 2.3395792540000215 2.268575776686948
+  ij ratio 5.251964814743378 raw min ratio 2.389581235448429 per-case min ratio 3.055315699799844 all metrics 500 strict 500 4way 1e-9 500 4way 1e-6 500 time p95/med 1.8649838599384567
+    worker med ratios and first/last 20 cases [5.21928904 5.1938869  5.24844159 5.33258786] 5.37190360394518 5.058641695077967
+per-worker ratios [[np.float64(5.633), np.float64(5.447), np.float64(5.308), np.float64(4.428), np.float64(3.734)], [np.float64(5.687), np.float64(5.672), np.float64(5.283), np.float64(4.554), np.float64(3.674)], [np.float64(5.627), np.float64(5.715), np.float64(5.248), np.float64(4.552), np.float64(3.682)], [np.float64(5.6), np.float64(5.534), np.float64(5.385), np.float64(4.562), np.float64(3.654)]]
+  tight ratio 5.494436986134488 raw min ratio 2.411580966063972 per-case min ratio 3.1613732982647678 all metrics 500 strict 13 4way 1e-9 500 4way 1e-6 500 time p95/med 1.8783124612026183
+    worker med ratios and first/last 20 cases [5.53338606 5.31962785 5.43604006 5.54497847] 5.583732633018011 5.298831252630597
+arm max oracle gap 4.26e-13
+max per s [39.096  26.8391 18.3295 19.3291 28.5752] / p95 per s [21.58193  18.48795  17.50353  18.190585 27.37943 ]
+  plain ratio 0.9984201018410093 raw min ratio 0.5129578473501125 per-case min ratio 0.9133979018986051 all metrics 323 strict 0 4way 1e-9 339 4way 1e-6 378 time p95/med 1.4466516676978456
+    worker med ratios and first/last 20 cases [0.99683428 1.00027753 0.99841388 0.99971725] 0.9961673763655918 0.9970363312335708
+  skip ratio 0.8474492780940368 raw min ratio 0.49860343769183557 per-case min ratio 0.6181695886765415 all metrics 500 strict 0 4way 1e-9 500 4way 1e-6 500 time p95/med 1.2761867093594195
+    worker med ratios and first/last 20 cases [0.83959756 0.84719543 0.84783735 0.85655064] 0.8576342004955221 0.8399346121624627
+  spline ratio 1.7658044283624728 raw min ratio 0.9521621057029457 per-case min ratio 0.9568371235314035 all metrics 500 strict 0 4way 1e-9 500 4way 1e-6 500 time p95/med 1.3246737145241498
+    worker med ratios and first/last 20 cases [1.74918674 1.76994585 1.76769142 1.76994343] 1.7699446393367313 1.7425748854365886
+  ij ratio 3.819881413132615 raw min ratio 2.0575381441832343 per-case min ratio 2.076184358439056 all metrics 500 strict 500 4way 1e-9 500 4way 1e-6 500 time p95/med 1.6223370286095493
+    worker med ratios and first/last 20 cases [3.81622847 3.82437584 3.80012092 3.83753284] 3.8492651810120586 3.8002170077590005
+per-worker ratios [[np.float64(4.041), np.float64(4.116), np.float64(3.816), np.float64(3.522), np.float64(2.892)], [np.float64(4.001), np.float64(4.083), np.float64(3.824), np.float64(3.499), np.float64(2.485)], [np.float64(3.928), np.float64(4.093), np.float64(3.803), np.float64(3.513), np.float64(2.912)], [np.float64(4.036), np.float64(4.063), np.float64(3.838), np.float64(3.557), np.float64(2.344)]]
+  tight ratio 3.957766119284531 raw min ratio 2.0795106598117266 per-case min ratio 2.1162955706187017 all metrics 500 strict 13 4way 1e-9 500 4way 1e-6 500 time p95/med 1.7196173059720608
+    worker med ratios and first/last 20 cases [3.93844278 3.90806673 3.97034705 3.98505853] 3.9871204452603157 3.9209004951091107
+common [('precise', np.int64(500)), ('plain', np.int64(500)), ('skip', np.int64(500)), ('default', np.int64(500)), ('spline', np.int64(500)), ('vyv', np.int64(500)), ('deriche', np.int64(500)), ('fft32', np.int64(0)), ('ij', np.int64(500)), ('tight', np.int64(500)), ('schmid', np.int64(500))]

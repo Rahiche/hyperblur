@@ -1,0 +1,12 @@
+{
+  "cpuPlatform": "AMD Milan",
+  "machineType": "n2d-standard-8",
+  "scheduling": {
+    "instanceTerminationAction": "DELETE",
+    "maxRunDuration": {
+      "nanos": 0,
+      "seconds": "1080"
+    }
+  },
+  "zone": "us-central1-a"
+}

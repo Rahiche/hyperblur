@@ -1,0 +1,4 @@
+iPad13,8
+Apple M1 GPU
+Version 17.5.1 (Build 21F90)
+warm=1.05 sample=5.0 errors=0

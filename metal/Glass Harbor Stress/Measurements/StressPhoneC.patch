@@ -1,0 +1,22 @@
+--- a/Examples/Glass/App/Track.swift
++++ b/Examples/Glass/App/Track.swift
+@@ -77,7 +77,7 @@
+ /// the entire background glow. No repeated passes on discarded outputs.
+ final class FocusStack {
+   #if os(macOS)
+-    static let initial = 52
++    static let initial = 54
+     static let limit = 64
+   #else
+     static let initial = 7
+--- a/Examples/Glass/App/Renderer.swift
++++ b/Examples/Glass/App/Renderer.swift
+@@ -134,7 +134,7 @@
+           try setLevels(stack.levels + (hit == .plus ? 1 : -1))
+         case .preset:
+           #if os(macOS)
+-            let presets = [54, 52, 46, 40, 36, 24, 12, 1]
++            let presets = [54, 46, 40, 36, 24, 12, 1]
+           #else
+             let presets = [20, 18, 16, 12, 8, 5, 1]
+           #endif

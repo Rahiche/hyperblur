@@ -1,0 +1,1 @@
+CAMetalDisplayLink rate=59.96537754406665 frames=418

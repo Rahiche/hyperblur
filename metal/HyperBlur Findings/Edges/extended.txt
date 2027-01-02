@@ -1,0 +1,12 @@
+all 4072 obs. 509 strengths
+absolute width difference, median and worst (%) 0.284 2.041
+hyper_px min/median/max 40.667 122.5 205.0
+mps_px min/median/max 40.667 123.0 207.0
+hyper_midpoint_error min/median/max -0.25 0.0 0.25
+mps_midpoint_error min/median/max -0.25 0.0 0.75
+32 8 obs. 1 strengths
+absolute width difference, median and worst (%) 0.0 0.0
+hyper_px min/median/max 82.0 82.0 82.0
+mps_px min/median/max 82.0 82.0 82.0
+hyper_midpoint_error min/median/max 0.0 0.0 0.0
+mps_midpoint_error min/median/max 0.0 0.0 0.0

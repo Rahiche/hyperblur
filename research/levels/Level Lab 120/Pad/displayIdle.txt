@@ -1,0 +1,10 @@
+start 0 target=0.016676166666684367 duration=0.01667616666666667 age=1.0000001111620804e-06
+phase=0 fps=59.96541222279911 max=120 lowPower=false thermal=0 captured=false reduceMotion=false idleOff=true
+start 1 target=0.016676166666684367 duration=0.01667616666666667 age=2.26366345833344
+phase=1 fps=59.96506217422917 max=120 lowPower=false thermal=0 captured=false reduceMotion=false idleOff=true
+start 2 target=0.016676333333407456 duration=0.016676333333333338 age=4.514983875000098
+phase=2 fps=59.96636295898964 max=120 lowPower=false thermal=0 captured=false reduceMotion=false idleOff=true
+start 3 target=0.016676333333180082 duration=0.016676333333333338 age=6.7663039166666294
+phase=3 fps=59.96519817947464 max=120 lowPower=false thermal=0 captured=false reduceMotion=false idleOff=true
+start 4 target=0.016676333333407456 duration=0.016676333333333338 age=9.00092316666678
+phase=4 fps=59.96183837818021 max=120 lowPower=false thermal=0 captured=false reduceMotion=false idleOff=true

@@ -1,0 +1,10 @@
+four_minus_six (2.027323084306275, 6.416015625, 128.62369028158085, 128.97489776112687, 126.9475746768206)
+six_centered_minus_target (2.007894885310151, 4.626068115234375, 141.04101190320904, 143.0489067885192, 143.0403399242376, 2, 0.47576608472713955)
+source phase, 32-pixel mean, 4-stratum linear shrink 0 127.5 255.0
+source phase, 32-pixel mean, 4-stratum linear shrink 1 127.5 255.0
+source phase, 32-pixel mean, 4-stratum linear shrink 2 127.5 127.5
+source phase, 32-pixel mean, 4-stratum linear shrink 3 127.5 0.0
+source phase, 32-pixel mean, 4-stratum linear shrink 4 127.5 0.0
+source phase, 32-pixel mean, 4-stratum linear shrink 5 127.5 0.0
+source phase, 32-pixel mean, 4-stratum linear shrink 6 127.5 127.5
+source phase, 32-pixel mean, 4-stratum linear shrink 7 127.5 255.0

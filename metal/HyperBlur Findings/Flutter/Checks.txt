@@ -1,0 +1,7 @@
+Flutter 3.47.5, local hyperblur-wide branch, matching stock engine.
+flutter analyze --no-pub   OK, no issues
+flutter test --no-pub     OK, 4 tests
+flutter build macos --no-pub --release   OK, Apple M3, standalone app launched and visually checked
+flutter build ios --no-pub --release --no-codesign  OK, both shader assets present. Not executed on a phone.
+git apply --check of Flutter-3.47.5.patch against the installed clean framework files  OK
+Flutter shader path is experimental for existing ui.Image content. CPU and native stress numbers refer to independent programs.

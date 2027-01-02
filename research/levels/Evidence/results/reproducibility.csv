@@ -1,0 +1,12 @@
+method,equal_output_hashes,total
+precise,500,500
+plain,500,500
+skip,500,500
+default,500,500
+spline,500,500
+vyv,500,500
+deriche,500,500
+fft32,0,500
+ij,500,500
+tight,500,500
+schmid,500,500

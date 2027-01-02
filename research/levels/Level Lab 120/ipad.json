@@ -1,0 +1,32 @@
+{
+  "width": 1920,
+  "grid": 1120,
+  "dw": 2732,
+  "dh": 1536,
+  "include": [
+    "padspeed",
+    "padA",
+    "padB",
+    "padLive"
+  ],
+  "order": [
+    "padspeed",
+    "padA",
+    "padB",
+    "padLive",
+    "padscan",
+    "padfour"
+  ],
+  "labels": {
+    "padscan": "Initial 60 Hz · 1080p",
+    "padfour": "Initial 60 Hz · 4K",
+    "padspeed": "120 Hz sweep",
+    "padA": "iPad A",
+    "padB": "iPad B",
+    "padLive": "iPad installed build"
+  },
+  "preferred": "padA",
+  "head": "Four runs · 30 s per mode",
+  "finding": "<strong>Watch the tall coral bars.</strong> Each one marks a frame that stayed visible for about 16.68 ms instead of 8.34 ms. Both modes reached 120 at the lighter iPhone setting. The two initial sweeps at the bottom of the table ran with a 60 Hz system cadence and are excluded from the totals.",
+  "caption": "iPad A, first 2.5 seconds from each mode’s first measured block, replayed at ⅛ speed."
+}

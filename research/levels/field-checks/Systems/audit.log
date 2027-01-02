@@ -1,0 +1,88 @@
+Timed commands Counter({'hold': 14336, 'matched': 10752, 'initial': 9216, 'half': 5120})
+RGB comparisons 828 unique (width,grid,pose,mode,reference,metrics) 354
+Unique image/pose geometries 42
+seven12 six13 max 1 MAE 0.014076983342693394
+four six13 max 1 MAE 0.01940843633899257
+fourShared four max 0 MAE 0.0
+fourTile four max 0 MAE 0.0
+sixTile six13 max 0 MAE 0.0
+six16 six32 max 1 MAE 0.009420616757856342
+four16 four32 max 1 MAE 0.010843928287504677
+sixCentered six32 max 1 MAE 0.004111572904975683
+fourCentered four32 max 1 MAE 0.004723712822671156
+sixSampler six32 max 1 MAE 0.007987017162364385
+fourSampler four32 max 1 MAE 0.008943339646464647
+sevenShared seven12 max 0 MAE 0.0
+sixShared six13 max 0 MAE 0.0
+hold 2560 1280 medians,p95,paired,fwd,rev,mean,wins 8.40894 7.07627 8.44125 7.09646 1.33231 1.32917 1.3416 1.33547 64
+hold 2560 512 medians,p95,paired,fwd,rev,mean,wins 3.29017 3.61717 3.30313 3.63163 -0.32658 -0.32646 -0.32669 -0.32727 0
+hold 2560 640 medians,p95,paired,fwd,rev,mean,wins 3.57519 3.72398 3.67171 3.76688 -0.14704 -0.1475 -0.1466 -0.14254 0
+hold 2560 704 medians,p95,paired,fwd,rev,mean,wins 3.89777 3.94619 3.90563 3.95129 -0.04817 -0.04754 -0.04944 -0.0475 0
+hold 2560 720 medians,p95,paired,fwd,rev,mean,wins 3.98996 4.00698 3.99454 4.01462 -0.01685 -0.01631 -0.0174 -0.01727 1
+hold 2560 768 medians,p95,paired,fwd,rev,mean,wins 4.2515 4.18546 4.25854 4.19442 0.06688 0.06771 0.06673 0.06614 64
+hold 2560 896 medians,p95,paired,fwd,rev,mean,wins 5.06808 4.7445 5.09088 4.75425 0.32471 0.32556 0.3244 0.32474 64
+hold 3840 1056 medians,p95,paired,fwd,rev,mean,wins 8.79348 8.874 8.80904 8.9015 -0.08069 -0.07846 -0.08162 -0.08085 0
+hold 3840 1088 medians,p95,paired,fwd,rev,mean,wins 9.04673 9.04369 9.05437 9.06313 0.00108 0.002 -0.0005 0.00066 36
+hold 3840 1152 medians,p95,paired,fwd,rev,mean,wins 9.60823 9.43567 9.64354 9.46563 0.17498 0.17323 0.1759 0.17459 64
+hold 3840 1280 medians,p95,paired,fwd,rev,mean,wins 10.84225 10.29302 10.86904 10.31113 0.554 0.54698 0.56244 0.55534 64
+hold 3840 1440 medians,p95,paired,fwd,rev,mean,wins 12.60808 11.5076 12.643 11.54863 1.09735 1.09279 1.10975 1.10004 64
+hold 3840 768 medians,p95,paired,fwd,rev,mean,wins 7.40715 8.12517 7.42787 8.14846 -0.71735 -0.71502 -0.71969 -0.7187 0
+hold 3840 960 medians,p95,paired,fwd,rev,mean,wins 8.03721 8.35281 8.05846 8.37158 -0.3165 -0.31744 -0.3141 -0.31563 0
+matched 1920 1040 medians,p95,paired,fwd,rev,mean,wins 5.37608 4.4436 5.391 4.45067 0.93219 0.93319 0.93098 0.9328 96
+95% same-session bootstrap 0.9306249999099236 0.934416666495963
+stack, scratch, lut allocations [('fourShared', '41091072', '41091072', '2064'), ('sixShared', '61636608', '61636608', '0')]
+matched 1920 1200 medians,p95,paired,fwd,rev,mean,wins 6.85529 5.54008 6.87775 5.54942 1.31573 1.31654 1.31533 1.31707 96
+matched 1920 1360 medians,p95,paired,fwd,rev,mean,wins 8.63829 6.94221 8.68046 6.98313 1.69758 1.69487 1.69965 1.69699 96
+matched 1920 480 medians,p95,paired,fwd,rev,mean,wins 2.01688 2.1049 2.17521 2.28963 -0.08852 -0.08894 -0.0879 -0.0921 5
+matched 3840 1040 medians,p95,paired,fwd,rev,mean,wins 8.67713 8.79238 8.717 8.83012 -0.118 -0.11933 -0.11569 -0.11637 0
+matched 3840 120 medians,p95,paired,fwd,rev,mean,wins 4.45408 5.84783 4.48433 5.86525 -1.39404 -1.39467 -1.39315 -1.39269 0
+matched 3840 480 medians,p95,paired,fwd,rev,mean,wins 5.30163 6.44552 5.31025 6.45338 -1.14381 -1.144 -1.14292 -1.14412 0
+Maximum absolute bit-depth change (%) 0.09755141022458336
+fit, threshold 4.104281421449211 -0.31656178024137027 0.2777222492616029
+Omit 1040 threshold 0.2852376649542944
+Omit 1200 threshold 0.27909143057281177
+Omit 1360 threshold 0.2857398554107061
+Omit 480 threshold 0.19165359325124146
+Prediction MAE, max 0.0467545810904011 0.1077920731480091
+paired correct, mean regret, max (13, 0.0012038690329063684, 0.016854166460689157)
+difference_of_medians correct, mean regret, max (13, 0.0012157737988413178, 0.01702083318377845)
+mean correct, mean regret, max (13, 0.0012335379442975278, 0.01726953122016539)
+difference_of_p95s correct, mean regret, max (12, 0.002059523824625233, 0.0200833333110495)
+forward correct, mean regret, max (13, 0.0011651785760997363, 0.016312500065396307)
+reverse correct, mean regret, max (12, 0.0012782738037588257, 0.01739583331072936)
+sensitivity 0 (7, 0.11808482140297981, 0.7173541666816163)
+sensitivity 0.28 (13, 0.0012038690329063684, 0.016854166460689157)
+sensitivity 0.282 (14, 0, 0)
+sensitivity 0.285 (13, 7.738096233619476e-05, 0.0010833334727067268)
+sensitivity 0.3 (11, 0.017352678599179074, 0.1749791667862155)
+sensitivity 1 (7, 0.2536651785801171, 1.3323124996986735)
+FP32 rule transfer 32 (5, 0, 0)
+FP32 rule transfer 16 (5, 0, 0)
+FP32 rule transfer Centered (5, 0, 0)
+FP32 rule transfer Sampler (2, 0.34445416654307337, 1.0247499997149134)
+bankA 1360 6 fps gaps gpu callback->present backpressure callbacks overlap 106.685 132 12.178 24.151 6 1071 906
+bankA 1360 4 fps gaps gpu callback->present backpressure callbacks overlap 119.933 0 7.318 16.074 0 1198 0
+bankB 1360 4 fps gaps gpu callback->present backpressure callbacks overlap 119.233 7 7.32 24.126 0 1192 0
+bankB 1360 6 fps gaps gpu callback->present backpressure callbacks overlap 108.011 119 12.227 24.099 0 1080 957
+bankC 1360 6 fps gaps gpu callback->present backpressure callbacks overlap 59.967 598 9.32 16.01 600 1200 0
+bankC 1360 4 fps gaps gpu callback->present backpressure callbacks overlap 118.13 18 7.314 16.062 18 1199 0
+bankGrid 1360 6 fps gaps gpu callback->present backpressure callbacks overlap 106.34 34 12.421 24.26 0 267 233
+bankGrid 1360 4 fps gaps gpu callback->present backpressure callbacks overlap 119.933 0 7.447 24.095 0 300 0
+bankTouch 1360 6 fps gaps gpu callback->present backpressure callbacks overlap 59.966 149 9.073 16.018 150 300 0
+bankTouch 1360 4 fps gaps gpu callback->present backpressure callbacks overlap 119.932 0 7.296 16.066 0 300 0
+bigA 1360 6 fps gaps gpu callback->present backpressure callbacks overlap 98.945 210 13.258 32.3 0 992 863
+bigA 1360 4 fps gaps gpu callback->present backpressure callbacks overlap 119.032 9 8.165 16.142 0 1190 361
+bigB 1360 4 fps gaps gpu callback->present backpressure callbacks overlap 118.333 16 7.164 24.074 0 1184 366
+bigB 1360 6 fps gaps gpu callback->present backpressure callbacks overlap 110.324 96 11.992 24.132 0 1104 1006
+bigClip 1360 6 fps gaps gpu callback->present backpressure callbacks overlap 102.13 178 13.0 30.841 0 1023 984
+bigClip 1360 4 fps gaps gpu callback->present backpressure callbacks overlap 114.039 59 7.521 16.147 0 1143 425
+centered 1040 6 fps gaps gpu callback->present backpressure callbacks overlap 119.935 0 7.777 24.019 0 960 1
+centered 1040 4 fps gaps gpu callback->present backpressure callbacks overlap 117.932 16 11.923 24.121 0 944 926
+original 1040 6 fps gaps gpu callback->present backpressure callbacks overlap 104.126 126 12.646 24.384 8 840 692
+original 1040 4 fps gaps gpu callback->present backpressure callbacks overlap 102.782 137 12.79 24.477 0 823 686
+sampled 1040 6 fps gaps gpu callback->present backpressure callbacks overlap 119.935 0 6.896 24.109 0 960 0
+sampled 1040 4 fps gaps gpu callback->present backpressure callbacks overlap 119.935 0 6.664 16.064 0 959 0
+sampledRev 1040 4 fps gaps gpu callback->present backpressure callbacks overlap 119.934 0 6.616 19.49 0 960 0
+sampledRev 1040 6 fps gaps gpu callback->present backpressure callbacks overlap 119.934 0 6.869 22.933 0 959 0
+4K pooled 6 103.79659612683562 long 484 / 3113
+4K pooled 4 117.1324060372468 long 84 / 3511

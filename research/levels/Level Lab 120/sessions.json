@@ -1,0 +1,37 @@
+{
+  "width": 1920,
+  "grid": 992,
+  "include": [
+    "hd",
+    "field",
+    "flip",
+    "confirm",
+    "warmed"
+  ],
+  "order": [
+    "survey",
+    "validate",
+    "reverse",
+    "hd",
+    "field",
+    "flip",
+    "light",
+    "confirm",
+    "warmed"
+  ],
+  "labels": {
+    "survey": "4K sweep",
+    "validate": "4K follow-up A",
+    "reverse": "4K follow-up B",
+    "hd": "1080p sweep",
+    "field": "1080p A",
+    "flip": "1080p B",
+    "light": "4K lower grid",
+    "confirm": "1080p confirmation",
+    "warmed": "1080p reverse confirmation"
+  },
+  "preferred": "warmed",
+  "head": "Five runs · 34 s per mode",
+  "finding": "<strong>Watch the 12-bit side as the signs slide across the street.</strong> At this grid, the 13-bit version held near the display limit across both run orders. The result depends on load. At 4K with a 768 × 432 grid, the short sweep looked promising and the two longer runs missed 120 in both modes.",
+  "caption": "Reverse confirmation, first 2.5 seconds of each mode’s second block, replayed at ⅛ speed."
+}

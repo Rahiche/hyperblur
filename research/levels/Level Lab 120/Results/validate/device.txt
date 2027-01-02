@@ -1,0 +1,4 @@
+iPhone17,1
+Apple A18 Pro GPU
+Version 18.3.2 (Build 22D82)
+warm=1.05 sample=4.0 errors=0

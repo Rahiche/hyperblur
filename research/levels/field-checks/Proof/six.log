@@ -1,0 +1,20 @@
+binary.csv 3649b42b7c07d10dbfa958583227171ec052e2de65e6922ac9e54a93882dfcf6
+Degrees of v and response 32 64
+row 1 v 2 white pixels 25 y 0.10886974885520495 target lower 227.50965156887625
+  right peak control 0 upper 225.30330837543676 gap lower 2.206343193439503
+row 2 v 5/2 white pixels 165 y 0.19231698815704276 target lower 158.9536360339909
+  left peak control 64 upper 156.9008596320017 gap lower 2.0527764019892256
+  right peak control 0 upper 156.89996340620533 gap lower 2.053672627785599
+row 3 v 483/128 white pixels 69 y 0.3458216824129385 target lower 163.33825402390315
+  left peak control 64 upper 161.27603300503148 gap lower 2.06222101887166
+  right peak control 0 upper 161.27595202345273 gap lower 2.062302000450401
+row 4 v 363/64 white pixels 85 y 0.49434125159829967 target lower 177.94432414436127
+  left peak control 64 upper 175.7719369189509 gap lower 2.1723872254103793
+  right peak control 0 upper 175.77191425616763 gap lower 2.1724098881936333
+row 5 v 1069/128 white pixels 108 y 0.6230279035971489 target lower 164.32548915514488
+  left peak control 64 upper 162.19428772475592 gap lower 2.131201430388944
+  right peak control 0 upper 162.19809333239732 gap lower 2.127395822747561
+row 6 v 165/16 white pixels 292 y 0.6873003020902378 target lower 89.52537998423313
+  left peak control 64 upper 87.33256205266125 gap lower 2.1928179315718848
+Global guaranteed margin 2.0527764019892256
+PASS including shared boundaries, y=0 and the limit at infinity

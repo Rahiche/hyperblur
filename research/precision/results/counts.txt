@@ -1,0 +1,20 @@
+1 classes, witness depth 1 codes, 7 disjoint gaps, 941 intervals
+  tolerance 1 exact knots minimum 9 upper pieces 1017
+1 classes, witness depth 2 codes, 5 disjoint gaps, 619 intervals
+  tolerance 2 exact knots minimum 7 upper pieces 305
+  tolerance 1 fitted minimum 7 upper pieces 841
+1 classes, witness depth 4 codes, 3 disjoint gaps, 222 intervals
+  tolerance 4 exact knots minimum 5 upper pieces 192
+  tolerance 2 fitted minimum 5 upper pieces 630
+1 classes, witness depth 8 codes, 2 disjoint gaps, 80 intervals
+  tolerance 4 fitted minimum 4 upper pieces 202
+4 classes, witness depth 1 codes, 7 disjoint gaps, 1120 intervals
+  tolerance 1 exact knots minimum 9 upper pieces 771
+4 classes, witness depth 2 codes, 5 disjoint gaps, 1217 intervals
+  tolerance 2 exact knots minimum 7 upper pieces 280
+  tolerance 1 fitted minimum 7 upper pieces 759
+4 classes, witness depth 4 codes, 3 disjoint gaps, 246 intervals
+  tolerance 4 exact knots minimum 5 upper pieces 160
+  tolerance 2 fitted minimum 5 upper pieces 549
+4 classes, witness depth 8 codes, 2 disjoint gaps, 88 intervals
+  tolerance 4 fitted minimum 4 upper pieces 183

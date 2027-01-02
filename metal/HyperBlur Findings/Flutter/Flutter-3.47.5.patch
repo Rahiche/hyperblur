@@ -1,0 +1,410 @@
+diff --git a/packages/flutter/lib/painting.dart b/packages/flutter/lib/painting.dart
+index 8c3f8ca6935..7e60592f10b 100644
+--- a/packages/flutter/lib/painting.dart
++++ b/packages/flutter/lib/painting.dart
+@@ -68,3 +68,4 @@ export 'src/painting/text_painter.dart';
+ export 'src/painting/text_scaler.dart';
+ export 'src/painting/text_span.dart';
+ export 'src/painting/text_style.dart';
++export 'src/painting/wide_image_blur.dart';
+diff --git a/packages/flutter/lib/src/painting/shaders/HYPERBLUR_LICENSE b/packages/flutter/lib/src/painting/shaders/HYPERBLUR_LICENSE
+new file mode 100644
+index 00000000000..6a6f48726ed
+--- /dev/null
++++ b/packages/flutter/lib/src/painting/shaders/HYPERBLUR_LICENSE
+@@ -0,0 +1,21 @@
++MIT License
++
++Copyright (c) 2026 Raouf Rahiche
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
+diff --git a/packages/flutter/lib/src/painting/shaders/hyperblur_weave_area.frag b/packages/flutter/lib/src/painting/shaders/hyperblur_weave_area.frag
+new file mode 100644
+index 00000000000..44b307e5200
+--- /dev/null
++++ b/packages/flutter/lib/src/painting/shaders/hyperblur_weave_area.frag
+@@ -0,0 +1,70 @@
++// SPDX-License-Identifier: MIT
++// Copyright (c) 2026 Raouf Rahiche. See HYPERBLUR_LICENSE.
++#include <flutter/runtime_effect.glsl>
++uniform vec2 u_size;
++uniform float u_level;
++uniform sampler2D u_base;     // linear, no mip selection
++uniform sampler2D u_pyramid;  // linear with mip selection
++out vec4 frag_color;
++
++// Nonoverlapping 2×2 footprints. Clamp the source before averaging,
++// including the final partial tile and the six-tile halo.
++vec4 full(vec2 origin, vec2 inv) {
++  vec4 total = vec4(0.);
++  for (int y = 0; y < 16; ++y) {
++    vec4 row = vec4(0.);
++    for (int x = 0; x < 16; ++x) {
++      vec2 p = origin + 1. + 2. * vec2(float(x), float(y));
++      row += texture(u_base, p * inv);
++    }
++    total += row;
++  }
++  return total / 256.;
++}
++
++vec4 tile(vec2 origin, vec2 center, vec2 inv) {
++#if defined(IMPELLER_GRAPHICS_BACKEND) && !defined(IMPELLER_TARGET_OPENGLES)
++  // An aligned level-4 texel covers 16×16 source pixels. Reading the
++  // junction of four of them integrates one entire 32×32 tile. At level
++  // 3 the same construction covers 16×16, so use four junctions.
++  if (u_level > 0. && all(lessThanEqual(origin + 32., u_size))) {
++    int levels = textureQueryLevels(u_pyramid);
++    if (u_level == 4. && levels > 4) {
++      return textureLod(u_pyramid, center * inv, 4.);
++    }
++    if (levels > 3) {
++      vec2 r = vec2(8., -8.);
++      return .25 * (textureLod(u_pyramid, (center - 8.) * inv, 3.) +
++                    textureLod(u_pyramid, (center + 8.) * inv, 3.) +
++                    textureLod(u_pyramid, (center - r) * inv, 3.) +
++                    textureLod(u_pyramid, (center + r) * inv, 3.));
++    }
++  }
++#else
++  // Keep the two-sampler binding layout on simple-sampling backends.
++  // Dart only requests nonnegative levels. These backends use full().
++  if (u_level < 0.) return texture(u_pyramid, center * inv);
++#endif
++  return full(origin, inv);
++}
++
++void main() {
++  vec2 origin = 32. * (floor(FlutterFragCoord().xy) - 6.);
++  vec2 center = origin + 16.;
++  vec2 inv = 1. / u_size;
++  bvec2 outside = bvec2(origin.x < 0. || origin.x >= u_size.x,
++                        origin.y < 0. || origin.y >= u_size.y);
++  if (outside.x && outside.y) {
++    frag_color = texture(u_base, center * inv);
++  } else if (outside.x || outside.y) {
++    // The halo must repeat the edge pixel, not an entire mip texel.
++    vec2 axis = outside.x ? vec2(0., 1.) : vec2(1., 0.);
++    vec4 sum = vec4(0.);
++    for (int i = 0; i < 16; ++i) {
++      sum += texture(u_base, (center + (2. * float(i) - 15.) * axis) * inv);
++    }
++    frag_color = sum / 16.;
++  } else {
++    frag_color = tile(origin, center, inv);
++  }
++}
+diff --git a/packages/flutter/lib/src/painting/shaders/hyperblur_weave_filter.frag b/packages/flutter/lib/src/painting/shaders/hyperblur_weave_filter.frag
+new file mode 100644
+index 00000000000..02c4284bc53
+--- /dev/null
++++ b/packages/flutter/lib/src/painting/shaders/hyperblur_weave_filter.frag
+@@ -0,0 +1,46 @@
++// SPDX-License-Identifier: MIT
++// Copyright (c) 2026 Raouf Rahiche. See HYPERBLUR_LICENSE.
++#include <flutter/runtime_effect.glsl>
++
++// Reconstruct on tile corners. Each pair at opposite offsets sees
++// opposite parities, including both halves of the bilinear footprint.
++uniform vec2 u_gridSize; // injected by Impeller in the combined path
++uniform vec3 u_o;
++uniform vec3 u_w;
++uniform float u_origin; // six in compact mode, zero in the padded snapshot
++uniform sampler2D u_grid;
++out vec4 frag_color;
++
++vec4 reflected(vec2 uv, vec2 offset) {
++  vec2 d = offset / u_gridSize;
++  vec2 e = vec2(d.x, -d.y);
++  return texture(u_grid, uv + d) + texture(u_grid, uv - d) +
++         texture(u_grid, uv + e) + texture(u_grid, uv - e);
++}
++
++vec4 quartet(vec2 uv, vec2 offset) {
++  if (u_origin > 0.) return reflected(uv, offset);
++  // The automatic image filter input may use nearest sampling. Evaluate
++  // the same bilinear pair explicitly, always at exact texel centers.
++  vec2 lo = floor(offset - .5) + .5;
++  vec2 t = offset - lo;
++  vec4 top = mix(reflected(uv, lo),
++                 reflected(uv, lo + vec2(1., 0.)), t.x);
++  vec4 bottom = mix(reflected(uv, lo + vec2(0., 1.)),
++                    reflected(uv, lo + 1.), t.x);
++  return mix(top, bottom, t.y);
++}
++
++void main() {
++  vec2 uv = (floor(FlutterFragCoord().xy) + u_origin) / u_gridSize;
++#ifdef IMPELLER_TARGET_OPENGLES
++  if (u_origin == 0.) uv.y = 1. - uv.y;
++#endif
++  float a = u_w.x, b = u_w.y, c = u_w.z;
++  // Move the three missing outer products inward, preserving every
++  // row and column sum of the 3x3 quadrant. a + b + c = 1/2.
++  frag_color = (a*a - c*(b+c)) * quartet(uv, u_o.xx)
++             + a*b * (quartet(uv, u_o.xy) + quartet(uv, u_o.yx))
++             + b*(b+c) * quartet(uv, u_o.yy)
++             + .5*c * (quartet(uv, u_o.xz) + quartet(uv, u_o.zx));
++}
+diff --git a/packages/flutter/lib/src/painting/wide_image_blur.dart b/packages/flutter/lib/src/painting/wide_image_blur.dart
+new file mode 100644
+index 00000000000..71ff04b44a9
+--- /dev/null
++++ b/packages/flutter/lib/src/painting/wide_image_blur.dart
+@@ -0,0 +1,202 @@
++// SPDX-License-Identifier: MIT
++// Copyright (c) 2026 Raouf Rahiche. See shaders/HYPERBLUR_LICENSE.
++
++import 'dart:math' as math;
++import 'dart:typed_data';
++import 'dart:ui' as ui;
++
++/// An experimental, clamped, approximate wide blur for decoded SDR images.
++///
++/// Load one per painter outside paint, then call [draw] with each new image.
++/// The caller owns the input. Release the shader handles with [dispose].
++/// Strength is in source pixels. This does not take a snapshot of a child
++/// or change the behavior of [ui.ImageFilter.blur].
++///
++/// On Impeller with a full image at 1:1 scale, the reduction and blur are
++/// composed in one paint. Other transforms and partial clips use a small
++/// padded intermediate. One paint can still require several GPU passes.
++class WideImageBlur {
++  WideImageBlur._(this.sigma, this.useMipmaps, this._reduce, this._filter) {
++    final bool combined = ui.ImageFilter.isShaderFilterSupported;
++    _filter.setFloat(8, combined ? 0 : 6);
++    // Match residual variance after tile averaging and linear expansion.
++    final double target = sigma * sigma / 1024 - 0.25;
++    final List<double> weights = List<double>.filled(6, 0.0);
++    double lo = 0;
++    double hi = 1;
++    double sum = 0;
++    for (int k = 0; k < 48; k++) {
++      final double lambda = (lo + hi) / 2;
++      double moment = 0;
++      sum = 0;
++      for (int i = 0; i < weights.length; i++) {
++        final double r2 = (i + 0.5) * (i + 0.5);
++        weights[i] = math.exp(-lambda * r2);
++        sum += weights[i];
++        moment += weights[i] * r2;
++      }
++      if (moment > target * sum) {
++        lo = lambda;
++      } else {
++        hi = lambda;
++      }
++    }
++    for (int i = 0; i < 3; i++) {
++      final double pair = weights[2 * i] + weights[2 * i + 1];
++      _filter
++        ..setFloat(2 + i, 2 * i + 0.5 + weights[2 * i + 1] / pair)
++        ..setFloat(5 + i, pair / (2 * sum));
++    }
++    if (combined) {
++      _residual = ui.ImageFilter.shader(_filter);
++      _direct = ui.ImageFilter.compose(
++        inner: _residual!,
++        outer: ui.ImageFilter.matrix(
++          Float64List.fromList(<double>[32, 0, 0, 0, 0, 32, 0, 0, 0, 0, 1, 0, -208, -208, 0, 1]),
++          filterQuality: ui.FilterQuality.low,
++        ),
++      );
++    }
++  }
++
++  /// Approximate standard deviation in source pixels, from 48 to 64.
++  final double sigma;
++
++  /// Whether to use aligned, prefiltered mip levels when available.
++  final bool useMipmaps;
++
++  final ui.FragmentShader _reduce;
++  final ui.FragmentShader _filter;
++  ui.ImageFilter? _residual;
++  ui.ImageFilter? _direct;
++  bool _disposed = false;
++
++  /// Loads the shaders bundled by the framework. No application asset entries
++  /// are required. Set [useMipmaps] to false for base-level sampling only.
++  static Future<WideImageBlur> load({double sigma = 64, bool useMipmaps = true}) async {
++    if (!sigma.isFinite || sigma < 48 || sigma > 64) {
++      throw RangeError.range(sigma, 48, 64, 'sigma');
++    }
++    final List<ui.FragmentProgram> programs = await Future.wait(<Future<ui.FragmentProgram>>[
++      ui.FragmentProgram.fromAsset('shaders/hyperblur_weave_area.frag'),
++      ui.FragmentProgram.fromAsset('shaders/hyperblur_weave_filter.frag'),
++    ]);
++    final ui.FragmentShader reduce = programs.first.fragmentShader();
++    ui.FragmentShader? filter;
++    try {
++      filter = programs.last.fragmentShader();
++      return WideImageBlur._(sigma, useMipmaps, reduce, filter);
++    } catch (_) {
++      reduce.dispose();
++      filter?.dispose();
++      rethrow;
++    }
++  }
++
++  static bool _identity(Float64List matrix) {
++    for (int i = 0; i < 16; i++) {
++      if (matrix[i] != (i % 5 == 0 ? 1 : 0)) {
++        return false;
++      }
++    }
++    return true;
++  }
++
++  static ui.Image _snapshot(ui.Paint paint, int width, int height) {
++    final ui.PictureRecorder recorder = ui.PictureRecorder();
++    ui.Canvas(recorder)
++        .drawRect(ui.Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()), paint);
++    final ui.Picture picture = recorder.endRecording();
++    try {
++      return picture.toImageSync(width, height);
++    } finally {
++      picture.dispose();
++    }
++  }
++
++  /// Draws [image] into [destination], defaulting to its natural size at zero.
++  /// The blur is computed before scaling. Input edges are replicated.
++  void draw(ui.Canvas canvas, ui.Image image, {ui.Rect? destination}) {
++    if (_disposed) {
++      throw StateError('WideImageBlur has been disposed.');
++    }
++    final ui.Rect source = ui.Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble());
++    final ui.Rect rect = destination ?? source;
++    if (rect.isEmpty) {
++      return;
++    }
++    final int dims = image.width | image.height;
++    final double level = !useMipmaps
++        ? 0
++        : dims % 16 == 0
++        ? 4
++        : dims % 8 == 0
++        ? 3
++        : 0;
++    _reduce
++      ..setFloat(0, source.width)
++      ..setFloat(1, source.height)
++      ..setFloat(2, level)
++      ..setImageSampler(0, image, filterQuality: ui.FilterQuality.low)
++      ..setImageSampler(1, image, filterQuality: ui.FilterQuality.medium);
++    final int w = (image.width + 31) ~/ 32 + 12;
++    final int h = (image.height + 31) ~/ 32 + 12;
++    canvas.save();
++    try {
++      // Cancel an exact device-pixel mapping, e.g. a full-screen logical
++      // rectangle under Flutter's device pixel ratio. Preserve all clips.
++      canvas.translate(rect.left, rect.top);
++      canvas.scale(rect.width / source.width, rect.height / source.height);
++      canvas.clipRect(source, doAntiAlias: false);
++      if (_direct != null &&
++          _identity(canvas.getTransform()) &&
++          canvas.getLocalClipBounds().intersect(source) == source) {
++        canvas.drawRect(
++          ui.Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()),
++          ui.Paint()
++            ..shader = _reduce
++            ..imageFilter = _direct,
++        );
++        return;
++      }
++      ui.Image grid = _snapshot(
++        ui.Paint()
++          ..shader = _reduce
++          ..imageFilter = _residual,
++        w,
++        h,
++      );
++      try {
++        if (_residual == null) {
++          _filter
++            ..setFloat(0, w.toDouble())
++            ..setFloat(1, h.toDouble())
++            ..setImageSampler(0, grid, filterQuality: ui.FilterQuality.low);
++          final ui.Image compact = _snapshot(ui.Paint()..shader = _filter, w - 11, h - 11);
++          grid.dispose();
++          grid = compact;
++        }
++        final double offset = _residual == null ? -16 : -208;
++        canvas.drawImageRect(
++          grid,
++          ui.Rect.fromLTWH(0, 0, grid.width.toDouble(), grid.height.toDouble()),
++          ui.Rect.fromLTWH(offset, offset, 32.0 * grid.width, 32.0 * grid.height),
++          ui.Paint()..filterQuality = ui.FilterQuality.low,
++        );
++      } finally {
++        grid.dispose();
++      }
++    } finally {
++      canvas.restore();
++    }
++  }
++
++  /// Releases both shader handles. Previously painted content remains valid.
++  void dispose() {
++    if (!_disposed) {
++      _disposed = true;
++      _reduce.dispose();
++      _filter.dispose();
++    }
++  }
++}
+diff --git a/packages/flutter_tools/lib/src/asset.dart b/packages/flutter_tools/lib/src/asset.dart
+index 70af6b2afc9..f575b4bfefd 100644
+--- a/packages/flutter_tools/lib/src/asset.dart
++++ b/packages/flutter_tools/lib/src/asset.dart
+@@ -828,6 +828,33 @@ class ManifestAssetBundle implements AssetBundle {
+       );
+     }
+ 
++    // Bundle the wide image filter programs with the framework shaders.
++    final String paintingShaderPath = _fileSystem.path.join(
++      _flutterRoot,
++      'packages',
++      'flutter',
++      'lib',
++      'src',
++      'painting',
++      'shaders',
++    );
++    for (final String name in const <String>[
++      'hyperblur_weave_area.frag',
++      'hyperblur_weave_filter.frag',
++    ]) {
++      if (_fileSystem.file(_fileSystem.path.join(paintingShaderPath, name)).existsSync()) {
++        result.add(
++          _Asset(
++            baseDir: paintingShaderPath,
++            relativeUri: Uri(path: name),
++            entryUri: _fileSystem.path.toUri('shaders/$name'),
++            package: null,
++            kind: AssetKind.shader,
++          ),
++        );
++      }
++    }
++
+     return result;
+   }
+ 
