@@ -1,0 +1,51 @@
+target,sigma,rule,cal_pick,pick_passed,qualifiers,fastest,ms
+imagej,16,no_loss,precise,1,imagej imagej-tight precise,precise,15.020400
+imagej,16,with_peak,precise,1,imagej imagej-tight precise,precise,15.020400
+imagej,16,within,hb,0,area2x4 imagej imagej-tight precise,area2x4,9.199235
+imagej,16,aggregate,hb,1,area2x4 area4x4 blender-native fitted hb imagej imagej-tight precise q4,hb,3.666665
+imagej,16,unrestricted,area8x8,1,area2x4 area4x4 area4x8 area8x4 area8x8 blender-native boxes fast ff1 ff6 fitted hb imagej imagej-tight m8 next precise q4 stack vyv,area8x8,1.624895
+imagej,32,no_loss,precise,1,imagej imagej-tight precise,precise,13.667485
+imagej,32,with_peak,precise,1,imagej imagej-tight precise,precise,13.667485
+imagej,32,within,hb,0,area4x4 imagej imagej-tight precise,area4x4,5.880045
+imagej,32,aggregate,hb,1,area4x4 area4x8 area8x4 area8x8 blender-native fitted hb imagej imagej-tight precise q8,hb,1.564135
+imagej,32,unrestricted,area16x16,1,area16x16 area16x8 area4x4 area4x8 area8x16 area8x4 area8x8 blender-native boxes fast ff1 ff6 fitted hb imagej imagej-tight m16 next precise q8 stack vyv,area16x16,1.107640
+imagej,48,no_loss,precise,1,imagej imagej-tight precise,precise,12.802580
+imagej,48,with_peak,precise,1,imagej imagej-tight precise,precise,12.802580
+imagej,48,within,area8x16,0,area8x8 fitted hb imagej imagej-tight precise q8,hb,1.701095
+imagej,48,aggregate,throughput,1,area16x16 area16x8 area8x16 area8x8 blender-native fitted hb imagej imagej-tight precise q8 throughput,throughput,1.055985
+imagej,48,unrestricted,throughput,1,area16x16 area16x8 area8x16 area8x8 blender-native boxes fast ff1 ff6 fitted hb imagej imagej-tight m16 next precise q16 q8 stack throughput vyv,throughput,1.055985
+imagej,64,no_loss,precise,1,imagej imagej-tight precise,precise,13.471895
+imagej,64,with_peak,precise,1,imagej imagej-tight precise,precise,13.471895
+imagej,64,within,hb,0,area8x16 area8x8 imagej imagej-tight precise,area8x16,1.346320
+imagej,64,aggregate,hb,1,area16x16 area16x8 area8x16 area8x8 blender-native fitted hb imagej imagej-tight precise q16,hb,1.058505
+imagej,64,unrestricted,area16x32,1,area16x16 area16x32 area16x8 area32x16 area32x32 area8x16 area8x8 blender-native boxes fast ff1 ff6 fitted hb imagej imagej-tight m32 next precise q16 stack vyv,area16x32,0.986815
+imagej,96,no_loss,precise,1,imagej imagej-tight precise,precise,16.260505
+imagej,96,with_peak,precise,1,imagej imagej-tight precise,precise,16.260505
+imagej,96,within,hb,0,imagej imagej-tight precise,precise,16.260505
+imagej,96,aggregate,throughput,1,area16x16 area16x32 area32x16 blender-native fitted hb imagej imagej-tight precise q16 throughput,throughput,0.994215
+imagej,96,unrestricted,throughput,1,area16x16 area16x32 area32x16 area32x32 blender-native boxes fast ff1 ff6 fitted hb imagej imagej-tight m32 next precise q16 stack throughput vyv,throughput,0.994215
+imagej-tight,16,no_loss,precise,1,imagej-tight precise,precise,15.020400
+imagej-tight,16,with_peak,precise,1,imagej-tight precise,precise,15.020400
+imagej-tight,16,within,hb,0,area2x4 imagej imagej-tight precise,area2x4,9.199235
+imagej-tight,16,aggregate,hb,1,area2x4 area4x4 blender-native fitted hb imagej imagej-tight precise q4,hb,3.666665
+imagej-tight,16,unrestricted,area8x8,1,area2x4 area4x4 area4x8 area8x4 area8x8 blender-native boxes fast ff1 ff6 fitted hb imagej imagej-tight m8 next precise q4 stack vyv,area8x8,1.624895
+imagej-tight,32,no_loss,precise,1,imagej-tight precise,precise,13.667485
+imagej-tight,32,with_peak,precise,1,imagej-tight precise,precise,13.667485
+imagej-tight,32,within,hb,0,area4x4 imagej imagej-tight precise,area4x4,5.880045
+imagej-tight,32,aggregate,hb,1,area4x4 area4x8 area8x4 area8x8 blender-native fitted hb imagej imagej-tight precise q8,hb,1.564135
+imagej-tight,32,unrestricted,area16x16,1,area16x16 area16x8 area4x4 area4x8 area8x16 area8x4 area8x8 blender-native boxes fast ff1 ff6 fitted hb imagej imagej-tight m16 next precise q8 stack vyv,area16x16,1.107640
+imagej-tight,48,no_loss,precise,1,imagej-tight precise,precise,12.802580
+imagej-tight,48,with_peak,precise,1,imagej-tight precise,precise,12.802580
+imagej-tight,48,within,area8x16,0,area8x8 fitted hb imagej imagej-tight precise q8,hb,1.701095
+imagej-tight,48,aggregate,area8x16,1,area16x8 area8x16 area8x8 blender-native fitted hb imagej imagej-tight precise q8,area8x16,1.327805
+imagej-tight,48,unrestricted,throughput,1,area16x16 area16x8 area8x16 area8x8 blender-native boxes fast ff1 ff6 fitted hb imagej imagej-tight m16 next precise q16 q8 stack throughput vyv,throughput,1.055985
+imagej-tight,64,no_loss,precise,1,imagej-tight precise,precise,13.471895
+imagej-tight,64,with_peak,precise,1,imagej-tight precise,precise,13.471895
+imagej-tight,64,within,hb,0,area8x16 area8x8 imagej imagej-tight precise,area8x16,1.346320
+imagej-tight,64,aggregate,hb,1,area16x16 area16x8 area8x16 area8x8 blender-native fitted hb imagej imagej-tight precise q16,hb,1.058505
+imagej-tight,64,unrestricted,area16x32,1,area16x16 area16x32 area16x8 area32x16 area32x32 area8x16 area8x8 blender-native boxes fast ff1 ff6 fitted hb imagej imagej-tight m32 next precise q16 stack vyv,area16x32,0.986815
+imagej-tight,96,no_loss,precise,1,imagej-tight precise,precise,16.260505
+imagej-tight,96,with_peak,precise,1,imagej-tight precise,precise,16.260505
+imagej-tight,96,within,hb,0,imagej imagej-tight precise,precise,16.260505
+imagej-tight,96,aggregate,throughput,1,area16x16 area16x32 area32x16 blender-native fitted hb imagej imagej-tight precise q16 throughput,throughput,0.994215
+imagej-tight,96,unrestricted,throughput,1,area16x16 area16x32 area32x16 area32x32 blender-native boxes fast ff1 ff6 fitted hb imagej imagej-tight m32 next precise q16 stack throughput vyv,throughput,0.994215

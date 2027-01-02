@@ -1,0 +1,8 @@
+0 analysis -12 27 40 synthesis -44 59 104 all 16 phases exact
+32 analysis -12 27 40 synthesis -28 43 72 all 16 phases exact
+54 analysis -24 39 64 synthesis -20 35 56 all 16 phases exact
+100 analysis -14 29 44 synthesis -44 59 104 all 16 phases exact
+132 analysis -14 29 44 synthesis -28 43 72 all 16 phases exact
+154 analysis -26 41 68 synthesis -20 35 56 all 16 phases exact
+200 analysis -8 23 32 synthesis -28 43 72 all 16 phases exact
+201 analysis -8 23 32 synthesis -28 43 72 all 16 phases exact

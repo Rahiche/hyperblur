@@ -1,0 +1,191 @@
+{
+  "cpus": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "arch": "x86_64",
+  "system": "Linux",
+  "python": "3.13.5",
+  "opencv": "5.1.0",
+  "ipp": true,
+  "opencl": false,
+  "threads": 1,
+  "numpy": "2.6.0",
+  "archive_sha256": "9d0b9c463f6e35b6c62cc6a930ee2224f670b34c1df841a57670f9acf0f6c335",
+  "binary_sha256": {
+    "cpu/libhyperblur.so": "601c0349b56b6084d00bc2aba4ea4a9b158e108505b62a42c272832a6ac64d9b",
+    "pyramid.so": "a7c96bd500bc4c852e67d23222c43fded5cd98b0257aa61d131d58396be19e4c",
+    "rust.so": "e92f576e79f14d469bd8931cc26c812509d0160368f21e3905dba562b6080ac5",
+    "recursive.so": "ae8a8aa85f9424b97658448cae7be32f3f28cc0c5ad743e8abe13b0a980957c3",
+    "ij.jar": "2e1a09961dfb41cee66ddc821b2577a41a072566ce45a49bae69267099741e20",
+    "PhotoBlur.class": "9c75730416f89d9a7c7a0d247a446a1543512cbbae4013102b90ad19f0f7af5f",
+    "normalize.so": "cc8d2a8b6295dc8821f3380a7e3f9f0d9765a63edc9e1f66b32da640da2fb8c6",
+    "blender/blender.so": "985bbabad7fd618bc69c33d6e78376bd1b7632202cfde462ea06258c75d53358"
+  },
+  "area_validation": [
+    {
+      "sigma": 16,
+      "name": "area2x4",
+      "max": 1,
+      "mean": 0.002844647335207231
+    },
+    {
+      "sigma": 16,
+      "name": "area4x4",
+      "max": 1,
+      "mean": 0.0025875892168209878
+    },
+    {
+      "sigma": 16,
+      "name": "area4x8",
+      "max": 1,
+      "mean": 0.002826993427579365
+    },
+    {
+      "sigma": 16,
+      "name": "area8x4",
+      "max": 1,
+      "mean": 0.0026747822971781303
+    },
+    {
+      "sigma": 16,
+      "name": "area8x8",
+      "max": 1,
+      "mean": 0.0024752070243606703
+    },
+    {
+      "sigma": 32,
+      "name": "area4x4",
+      "max": 1,
+      "mean": 0.0028194582231040564
+    },
+    {
+      "sigma": 32,
+      "name": "area4x8",
+      "max": 1,
+      "mean": 0.0028881362296075837
+    },
+    {
+      "sigma": 32,
+      "name": "area8x4",
+      "max": 1,
+      "mean": 0.002725375812940917
+    },
+    {
+      "sigma": 32,
+      "name": "area8x8",
+      "max": 1,
+      "mean": 0.002768434124228395
+    },
+    {
+      "sigma": 32,
+      "name": "area8x16",
+      "max": 1,
+      "mean": 0.0024984585124559083
+    },
+    {
+      "sigma": 32,
+      "name": "area16x8",
+      "max": 1,
+      "mean": 0.0025675671020723104
+    },
+    {
+      "sigma": 32,
+      "name": "area16x16",
+      "max": 1,
+      "mean": 0.0028046031057098767
+    },
+    {
+      "sigma": 48,
+      "name": "area8x8",
+      "max": 1,
+      "mean": 0.002974898726851852
+    },
+    {
+      "sigma": 48,
+      "name": "area8x16",
+      "max": 1,
+      "mean": 0.0027118124448853617
+    },
+    {
+      "sigma": 48,
+      "name": "area16x8",
+      "max": 1,
+      "mean": 0.0031419649746472662
+    },
+    {
+      "sigma": 48,
+      "name": "area16x16",
+      "max": 1,
+      "mean": 0.0026844704172178132
+    },
+    {
+      "sigma": 64,
+      "name": "area8x8",
+      "max": 1,
+      "mean": 0.0032834115272266312
+    },
+    {
+      "sigma": 64,
+      "name": "area8x16",
+      "max": 1,
+      "mean": 0.003148423721340388
+    },
+    {
+      "sigma": 64,
+      "name": "area16x8",
+      "max": 1,
+      "mean": 0.0031555283427028217
+    },
+    {
+      "sigma": 64,
+      "name": "area16x16",
+      "max": 1,
+      "mean": 0.0029604741925705466
+    },
+    {
+      "sigma": 64,
+      "name": "area16x32",
+      "max": 1,
+      "mean": 0.0028818927744708994
+    },
+    {
+      "sigma": 64,
+      "name": "area32x16",
+      "max": 1,
+      "mean": 0.0029072971781305113
+    },
+    {
+      "sigma": 64,
+      "name": "area32x32",
+      "max": 1,
+      "mean": 0.0027277440200617286
+    },
+    {
+      "sigma": 96,
+      "name": "area16x16",
+      "max": 1,
+      "mean": 0.002927104001322751
+    },
+    {
+      "sigma": 96,
+      "name": "area16x32",
+      "max": 1,
+      "mean": 0.00304271556712963
+    },
+    {
+      "sigma": 96,
+      "name": "area32x16",
+      "max": 1,
+      "mean": 0.0029957820078262785
+    },
+    {
+      "sigma": 96,
+      "name": "area32x32",
+      "max": 1,
+      "mean": 0.0030300133652998236
+    }
+  ]
+}

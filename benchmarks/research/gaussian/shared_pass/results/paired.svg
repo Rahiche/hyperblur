@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 590"><rect width="920" height="590" fill="#fbfcfa"/><g font-family="Helvetica Neue, Arial, sans-serif" fill="#122931">
+<text x="26" y="38" font-size="24" font-weight="650" text-anchor="start">The correction saves time on both reduced-grid predictors</text>
+<text x="26" y="64" font-size="15" font-weight="400" text-anchor="start">3840 × 2160   /   σ 64   /   one M3 CPU thread   /   all output bytes match on these photos</text>
+<rect x="29" y="88" width="20" height="4" fill="#087968"/>
+<text x="57" y="95" font-size="14" font-weight="400" text-anchor="start">HyperBlur</text>
+<rect x="163" y="88" width="20" height="4" fill="#8a55b6"/>
+<text x="191" y="95" font-size="14" font-weight="400" text-anchor="start">Sliding DCT-V on the same grid</text>
+<circle cx="505" cy="90" r="5" fill="#122931" stroke="#122931" stroke-width="2"/>
+<text x="518" y="95" font-size="14" font-weight="400" text-anchor="start">Strip repair</text>
+<circle cx="672" cy="90" r="5" fill="white" stroke="#122931" stroke-width="2"/>
+<text x="685" y="95" font-size="14" font-weight="400" text-anchor="start">Full source dot</text>
+<path d="M158.0,137 v392" stroke="#dae1e2"/>
+<text x="158.0" y="128" font-size="13" font-weight="500" text-anchor="middle">20 ms</text>
+<path d="M300.5,137 v392" stroke="#dae1e2"/>
+<text x="300.5" y="128" font-size="13" font-weight="500" text-anchor="middle">30 ms</text>
+<path d="M443.0,137 v392" stroke="#dae1e2"/>
+<text x="443.0" y="128" font-size="13" font-weight="500" text-anchor="middle">40 ms</text>
+<path d="M585.5,137 v392" stroke="#dae1e2"/>
+<text x="585.5" y="128" font-size="13" font-weight="500" text-anchor="middle">50 ms</text>
+<path d="M728.0,137 v392" stroke="#dae1e2"/>
+<text x="728.0" y="128" font-size="13" font-weight="500" text-anchor="middle">60 ms</text>
+<path d="M870.5,137 v392" stroke="#dae1e2"/>
+<text x="870.5" y="128" font-size="13" font-weight="500" text-anchor="middle">70 ms</text>
+<text x="28" y="159.0" font-size="14" font-weight="500" text-anchor="start">Nebula</text>
+<path stroke="#087968" stroke-width="2" d="M228.79414606249998,149.0H377.93064181249997"/><circle cx="228.79414606249998" cy="149.0" r="4.4" fill="#087968"/><circle cx="377.93064181249997" cy="149.0" r="4.1" fill="#fff" stroke="#087968" stroke-width="2"/>
+<path stroke="#8a55b6" stroke-width="2" d="M233.12867543750002,160.0H366.52901018750003"/><circle cx="233.12867543750002" cy="160.0" r="4.4" fill="#8a55b6"/><circle cx="366.52901018750003" cy="160.0" r="4.1" fill="#fff" stroke="#8a55b6" stroke-width="2"/>
+<text x="28" y="191.3" font-size="14" font-weight="500" text-anchor="start">Peaks</text>
+<path stroke="#087968" stroke-width="2" d="M233.24237618749999,181.3H397.9970180000001"/><circle cx="233.24237618749999" cy="181.3" r="4.4" fill="#087968"/><circle cx="397.9970180000001" cy="181.3" r="4.1" fill="#fff" stroke="#087968" stroke-width="2"/>
+<path stroke="#8a55b6" stroke-width="2" d="M235.94616406250003,192.3H405.6866706875"/><circle cx="235.94616406250003" cy="192.3" r="4.4" fill="#8a55b6"/><circle cx="405.6866706875" cy="192.3" r="4.1" fill="#fff" stroke="#8a55b6" stroke-width="2"/>
+<text x="28" y="223.6" font-size="14" font-weight="500" text-anchor="start">Duck</text>
+<path stroke="#087968" stroke-width="2" d="M240.64554331250002,213.6H399.1325613125"/><circle cx="240.64554331250002" cy="213.6" r="4.4" fill="#087968"/><circle cx="399.1325613125" cy="213.6" r="4.1" fill="#fff" stroke="#087968" stroke-width="2"/>
+<path stroke="#8a55b6" stroke-width="2" d="M241.05359918749997,224.6H393.3448347499999"/><circle cx="241.05359918749997" cy="224.6" r="4.4" fill="#8a55b6"/><circle cx="393.3448347499999" cy="224.6" r="4.1" fill="#fff" stroke="#8a55b6" stroke-width="2"/>
+<text x="28" y="255.89999999999998" font-size="14" font-weight="500" text-anchor="start">Kingfisher</text>
+<path stroke="#087968" stroke-width="2" d="M242.07870856250003,245.89999999999998H405.66812074999996"/><circle cx="242.07870856250003" cy="245.89999999999998" r="4.4" fill="#087968"/><circle cx="405.66812074999996" cy="245.89999999999998" r="4.1" fill="#fff" stroke="#087968" stroke-width="2"/>
+<path stroke="#8a55b6" stroke-width="2" d="M242.6827019375,256.9H412.1613648125001"/><circle cx="242.6827019375" cy="256.9" r="4.4" fill="#8a55b6"/><circle cx="412.1613648125001" cy="256.9" r="4.1" fill="#fff" stroke="#8a55b6" stroke-width="2"/>
+<text x="28" y="288.2" font-size="14" font-weight="500" text-anchor="start">Road</text>
+<path stroke="#087968" stroke-width="2" d="M260.7190480625,278.2H462.6988437499999"/><circle cx="260.7190480625" cy="278.2" r="4.4" fill="#087968"/><circle cx="462.6988437499999" cy="278.2" r="4.1" fill="#fff" stroke="#087968" stroke-width="2"/>
+<path stroke="#8a55b6" stroke-width="2" d="M261.73614181249997,289.2H473.52008712500003"/><circle cx="261.73614181249997" cy="289.2" r="4.4" fill="#8a55b6"/><circle cx="473.52008712500003" cy="289.2" r="4.1" fill="#fff" stroke="#8a55b6" stroke-width="2"/>
+<text x="28" y="320.5" font-size="14" font-weight="500" text-anchor="start">Stream</text>
+<path stroke="#087968" stroke-width="2" d="M262.676795,310.5H473.97623318749993"/><circle cx="262.676795" cy="310.5" r="4.4" fill="#087968"/><circle cx="473.97623318749993" cy="310.5" r="4.1" fill="#fff" stroke="#087968" stroke-width="2"/>
+<path stroke="#8a55b6" stroke-width="2" d="M263.3431285625,321.5H485.1777734375"/><circle cx="263.3431285625" cy="321.5" r="4.4" fill="#8a55b6"/><circle cx="485.1777734375" cy="321.5" r="4.1" fill="#fff" stroke="#8a55b6" stroke-width="2"/>
+<text x="28" y="352.79999999999995" font-size="14" font-weight="500" text-anchor="start">Kyoto</text>
+<path stroke="#087968" stroke-width="2" d="M289.165756625,342.79999999999995H535.2844855625001"/><circle cx="289.165756625" cy="342.79999999999995" r="4.4" fill="#087968"/><circle cx="535.2844855625001" cy="342.79999999999995" r="4.1" fill="#fff" stroke="#087968" stroke-width="2"/>
+<path stroke="#8a55b6" stroke-width="2" d="M293.7149230625,353.79999999999995H536.256161"/><circle cx="293.7149230625" cy="353.79999999999995" r="4.4" fill="#8a55b6"/><circle cx="536.256161" cy="353.79999999999995" r="4.1" fill="#fff" stroke="#8a55b6" stroke-width="2"/>
+<text x="28" y="385.09999999999997" font-size="14" font-weight="500" text-anchor="start">Station</text>
+<path stroke="#087968" stroke-width="2" d="M308.75609375,375.09999999999997H545.4249921875"/><circle cx="308.75609375" cy="375.09999999999997" r="4.4" fill="#087968"/><circle cx="545.4249921875" cy="375.09999999999997" r="4.1" fill="#fff" stroke="#087968" stroke-width="2"/>
+<path stroke="#8a55b6" stroke-width="2" d="M304.1110390625,386.09999999999997H550.2419375"/><circle cx="304.1110390625" cy="386.09999999999997" r="4.4" fill="#8a55b6"/><circle cx="550.2419375" cy="386.09999999999997" r="4.1" fill="#fff" stroke="#8a55b6" stroke-width="2"/>
+<text x="28" y="417.4" font-size="14" font-weight="500" text-anchor="start">Neon</text>
+<path stroke="#087968" stroke-width="2" d="M346.99804925,407.4H662.0636183749999"/><circle cx="346.99804925" cy="407.4" r="4.4" fill="#087968"/><circle cx="662.0636183749999" cy="407.4" r="4.1" fill="#fff" stroke="#087968" stroke-width="2"/>
+<path stroke="#8a55b6" stroke-width="2" d="M347.4052109375,418.4H648.6114687500001"/><circle cx="347.4052109375" cy="418.4" r="4.4" fill="#8a55b6"/><circle cx="648.6114687500001" cy="418.4" r="4.1" fill="#fff" stroke="#8a55b6" stroke-width="2"/>
+<text x="28" y="449.7" font-size="14" font-weight="500" text-anchor="start">Skyline</text>
+<path stroke="#087968" stroke-width="2" d="M348.19430112500004,439.7H638.2396988749999"/><circle cx="348.19430112500004" cy="439.7" r="4.4" fill="#087968"/><circle cx="638.2396988749999" cy="439.7" r="4.1" fill="#fff" stroke="#087968" stroke-width="2"/>
+<path stroke="#8a55b6" stroke-width="2" d="M353.5193515625001,450.7H635.8467355624999"/><circle cx="353.5193515625001" cy="450.7" r="4.4" fill="#8a55b6"/><circle cx="635.8467355624999" cy="450.7" r="4.1" fill="#fff" stroke="#8a55b6" stroke-width="2"/>
+<text x="28" y="482.0" font-size="14" font-weight="500" text-anchor="start">London</text>
+<path stroke="#087968" stroke-width="2" d="M381.25964487500005,472.0H748.2768558125"/><circle cx="381.25964487500005" cy="472.0" r="4.4" fill="#087968"/><circle cx="748.2768558125" cy="472.0" r="4.1" fill="#fff" stroke="#087968" stroke-width="2"/>
+<path stroke="#8a55b6" stroke-width="2" d="M380.0249429375001,483.0H713.8461910625"/><circle cx="380.0249429375001" cy="483.0" r="4.4" fill="#8a55b6"/><circle cx="713.8461910625" cy="483.0" r="4.1" fill="#fff" stroke="#8a55b6" stroke-width="2"/>
+<text x="28" y="514.3" font-size="14" font-weight="500" text-anchor="start">Library</text>
+<path stroke="#087968" stroke-width="2" d="M398.2351105625,504.29999999999995H765.57769175"/><circle cx="398.2351105625" cy="504.29999999999995" r="4.4" fill="#087968"/><circle cx="765.57769175" cy="504.29999999999995" r="4.1" fill="#fff" stroke="#087968" stroke-width="2"/>
+<path stroke="#8a55b6" stroke-width="2" d="M401.07813518750004,515.3H776.1204651875"/><circle cx="401.07813518750004" cy="515.3" r="4.4" fill="#8a55b6"/><circle cx="776.1204651875" cy="515.3" r="4.1" fill="#fff" stroke="#8a55b6" stroke-width="2"/>
+<text x="26" y="558" font-size="14" font-weight="400" text-anchor="start">Each endpoint averages the two launch medians for that photo. Lower is faster.</text>
+<text x="26" y="578" font-size="14" font-weight="400" text-anchor="start">Both versions use the same profile check and thresholds. Each visit processes a fresh frame.</text>
+</g></svg>

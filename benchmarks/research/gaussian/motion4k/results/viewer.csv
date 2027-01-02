@@ -1,0 +1,4 @@
+scene,comparison,A,B,decision
+library,01,c_4_16_-8,gauss,tie
+rail,01,gauss,c_4_16_-8,tie
+london,01,gauss,c_4_16_-8,tie

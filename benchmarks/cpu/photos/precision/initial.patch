@@ -1,0 +1,123 @@
+--- a/native/cpu/src/area.h
++++ b/native/cpu/src/area.h
+@@ -44,9 +44,6 @@
+     const int w, h, step, px, py;
+     Axis project_y, blur_x, blur_y, expand_x, phases;
+     std::vector<float> rows, grid, transposed;
+-    std::vector<double> kernel, tail, projection;
+-    std::vector<uint8_t> edges;
+-    void perimeter(const uint8_t *src, size_t ss);
+
+   public:
+     Precision(int width, int height, double sigma);
+--- a/native/cpu/src/precision.cpp
++++ b/native/cpu/src/precision.cpp
+@@ -77,20 +77,6 @@
+       py(padded(h, step)), blur_x(gaussian(w, knots(w, step), -4 * step, step, 1, sigma)),
+       blur_y(gaussian(knots(h, step), knots(h, step), 0, 1, step, sigma)), rows(elements(w, py)),
+       grid(elements(px, py)), transposed(elements(px, py)) {
+-    const int r = int(std::ceil(5 * sigma));
+-    double sum = 0;
+-    for (int i = -r; i <= r; ++i) {
+-        kernel.push_back(std::exp(-.5 * (i / sigma) * (i / sigma)));
+-        sum += kernel.back();
+-    }
+-    // tail[d] holds the mass strictly beyond distance d.
+-    tail.resize(r + 1);
+-    for (double &v : kernel)
+-        v /= sum;
+-    for (int d = r; d > 0; --d)
+-        tail[d - 1] = tail[d] + kernel[r + d];
+-    projection.resize(std::max(w, h));
+-    edges.resize(elements(w + h, 2));
+     std::vector<Weights> table;
+     for (int i = 0; i < step; ++i) {
+         table.push_back(interpolator(i, step, sigma));
+@@ -108,53 +94,6 @@
+     }
+     for (int i = 0; i < knots(h, step); ++i)
+         project_y.push_back(folded(h, (i - 8) * step + 1, weights));
+-}
+-
+-// At a clamped boundary a single pixel can carry half the Gaussian's
+-// mass. Resolve uncertain rounding there against the original samples.
+-// Project only the runs needed by such pixels; overlapping intervals share
+-// work. The cache and saved output also make the in-place case safe.
+-void Precision::perimeter(const uint8_t *src, size_t ss) {
+-    const int bytes = 4 * w;
+-    const int r = int(kernel.size()) / 2;
+-    auto *out = edges.data();
+-    for (int side = 0; side < 4; ++side) {
+-        const bool column = side >= 2;
+-        const int n = column ? h : w, depth = column ? w : h;
+-        const int fixed = side % 2 ? depth - 1 : 0;
+-        const size_t along = column ? ss : 4, normal = column ? 4 : ss;
+-        const int begin = std::max(0, fixed - r), end = std::min(depth - 1, fixed + r);
+-        for (int c = 0; c < 4; ++c) {
+-            int covered = -1;
+-            for (int i = 0; i < n; ++i) {
+-                const int x = column ? fixed : i, y = column ? i : fixed;
+-                const float *p = rows.data() + size_t(y / step + 1) * bytes + 4 * x + c;
+-                const auto &weights = phases[y % step].weights;
+-                double v = 128.;
+-                for (size_t k = 0; k < 8; ++k)
+-                    v += double(p[k * bytes]) * weights[k];
+-                if (std::abs(v - std::floor(v) - .5) < .001) {
+-                    int first = std::max(0, i - r), last = std::min(n - 1, i + r);
+-                    for (int j = std::max(covered + 1, first); j <= last; ++j) {
+-                        const auto *line = src + along * j + c;
+-                        double value =
+-                            line[0] * tail[std::min(r, fixed)] +
+-                            line[normal * (depth - 1)] * tail[std::min(r, depth - 1 - fixed)];
+-                        for (int k = begin; k <= end; ++k)
+-                            value += kernel[r + k - fixed] * line[normal * k];
+-                        projection[j] = value;
+-                    }
+-                    covered = last;
+-                    v = projection[first] * tail[std::min(r, i)] +
+-                        projection[last] * tail[std::min(r, n - 1 - i)];
+-                    for (int j = first; j <= last; ++j)
+-                        v += kernel[r + j - i] * projection[j];
+-                }
+-                out[4 * i + c] = uint8_t(std::clamp(v + .5, 0., 255.));
+-            }
+-        }
+-        out += 4 * n;
+-    }
+ }
+
+ void Precision::apply(const uint8_t *src, size_t ss, uint8_t *dst, size_t ds) {
+@@ -179,7 +118,6 @@
+     ops.filter(rows.data(), py, grid.data(), px, blur_x);
+     ops.filter(grid.data(), px, transposed.data(), py, blur_y);
+     ops.filter(transposed.data(), py, rows.data(), w, expand_x);
+-    perimeter(src, ss);
+     for (int i = 0; i < h; ++i) {
+         const float *p = rows.data() + size_t(i / step + 1) * bytes;
+         const float *weights = phases[i % step].weights.data();
+@@ -194,13 +132,5 @@
+             out[j] = uint8_t(std::clamp(v + 128.5f, 0.f, 255.f));
+         }
+     }
+-    const uint8_t *edge = edges.data();
+-    std::copy_n(edge, bytes, dst);
+-    std::copy_n(edge + bytes, bytes, dst + size_t(h - 1) * ds);
+-    edge += 2 * size_t(bytes);
+-    for (int i = 0; i < h; ++i) {
+-        std::copy_n(edge + 4 * i, 4, dst + size_t(i) * ds);
+-        std::copy_n(edge + 4 * h + 4 * i, 4, dst + size_t(i) * ds + bytes - 4);
+-    }
+ }
+ } // namespace hb
+--- a/native/cpu/tests/test.cpp
++++ b/native/cpu/tests/test.cpp
+@@ -197,8 +197,7 @@
+             for (int k = -r; k <= r; ++k)
+                 value += line[y * stride + 4 * std::clamp(i / 4 + k, 0, w - 1) + i % 4] *
+                          kernel[k + r] / sum;
+-            const bool edge = y == 0 || y == h - 1 || i / 4 == 0 || i / 4 == w - 1;
+-            CHECK(std::abs(value - dst[y * stride + i]) < (edge ? .500000001 : .501));
++            CHECK(std::abs(value - dst[y * stride + i]) < .501);
+         }
+ }
+

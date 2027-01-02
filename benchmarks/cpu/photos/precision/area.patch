@@ -1,0 +1,301 @@
+--- a/native/cpu/CMakeLists.txt
++++ b/native/cpu/CMakeLists.txt
+@@ -12,7 +12,7 @@
+ option(HYPERBLUR_BUILD_TESTS "Build CPU tests" ${hb_standalone})
+ option(HYPERBLUR_BUILD_EXAMPLE "Build the C example" ${hb_standalone})
+
+-add_library(hyperblur src/hyperblur.cpp src/precision.cpp src/area.cpp src/area_simd.cpp)
++add_library(hyperblur src/hyperblur.cpp src/area.cpp src/area_simd.cpp)
+ # Keep AVX2 instructions isolated from dispatch and baseline code on MSVC.
+ # GCC and Clang use per-function target attributes instead.
+ if(MSVC AND HYPERBLUR_SIMD AND CMAKE_CXX_COMPILER_ARCHITECTURE_ID STREQUAL "x64")
+--- a/native/cpu/include/hyperblur.h
++++ b/native/cpu/include/hyperblur.h
+@@ -27,10 +27,9 @@
+
+ /* The default uses a fine area grid for wide blurs. FAST permits coarser
+  * reconstruction at some strengths. FITTED retains the original spline path.
+- * PRECISE prioritizes near-nearest-byte Gaussian output over throughput.
+  * For sigma < 16 all modes use the same copy or direct Gaussian. */
+ typedef int hyperblur_mode;
+-enum { HYPERBLUR_DEFAULT = 0, HYPERBLUR_FAST = 1, HYPERBLUR_FITTED = 2, HYPERBLUR_PRECISE = 3 };
++enum { HYPERBLUR_DEFAULT = 0, HYPERBLUR_FAST = 1, HYPERBLUR_FITTED = 2 };
+
+ /* Positive axes <= INT32_MAX/4, at most INT32_MAX pixels. Sigma is the Gaussian
+  * standard deviation in physical pixels, finite in [0,1024]. Sigma zero
+--- a/native/cpu/src/area.cpp
++++ b/native/cpu/src/area.cpp
+@@ -128,8 +128,6 @@
+ }
+ #endif
+
+-} // namespace
+-
+ const Kernels &select_kernels() {
+ #if defined(HB_AREA_NEON)
+     return accelerated();
+@@ -138,11 +136,11 @@
+     if (has_avx2_fma())
+         return accelerated();
+ #endif
+-    static const Kernels scalar = {"area-portable", sum_columns, blocks, filter, expand_row, blend,
+-                                   "precise-portable", nullptr, nullptr};
++    static const Kernels scalar = {"area-portable", sum_columns, blocks, filter, expand_row, blend};
+     return scalar;
+ #endif
+ }
++} // namespace
+
+ Area::Area(int width, int height, int step, int spacing, double sigma)
+     : ops(select_kernels()), w(width), h(height), t(step), u(spacing), nx(cells(w, t)),
+--- a/native/cpu/src/area.h
++++ b/native/cpu/src/area.h
+@@ -29,30 +29,10 @@
+     void (*filter)(const float *, int, float *, int, const Axis &);
+     void (*expand)(const float *, int16_t *, int, int);
+     void (*blend)(const int16_t *, const int16_t *, uint8_t *, int, int);
+-    const char *precision_name;
+-    void (*project)(const uint8_t *, size_t, float *, int, int, const Tap &);
+-    void (*pack)(const float *, int, uint8_t *, int, const float *);
+ };
+ #if defined(HB_AREA_NEON) || defined(HB_AREA_X86)
+ const Kernels &accelerated();
+ #endif
+-
+-const Kernels &select_kernels();
+-
+-class Precision {
+-    const Kernels &ops;
+-    const int w, h, step, px, py;
+-    Axis project_y, blur_x, blur_y, expand_x, phases;
+-    std::vector<float> rows, grid, transposed;
+-    std::vector<double> kernel, tail, projection;
+-    std::vector<uint8_t> edges;
+-    void perimeter(const uint8_t *src, size_t ss);
+-
+-  public:
+-    Precision(int width, int height, double sigma);
+-    const char *backend() const { return ops.precision_name; }
+-    void apply(const uint8_t *src, size_t ss, uint8_t *dst, size_t ds);
+-};
+
+ class Area {
+     const Kernels &ops;
+--- a/native/cpu/src/area_simd.cpp
++++ b/native/cpu/src/area_simd.cpp
+@@ -183,84 +183,14 @@
+     }
+ #endif
+ }
+-
+-// Convert one 32-byte group into centered floats once per contributing
+-// row. Store the eight pixels down columns for the horizontal filter.
+-HB_VECTOR void project(const uint8_t *src, size_t ss, float *dst, int pitch, int bytes,
+-                       const Tap &tap) {
+-    for (int j = 0; j < bytes; j += 32) {
+-        float *out = dst + size_t(j) * pitch;
+-#ifdef HB_AREA_X86
+-        __m256 v[4] = {};
+-        for (size_t i = 0; i < tap.weights.size(); ++i) {
+-            const auto weight = _mm256_set1_ps(tap.weights[i]);
+-            const auto *p = src + i * ss + j;
+-            for (int k = 0; k < 4; ++k) {
+-                auto b = _mm_loadl_epi64(reinterpret_cast<const __m128i *>(p + 8 * k));
+-                auto a = _mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(b));
+-                v[k] = _mm256_fmadd_ps(_mm256_sub_ps(a, _mm256_set1_ps(128.f)), weight, v[k]);
+-            }
+-        }
+-        for (int k = 0; k < 4; ++k) {
+-            _mm_storeu_ps(out + size_t(8 * k) * pitch, _mm256_castps256_ps128(v[k]));
+-            _mm_storeu_ps(out + size_t(8 * k + 4) * pitch, _mm256_extractf128_ps(v[k], 1));
+-        }
+-#else
+-        float32x4_t v[8] = {};
+-        for (size_t i = 0; i < tap.weights.size(); ++i) {
+-            const auto *p = src + i * ss + j;
+-            for (int k = 0; k < 4; ++k) {
+-                auto a = vmovl_u8(vld1_u8(p + 8 * k));
+-                auto lo = vcvtq_f32_u32(vmovl_u16(vget_low_u16(a)));
+-                auto hi = vcvtq_f32_u32(vmovl_high_u16(a));
+-                v[2*k] = vfmaq_n_f32(v[2*k], vsubq_f32(lo, vdupq_n_f32(128.f)), tap.weights[i]);
+-                v[2*k+1] = vfmaq_n_f32(v[2*k+1], vsubq_f32(hi, vdupq_n_f32(128.f)), tap.weights[i]);
+-            }
+-        }
+-        for (int k = 0; k < 8; ++k)
+-            vst1q_f32(out + size_t(4 * k) * pitch, v[k]);
+-#endif
+-    }
+-}
+-
+-HB_VECTOR void pack(const float *src, int stride, uint8_t *dst, int bytes, const float *weights) {
+-    for (int j = 0; j < bytes; j += 32) {
+-#ifdef HB_AREA_X86
+-        __m256 v[4] = {};
+-        for (size_t i = 0; i < 8; ++i) {
+-            auto weight = _mm256_set1_ps(weights[i]);
+-            for (int k = 0; k < 4; ++k)
+-                v[k] = _mm256_fmadd_ps(weight, _mm256_loadu_ps(src + i*stride + j + 8*k), v[k]);
+-        }
+-        __m256i a[4];
+-        for (int k = 0; k < 4; ++k)
+-            a[k] = _mm256_cvttps_epi32(_mm256_add_ps(v[k], _mm256_set1_ps(128.5f)));
+-        auto b = _mm256_packus_epi16(_mm256_packs_epi32(a[0], a[1]), _mm256_packs_epi32(a[2], a[3]));
+-        auto order = _mm256_setr_epi32(0,4,1,5,2,6,3,7);
+-        _mm256_storeu_si256(reinterpret_cast<__m256i *>(dst + j), _mm256_permutevar8x32_epi32(b,order));
+-#else
+-        float32x4_t v[8] = {};
+-        for (size_t i = 0; i < 8; ++i)
+-            for (int k = 0; k < 8; ++k)
+-                v[k] = vfmaq_n_f32(v[k], vld1q_f32(src + i*stride + j + 4*k), weights[i]);
+-        for (int k = 0; k < 8; k += 2) {
+-            auto lo = vcvtq_u32_f32(vaddq_f32(v[k], vdupq_n_f32(128.5f)));
+-            auto hi = vcvtq_u32_f32(vaddq_f32(v[k+1], vdupq_n_f32(128.5f)));
+-            vst1_u8(dst + j + 4*k, vqmovn_u16(vcombine_u16(vqmovn_u32(lo), vqmovn_u32(hi))));
+-        }
+-#endif
+-    }
+-}
+ } // namespace
+ const Kernels &accelerated() {
+ #ifdef HB_AREA_X86
+     constexpr auto name = "area-avx2-fma";
+-    constexpr auto precise = "precise-avx2-fma";
+ #else
+     constexpr auto name = "area-neon";
+-    constexpr auto precise = "precise-neon";
+ #endif
+-    static const Kernels impl = {name, sum, reduce, filter, expand, blend, precise, project, pack};
++    static const Kernels impl = {name, sum, reduce, filter, expand, blend};
+     return impl;
+ }
+ } // namespace hb
+--- a/native/cpu/src/hyperblur.cpp
++++ b/native/cpu/src/hyperblur.cpp
+@@ -101,7 +101,6 @@
+     Row tiles, scratch, vertical, weights;
+
+     std::unique_ptr<hb::Area> area;
+-    std::unique_ptr<hb::Precision> precise;
+
+     hyperblur_plan(int w, int h, double sigma, hyperblur_mode mode)
+         : width(w), height(h), step(grid_step(sigma)) {
+@@ -110,10 +109,6 @@
+         if (step == 1) {
+             taps = gaussian(sigma);
+             scratch.resize(size_t(w) * h);
+-            return;
+-        }
+-        if (mode == HYPERBLUR_PRECISE) {
+-            precise = std::make_unique<hb::Precision>(w, h, sigma);
+             return;
+         }
+         if (mode != HYPERBLUR_FITTED) {
+@@ -248,8 +243,6 @@
+ const char *hyperblur_plan_backend(const hyperblur_plan *p) {
+     if (!p)
+         return nullptr;
+-    if (p->precise)
+-        return p->precise->backend();
+     if (p->area)
+         return p->area->backend();
+     if (p->taps.empty())
+@@ -262,8 +255,7 @@
+     if (!out)
+         return HYPERBLUR_INVALID_ARGUMENT;
+     *out = nullptr;
+-    if (mode != HYPERBLUR_DEFAULT && mode != HYPERBLUR_FAST && mode != HYPERBLUR_FITTED &&
+-        mode != HYPERBLUR_PRECISE)
++    if (mode != HYPERBLUR_DEFAULT && mode != HYPERBLUR_FAST && mode != HYPERBLUR_FITTED)
+         return HYPERBLUR_INVALID_ARGUMENT;
+     if (!valid_dimensions(width, height) || !std::isfinite(sigma) || sigma < 0 || sigma > 1024)
+         return HYPERBLUR_INVALID_ARGUMENT;
+@@ -279,9 +271,7 @@
+                                  size_t ds) {
+     if (!p || !valid_buffers(p->width, p->height, src, ss, dst, ds))
+         return HYPERBLUR_INVALID_ARGUMENT;
+-    if (p->precise) {
+-        p->precise->apply(src, ss, dst, ds);
+-    } else if (p->area) {
++    if (p->area) {
+         p->area->apply(src, ss, dst, ds);
+     } else if (p->taps.empty()) {
+         const size_t row = 4 * size_t(p->width);
+--- a/native/cpu/tests/test.cpp
++++ b/native/cpu/tests/test.cpp
+@@ -131,9 +131,7 @@
+     CHECK(hyperblur_plan_create_ex(w, h, s, mode, &p) == 0);
+     const char *name = hyperblur_plan_backend(p);
+     CHECK(name != nullptr);
+-    if (mode == HYPERBLUR_PRECISE && s >= 16)
+-        CHECK(!std::strncmp(name, "precise-", 8));
+-    else if (mode != HYPERBLUR_FITTED && s >= 16)
++    if (mode != HYPERBLUR_FITTED && s >= 16)
+         CHECK(!std::strncmp(name, "area-", 5));
+     CHECK(hyperblur_apply(p, a.data(), 4 * w, b.data(), 4 * w) == 0);
+     hyperblur_plan_destroy(p);
+@@ -164,56 +162,14 @@
+                     std::max(worst, std::abs(reference[c % 2 ? y : x] - b[4 * (y * w + x) + c]));
+     }
+     std::printf("%s sigma %.3f  max channel error %.4f\n", name, s, worst);
+-    CHECK(worst < (s < 16 ? .55 : mode == HYPERBLUR_PRECISE ? .501 : mode == HYPERBLUR_FAST ? 2.5 : 1.5));
+-}
+-
+-// Independent FP64 oracle for a nonseparable texture, including odd strides
+-// in the SIMD row tail and a fractional sigma between benchmark strengths.
+-static void precision_texture(double sigma) {
+-    constexpr int w = 97, h = 65, stride = w * 4 + 1;
+-    Bytes src(h * stride), dst(src.size());
+-    for (int i = 0; i < h * stride; ++i)
+-        src[i] = uint8_t((i * 71) ^ (i / 11) ^ (i * i));
+-    hyperblur_plan *plan = nullptr;
+-    CHECK(hyperblur_plan_create_ex(w, h, sigma, HYPERBLUR_PRECISE, &plan) == 0);
+-    CHECK(hyperblur_apply(plan, src.data(), stride, dst.data(), stride) == 0);
+-    hyperblur_plan_destroy(plan);
+-
+-    const int r = int(std::ceil(5 * sigma));
+-    std::vector<double> kernel(2 * r + 1), line(src.size());
+-    double sum = 0;
+-    for (int k = -r; k <= r; ++k) {
+-        kernel[k + r] = std::exp(-.5 * k * k / (sigma * sigma));
+-        sum += kernel[k + r];
+-    }
+-    for (int y = 0; y < h; ++y)
+-        for (int i = 0; i < w * 4; ++i)
+-            for (int k = -r; k <= r; ++k)
+-                line[y * stride + i] +=
+-                    src[std::clamp(y + k, 0, h - 1) * stride + i] * kernel[k + r] / sum;
+-    for (int y = 0; y < h; ++y)
+-        for (int i = 0; i < w * 4; ++i) {
+-            double value = 0;
+-            for (int k = -r; k <= r; ++k)
+-                value += line[y * stride + 4 * std::clamp(i / 4 + k, 0, w - 1) + i % 4] *
+-                         kernel[k + r] / sum;
+-            const bool edge = y == 0 || y == h - 1 || i / 4 == 0 || i / 4 == w - 1;
+-            CHECK(std::abs(value - dst[y * stride + i]) < (edge ? .500000001 : .501));
+-        }
++    CHECK(worst < (s < 16 ? .55 : mode == HYPERBLUR_FAST ? 2.5 : 1.5));
+ }
+
+ int main() {
+-    for (double s : {16., 23.5, 32., 48., 64., 96.})
+-        precision_texture(s);
+     errors();
+     parity();
+     for (double s : {0., .001, .5, 2.75, 15.9, 16., 23.5, 31.99, 32., 48., 57.25, 64., 94.3, 96.,
+                      128., 173., 1024.}) {
+-        layout(1, 1, s, HYPERBLUR_PRECISE);
+-        layout(1, 31, s, HYPERBLUR_PRECISE);
+-        layout(77, 1, s, HYPERBLUR_PRECISE);
+-        layout(37, 63, s, HYPERBLUR_PRECISE);
+-        layout(128, 67, s, HYPERBLUR_PRECISE);
+         layout(1, 1, s);
+         layout(1, 31, s);
+         layout(77, 1, s);
+@@ -222,7 +178,6 @@
+         if (s >= 16) {
+             for (int width : {2, 3, 7, 8, 9, 15, 16, 17, 31, 32, 33, 131})
+                 layout(width, 39, s, HYPERBLUR_FAST);
+-            quality(s, HYPERBLUR_PRECISE);
+             quality(s, HYPERBLUR_FAST);
+             quality(s, HYPERBLUR_FITTED);
+             layout(37, 63, s, HYPERBLUR_FITTED);

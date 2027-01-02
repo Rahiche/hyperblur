@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HyperBlur · M3 motion comparison</title>
+<style>
+:root{color-scheme:dark;--ink:#efeee8;--muted:#a3aaa9;--accent:#abe7d3;--rule:#343939}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:#121616;font:15px/1.5 -apple-system,BlinkMacSystemFont,sans-serif}
+main{width:min(96%,var(--page,1040px));margin:5vh auto 2rem}
+header,.row,figcaption,.controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid var(--rule);padding-bottom:15px}
+.small,output{font:12px ui-monospace,monospace;letter-spacing:.05em;color:var(--muted)}
+.brand{color:var(--accent);letter-spacing:.12em;font-size:12px;font-weight:650}
+h1{font-weight:540;font-size:clamp(28px,3vw,44px);line-height:1.1;letter-spacing:-.045em;margin:32px 0 10px}
+p{color:var(--muted);margin:0 0 22px}button,select{border:1px solid #414847;background:#202726;border-radius:7px;color:inherit;font:inherit;cursor:pointer;padding:8px 12px}
+button:hover,select:hover{border-color:var(--accent)}select{margin-left:7px}
+#play{background:var(--accent);color:#112721;min-width:84px;border-color:transparent;font-weight:600}
+.controls{margin:26px 0 15px}label{color:var(--muted)}select{color:var(--ink)}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+figure{margin:0}figcaption{font-weight:510;margin-bottom:9px;color:var(--ink)}
+canvas{display:block;max-width:100%;background:#222928;height:auto}
+.row{margin-top:18px;border-top:1px solid var(--rule);padding-top:18px}
+input{flex:1;min-width:80px;accent-color:var(--accent)}.footer{font-size:13px;max-width:790px;margin-top:22px}
+#scale{margin-left:auto}.num{color:var(--accent);font-size:12px}#state{font-size:13px;color:var(--accent)}
+@media(max-width:780px){.pair{grid-template-columns:1fr}.controls{gap:8px}main{width:92%}#scale{margin-left:0}}
+</style>
+<main>
+<header><span class="brand">HYPERBLUR &nbsp; / &nbsp; GPU LAB</span><span class="small">APPLE M3 &nbsp; · &nbsp; 3840 × 2160 &nbsp; · &nbsp; σ64</span></header>
+<h1>One pixel at a time</h1>
+<p>Follow the same detail through a 32-pixel pan. Both images come from full 4K frames.</p>
+<div class="controls">
+<label>Scene<select id="scene"><option value="library">Library</option><option value="neon" selected>Neon</option><option value="skyline">Skyline</option><option value="stripes">Moving stripes</option></select></label>
+<label>Filter<select id="which"><option value="splatTwo_rt">Alternating pairs</option><option value="splat32_rt">2×2 averages</option><option value="splatQuad_rt">Four-pixel gather</option><option value="live_rt">Weave Live</option><option value="mps">Apple MPS</option></select></label>
+<span class="small" id="scale"></span></div>
+<div class="pair">
+<figure><figcaption><span class="num">01</span> Gaussian reference</figcaption><canvas width="960" height="512" id="ref"></canvas></figure>
+<figure><figcaption><span class="num">02</span> <span id="method">Alternating pairs</span></figcaption><canvas width="960" height="512" id="test"></canvas></figure>
+</div>
+<div class="row">
+<button id="play">Play</button>
+<input id="seek" type="range" min="0" max="32" value="0" aria-label="Frame">
+<output id="pos">00 / 32</output>
+<select aria-label="Playback speed" id="fps"><option>12</option><option selected>24</option><option>60</option></select><span class="small">FPS</span>
+</div>
+<p class="footer" id="state" role="status">Preparing the frames…</p>
+<p class="footer">Each view shows a 960 × 512 center crop. The left image uses a double-precision Gaussian truncated at 5σ with clamped edges. The right image uses the selected Metal filter. Playback reverses at both ends. Space toggles playback. Arrow keys step through the frames.</p>
+</main>
+<script>
+const el=id=>document.getElementById(id), scene=el('scene'), which=el('which'),
+    seek=el('seek'), play=el('play'), state=el('state'), ref=el('ref'), test=el('test');
+let batch=0, data=null, frame=0, direction=1, running=false, last=0;
+function size(){
+  const w=960/window.devicePixelRatio;
+  document.documentElement.style.setProperty('--page',Math.max(920,2*w+20)+'px');
+  for(const c of [ref,test])c.style.width=w+'px';
+  el('scale').textContent=Math.abs(ref.getBoundingClientRect().width*devicePixelRatio-960)<1?'1:1 display pixels':'Scaled to fit';
+}
+function draw(){
+  if(!data)return;
+  ref.getContext('2d').drawImage(data[frame],0,0);
+  test.getContext('2d').drawImage(data[frame+33],0,0);
+  el('pos').textContent=String(frame).padStart(2,'0')+' / 32';
+  seek.value=frame;
+}
+function tick(t){
+  if(running&&data&&t-last>=1000/Number(el('fps').value)-.5){
+    if(frame===32)direction=-1;
+    if(frame===0)direction=1;
+    frame+=direction;draw();last=t;
+  }
+  requestAnimationFrame(tick);
+}
+function setPlay(v){running=v;play.textContent=v?'Pause':'Play'}
+async function load(){
+  const id=++batch;
+  data=null;play.disabled=true;
+  state.textContent='Preparing the frames…';
+  const frames=[];
+  for(const name of ['gaussian',which.value])for(let i=0;i<33;i++){
+    const img=new Image();img.src=scene.value+'/'+name+'-'+i+'.png';frames.push(img);
+  }
+  try{
+    await Promise.all(frames.map(img=>img.decode()));
+    if(id!==batch)return;
+    data=frames;draw();play.disabled=false;
+    el('method').textContent=which.selectedOptions[0].text;
+    state.textContent='33 synchronized frames · Lossless RGB captures · Precomputed playback';
+  }catch(e){if(id===batch)state.textContent='A frame is missing. Run the pan capture to rebuild this viewer.'}
+}
+window.onresize=size;scene.onchange=which.onchange=load;
+play.onclick=()=>setPlay(!running);seek.oninput=()=>{setPlay(false);frame=Number(seek.value);draw()};
+window.onkeydown=e=>{
+  if(e.target.tagName==='SELECT'||e.target.tagName==='INPUT'||e.target.tagName==='BUTTON')return;
+  if(e.code==='Space'){e.preventDefault();setPlay(!running)}
+  if(['ArrowLeft','ArrowRight'].includes(e.key)){
+    e.preventDefault();setPlay(false);frame=Math.max(0,Math.min(32,frame+(e.key==='ArrowLeft'?-1:1)));draw();
+  }
+};
+size();load();requestAnimationFrame(tick);
+</script>
+</html>

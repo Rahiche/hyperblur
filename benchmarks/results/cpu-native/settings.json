@@ -1,0 +1,102 @@
+{
+  "cpus": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "system": "Linux",
+  "arch": "x86_64",
+  "python": "3.13.5",
+  "numpy": "2.6.0",
+  "opencv": "5.1.0",
+  "ipp": true,
+  "threads": 1,
+  "opencv_optimized": true,
+  "opencl": false,
+  "archive_sha256": "9d0b9c463f6e35b6c62cc6a930ee2224f670b34c1df841a57670f9acf0f6c335",
+  "binary_sha256": {
+    "cpu/libhyperblur.so": "208a5c196542cd7652e830410c95cb1cba140a6bfddbd8d5bd009f66010c8c7d",
+    "blender/blender.so": "985bbabad7fd618bc69c33d6e78376bd1b7632202cfde462ea06258c75d53358",
+    "normalize.so": "cc8d2a8b6295dc8821f3380a7e3f9f0d9765a63edc9e1f66b32da640da2fb8c6"
+  },
+  "settings": {
+    "u8": {
+      "16": [
+        "hb",
+        "q4",
+        "m8",
+        "blender",
+        "blender-native"
+      ],
+      "32": [
+        "hb",
+        "q8",
+        "m16",
+        "blender",
+        "blender-native"
+      ],
+      "48": [
+        "hb",
+        "q16",
+        "m16",
+        "blender",
+        "blender-native",
+        "q8"
+      ],
+      "64": [
+        "hb",
+        "q16",
+        "m32",
+        "blender",
+        "blender-native"
+      ],
+      "96": [
+        "hb",
+        "q16",
+        "m32",
+        "blender",
+        "blender-native"
+      ]
+    },
+    "jpeg": {
+      "16": [
+        "hb",
+        "q8",
+        "r8",
+        "blender",
+        "blender-native",
+        "q4"
+      ],
+      "32": [
+        "hb",
+        "q8",
+        "m16",
+        "blender",
+        "blender-native"
+      ],
+      "48": [
+        "hb",
+        "q16",
+        "r16",
+        "blender",
+        "blender-native",
+        "q8"
+      ],
+      "64": [
+        "hb",
+        "q16",
+        "r16",
+        "blender",
+        "blender-native"
+      ],
+      "96": [
+        "hb",
+        "q16",
+        "r32",
+        "blender",
+        "blender-native"
+      ]
+    }
+  }
+}

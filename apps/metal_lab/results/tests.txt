@@ -1,0 +1,2 @@
+2026-12-31 18:49:40.742 HyperBlur[53197:4421238] Metal API Validation Enabled
+Passed 128 uniform images, 6 invalid strengths, zero width, alias and wrong-size rejection.

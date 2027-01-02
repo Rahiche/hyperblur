@@ -1,0 +1,1 @@
+3840 pixel predictions, largest absolute difference 0.50459212 levels including rounding

@@ -1,0 +1,8 @@
+.build/
+.swiftpm/
+DerivedData/
+.DS_Store
+Bench/Results/*.log
+Bench/Results/pilot/
+Bench/Results/mac/
+**/xcuserdata/

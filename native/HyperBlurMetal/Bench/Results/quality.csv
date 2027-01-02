@@ -1,0 +1,649 @@
+run,reference,mask,kind,levels,method,frame_cases,channels,mae,rmse,max_abs,fraction_over_two
+survey,full,any,all,both,Full MPS,20,29274360,0.0,0.0,0.0,0.0
+survey,full,any,all,both,HyperBlur,20,29274360,0.262593,1.026984,35.0,0.013744
+survey,full,any,all,both,MPS pyramid,20,29274360,0.549568,3.190232,105.0,0.033784
+survey,full,any,all,both,Dense,20,29274360,0.262593,1.026984,35.0,0.013744
+survey,full,any,all,both,Box,20,29274360,0.29639,1.504255,69.0,0.0164
+survey,full,any,all,both,Split,20,29274360,0.280933,1.036157,35.0,0.01378
+survey,full,any,all,3,Full MPS,10,14637180,0.0,0.0,0.0,0.0
+survey,full,any,all,3,HyperBlur,10,14637180,0.268599,1.030176,35.0,0.013784
+survey,full,any,all,3,MPS pyramid,10,14637180,0.550701,3.184315,105.0,0.033741
+survey,full,any,all,3,Dense,10,14637180,0.268599,1.030176,35.0,0.013784
+survey,full,any,all,3,Box,10,14637180,0.301799,1.506105,69.0,0.016401
+survey,full,any,all,3,Split,10,14637180,0.286558,1.039095,35.0,0.013815
+survey,full,any,photo,both,Full MPS,12,17564616,0.0,0.0,0.0,0.0
+survey,full,any,photo,both,HyperBlur,12,17564616,0.246615,0.613993,14.0,0.008808
+survey,full,any,photo,both,MPS pyramid,12,17564616,0.404475,1.029585,35.0,0.02945
+survey,full,any,photo,both,Dense,12,17564616,0.246615,0.613993,14.0,0.008808
+survey,full,any,photo,both,Box,12,17564616,0.261573,0.682123,18.0,0.011851
+survey,full,any,photo,both,Split,12,17564616,0.246905,0.614367,14.0,0.008819
+survey,full,any,photo,3,Full MPS,6,8782308,0.0,0.0,0.0,0.0
+survey,full,any,photo,3,HyperBlur,6,8782308,0.252858,0.619171,14.0,0.008808
+survey,full,any,photo,3,MPS pyramid,6,8782308,0.406979,1.029864,35.0,0.029355
+survey,full,any,photo,3,Dense,6,8782308,0.252858,0.619171,14.0,0.008808
+survey,full,any,photo,3,Box,6,8782308,0.267488,0.686552,18.0,0.011852
+survey,full,any,photo,3,Split,6,8782308,0.253151,0.619544,14.0,0.008819
+survey,full,band,all,both,Full MPS,10,14637180,0.0,0.0,0.0,0.0
+survey,full,band,all,both,HyperBlur,10,14637180,0.29231,1.141144,35.0,0.0171
+survey,full,band,all,both,MPS pyramid,10,14637180,0.52891,3.077128,105.0,0.033275
+survey,full,band,all,both,Dense,10,14637180,0.29231,1.141144,35.0,0.0171
+survey,full,band,all,both,Box,10,14637180,0.339997,1.688796,69.0,0.020743
+survey,full,band,all,both,Split,10,14637180,0.309094,1.148716,35.0,0.017135
+survey,full,band,all,3,Full MPS,5,7318590,0.0,0.0,0.0,0.0
+survey,full,band,all,3,HyperBlur,5,7318590,0.298283,1.144023,35.0,0.017143
+survey,full,band,all,3,MPS pyramid,5,7318590,0.529566,3.064757,105.0,0.033223
+survey,full,band,all,3,Dense,5,7318590,0.298283,1.144023,35.0,0.017143
+survey,full,band,all,3,Box,5,7318590,0.345383,1.690439,69.0,0.020745
+survey,full,band,all,3,Split,5,7318590,0.314605,1.151333,35.0,0.017171
+survey,full,band,photo,both,Full MPS,6,8782308,0.0,0.0,0.0,0.0
+survey,full,band,photo,both,HyperBlur,6,8782308,0.256477,0.636942,14.0,0.010243
+survey,full,band,photo,both,MPS pyramid,6,8782308,0.397876,1.002299,35.0,0.028941
+survey,full,band,photo,both,Dense,6,8782308,0.256477,0.636942,14.0,0.010243
+survey,full,band,photo,both,Box,6,8782308,0.276303,0.716698,18.0,0.014028
+survey,full,band,photo,both,Split,6,8782308,0.256808,0.637397,14.0,0.010253
+survey,full,band,photo,3,Full MPS,3,4391154,0.0,0.0,0.0,0.0
+survey,full,band,photo,3,HyperBlur,3,4391154,0.262822,0.642005,14.0,0.010243
+survey,full,band,photo,3,MPS pyramid,3,4391154,0.40032,1.002502,35.0,0.028783
+survey,full,band,photo,3,Dense,3,4391154,0.262822,0.642005,14.0,0.010243
+survey,full,band,photo,3,Box,3,4391154,0.282235,0.720927,18.0,0.014029
+survey,full,band,photo,3,Split,3,4391154,0.263078,0.6424,14.0,0.010254
+survey,gaussian,any,all,both,Full MPS,20,122880,0.611359,2.710981,110.741592,0.055615
+survey,gaussian,any,all,both,HyperBlur,20,122880,0.672011,2.879198,110.741592,0.06193
+survey,gaussian,any,all,both,MPS pyramid,20,122880,0.879114,4.058175,110.594955,0.075391
+survey,gaussian,any,all,both,Dense,20,122880,0.672011,2.879198,110.741592,0.06193
+survey,gaussian,any,all,both,Box,20,122880,0.718488,3.218593,114.741592,0.065291
+survey,gaussian,any,all,both,Split,20,122880,0.68015,2.880395,110.741592,0.062118
+survey,gaussian,any,all,3,Full MPS,10,61440,0.755106,2.823403,110.741592,0.087533
+survey,gaussian,any,all,3,HyperBlur,10,61440,0.817707,2.986934,110.741592,0.093815
+survey,gaussian,any,all,3,MPS pyramid,10,61440,1.018074,4.131355,110.594955,0.105583
+survey,gaussian,any,all,3,Dense,10,61440,0.817707,2.986934,110.741592,0.093815
+survey,gaussian,any,all,3,Box,10,61440,0.864481,3.316293,114.741592,0.097249
+survey,gaussian,any,all,3,Split,10,61440,0.825689,2.98801,110.741592,0.094043
+survey,gaussian,any,photo,both,Full MPS,12,73728,0.627537,1.219968,16.794365,0.073608
+survey,gaussian,any,photo,both,HyperBlur,12,73728,0.651025,1.262584,16.794365,0.078288
+survey,gaussian,any,photo,both,MPS pyramid,12,73728,0.717454,1.347944,16.794365,0.088569
+survey,gaussian,any,photo,both,Dense,12,73728,0.651025,1.262584,16.794365,0.078288
+survey,gaussian,any,photo,both,Box,12,73728,0.680059,1.340822,16.794365,0.085056
+survey,gaussian,any,photo,both,Split,12,73728,0.650942,1.262436,16.794365,0.078532
+survey,gaussian,any,photo,3,Full MPS,6,36864,0.852281,1.55901,16.794365,0.124539
+survey,gaussian,any,photo,3,HyperBlur,6,36864,0.878617,1.596303,16.794365,0.129042
+survey,gaussian,any,photo,3,MPS pyramid,6,36864,0.935942,1.645217,16.794365,0.137126
+survey,gaussian,any,photo,3,Dense,6,36864,0.878617,1.596303,16.794365,0.129042
+survey,gaussian,any,photo,3,Box,6,36864,0.908578,1.661282,16.794365,0.136149
+survey,gaussian,any,photo,3,Split,6,36864,0.878406,1.595999,16.794365,0.12934
+survey,gaussian,band,all,both,Full MPS,10,61440,0.6801,3.315622,110.741592,0.059131
+survey,gaussian,band,all,both,HyperBlur,10,61440,0.751354,3.476494,110.741592,0.067269
+survey,gaussian,band,all,both,MPS pyramid,10,61440,0.9052,4.383032,110.594955,0.07526
+survey,gaussian,band,all,both,Dense,10,61440,0.751354,3.476494,110.741592,0.067269
+survey,gaussian,band,all,both,Box,10,61440,0.813081,3.816113,114.741592,0.072282
+survey,gaussian,band,all,both,Split,10,61440,0.758949,3.477698,110.741592,0.067643
+survey,gaussian,band,all,3,Full MPS,5,30720,0.819115,3.403556,110.741592,0.090039
+survey,gaussian,band,all,3,HyperBlur,5,30720,0.892245,3.561143,110.741592,0.097591
+survey,gaussian,band,all,3,MPS pyramid,5,30720,1.038133,4.448403,110.594955,0.103841
+survey,gaussian,band,all,3,Dense,5,30720,0.892245,3.561143,110.741592,0.097591
+survey,gaussian,band,all,3,Box,5,30720,0.954575,3.894395,114.741592,0.102734
+survey,gaussian,band,all,3,Split,5,30720,0.899624,3.562171,110.741592,0.098112
+survey,gaussian,band,photo,both,Full MPS,6,36864,0.620173,1.200297,12.91304,0.073758
+survey,gaussian,band,photo,both,HyperBlur,6,36864,0.647003,1.25179,11.91304,0.07978
+survey,gaussian,band,photo,both,MPS pyramid,6,36864,0.693417,1.315404,12.808701,0.086019
+survey,gaussian,band,photo,both,Dense,6,36864,0.647003,1.25179,11.91304,0.07978
+survey,gaussian,band,photo,both,Box,6,36864,0.685034,1.345248,14.425011,0.088813
+survey,gaussian,band,photo,both,Split,6,36864,0.646479,1.251206,11.91304,0.080322
+survey,gaussian,band,photo,3,Full MPS,3,18432,0.834825,1.523433,12.91304,0.12245
+survey,gaussian,band,photo,3,HyperBlur,3,18432,0.865209,1.566265,11.91304,0.127821
+survey,gaussian,band,photo,3,MPS pyramid,3,18432,0.901514,1.598663,12.808701,0.131944
+survey,gaussian,band,photo,3,Dense,3,18432,0.865209,1.566265,11.91304,0.127821
+survey,gaussian,band,photo,3,Box,3,18432,0.903864,1.644401,14.425011,0.137099
+survey,gaussian,band,photo,3,Split,3,18432,0.864341,1.565143,11.91304,0.128526
+survey,full,iris,all,both,Full MPS,10,14637180,0.0,0.0,0.0,0.0
+survey,full,iris,all,both,HyperBlur,10,14637180,0.232877,0.898434,35.0,0.010388
+survey,full,iris,all,both,MPS pyramid,10,14637180,0.570226,3.299462,105.0,0.034293
+survey,full,iris,all,both,Dense,10,14637180,0.232877,0.898434,35.0,0.010388
+survey,full,iris,all,both,Box,10,14637180,0.252782,1.293653,69.0,0.012056
+survey,full,iris,all,both,Split,10,14637180,0.252772,0.909778,35.0,0.010426
+survey,full,iris,all,3,Full MPS,5,7318590,0.0,0.0,0.0,0.0
+survey,full,iris,all,3,HyperBlur,5,7318590,0.238915,0.902073,35.0,0.010426
+survey,full,iris,all,3,MPS pyramid,5,7318590,0.571837,3.299544,105.0,0.034259
+survey,full,iris,all,3,Dense,5,7318590,0.238915,0.902073,35.0,0.010426
+survey,full,iris,all,3,Box,5,7318590,0.258215,1.29581,69.0,0.012057
+survey,full,iris,all,3,Split,5,7318590,0.258511,0.913165,35.0,0.010458
+survey,full,iris,photo,both,Full MPS,6,8782308,0.0,0.0,0.0,0.0
+survey,full,iris,photo,both,HyperBlur,6,8782308,0.236753,0.590153,14.0,0.007373
+survey,full,iris,photo,both,MPS pyramid,6,8782308,0.411074,1.056166,22.0,0.02996
+survey,full,iris,photo,both,Dense,6,8782308,0.236753,0.590153,14.0,0.007373
+survey,full,iris,photo,both,Box,6,8782308,0.246843,0.645699,18.0,0.009674
+survey,full,iris,photo,both,Split,6,8782308,0.237002,0.590439,14.0,0.007384
+survey,full,iris,photo,3,Full MPS,3,4391154,0.0,0.0,0.0,0.0
+survey,full,iris,photo,3,HyperBlur,3,4391154,0.242895,0.595462,14.0,0.007373
+survey,full,iris,photo,3,MPS pyramid,3,4391154,0.413639,1.056517,22.0,0.029927
+survey,full,iris,photo,3,Dense,3,4391154,0.242895,0.595462,14.0,0.007373
+survey,full,iris,photo,3,Box,3,4391154,0.252742,0.650362,18.0,0.009675
+survey,full,iris,photo,3,Split,3,4391154,0.243225,0.595813,14.0,0.007384
+survey,gaussian,iris,all,both,Full MPS,10,61440,0.542618,1.924966,69.62883,0.0521
+survey,gaussian,iris,all,both,HyperBlur,10,61440,0.592667,2.119799,69.62883,0.056592
+survey,gaussian,iris,all,both,MPS pyramid,10,61440,0.853029,3.704941,99.874176,0.075521
+survey,gaussian,iris,all,both,Dense,10,61440,0.592667,2.119799,69.62883,0.056592
+survey,gaussian,iris,all,both,Box,10,61440,0.623895,2.481123,71.687996,0.058301
+survey,gaussian,iris,all,both,Split,10,61440,0.601351,2.121077,69.62883,0.056592
+survey,gaussian,iris,all,3,Full MPS,5,30720,0.691098,2.087826,69.62883,0.085026
+survey,gaussian,iris,all,3,HyperBlur,5,30720,0.743169,2.271962,69.62883,0.090039
+survey,gaussian,iris,all,3,MPS pyramid,5,30720,0.998015,3.787863,99.874176,0.107324
+survey,gaussian,iris,all,3,Dense,5,30720,0.743169,2.271962,69.62883,0.090039
+survey,gaussian,iris,all,3,Box,5,30720,0.774387,2.613291,71.687996,0.091764
+survey,gaussian,iris,all,3,Split,5,30720,0.751753,2.273179,69.62883,0.089974
+survey,gaussian,iris,photo,both,Full MPS,6,36864,0.634901,1.239326,16.794365,0.073459
+survey,gaussian,iris,photo,both,HyperBlur,6,36864,0.655046,1.273287,16.794365,0.076796
+survey,gaussian,iris,photo,both,MPS pyramid,6,36864,0.741492,1.379717,16.794365,0.091119
+survey,gaussian,iris,photo,both,Dense,6,36864,0.655046,1.273287,16.794365,0.076796
+survey,gaussian,iris,photo,both,Box,6,36864,0.675083,1.336381,16.794365,0.081299
+survey,gaussian,iris,photo,both,Split,6,36864,0.655405,1.273567,16.794365,0.076742
+survey,gaussian,iris,photo,3,Full MPS,3,18432,0.869737,1.593794,16.794365,0.126628
+survey,gaussian,iris,photo,3,HyperBlur,3,18432,0.892025,1.625786,16.794365,0.130263
+survey,gaussian,iris,photo,3,MPS pyramid,3,18432,0.970369,1.69049,16.794365,0.142307
+survey,gaussian,iris,photo,3,Dense,3,18432,0.892025,1.625786,16.794365,0.130263
+survey,gaussian,iris,photo,3,Box,3,18432,0.913292,1.677993,16.794365,0.1352
+survey,gaussian,iris,photo,3,Split,3,18432,0.892471,1.626269,16.794365,0.130154
+survey,full,any,pattern,both,Full MPS,4,5854872,0.0,0.0,0.0,0.0
+survey,full,any,pattern,both,HyperBlur,4,5854872,0.556317,2.026645,35.0,0.04186
+survey,full,any,pattern,both,MPS pyramid,4,5854872,1.518906,6.903225,105.0,0.079944
+survey,full,any,pattern,both,Dense,4,5854872,0.556317,2.026645,35.0,0.04186
+survey,full,any,pattern,both,Box,4,5854872,0.67791,3.134043,69.0,0.045933
+survey,full,any,pattern,both,Split,4,5854872,0.647179,2.049503,35.0,0.042009
+survey,full,any,pattern,3,Full MPS,2,2927436,0.0,0.0,0.0,0.0
+survey,full,any,pattern,3,HyperBlur,2,2927436,0.567043,2.029834,35.0,0.042059
+survey,full,any,pattern,3,MPS pyramid,2,2927436,1.517002,6.889412,105.0,0.080012
+survey,full,any,pattern,3,Dense,2,2927436,0.567043,2.029834,35.0,0.042059
+survey,full,any,pattern,3,Box,2,2927436,0.686549,3.135445,69.0,0.045932
+survey,full,any,pattern,3,Split,2,2927436,0.655958,2.052074,35.0,0.042178
+survey,full,band,pattern,both,Full MPS,2,2927436,0.0,0.0,0.0,0.0
+survey,full,band,pattern,both,HyperBlur,2,2927436,0.673112,2.292989,35.0,0.05436
+survey,full,band,pattern,both,MPS pyramid,2,2927436,1.434486,6.654203,105.0,0.078977
+survey,full,band,pattern,both,Dense,2,2927436,0.673112,2.292989,35.0,0.05436
+survey,full,band,pattern,both,Box,2,2927436,0.849928,3.553569,69.0,0.061163
+survey,full,band,pattern,both,Split,2,2927436,0.756073,2.311418,35.0,0.0545
+survey,full,band,pattern,3,Full MPS,1,1463718,0.0,0.0,0.0,0.0
+survey,full,band,pattern,3,HyperBlur,1,1463718,0.683444,2.295777,35.0,0.054571
+survey,full,band,pattern,3,MPS pyramid,1,1463718,1.430318,6.625485,105.0,0.079185
+survey,full,band,pattern,3,Dense,1,1463718,0.683444,2.295777,35.0,0.054571
+survey,full,band,pattern,3,Box,1,1463718,0.858478,3.554798,69.0,0.061163
+survey,full,band,pattern,3,Split,1,1463718,0.764285,2.313619,35.0,0.054681
+survey,gaussian,any,pattern,both,Full MPS,4,24576,1.108931,5.650488,110.741592,0.049438
+survey,gaussian,any,pattern,both,HyperBlur,4,24576,1.331609,6.00948,110.741592,0.066976
+survey,gaussian,any,pattern,both,MPS pyramid,4,24576,2.182329,8.751892,110.594955,0.1038
+survey,gaussian,any,pattern,both,Dense,4,24576,1.331609,6.00948,110.741592,0.066976
+survey,gaussian,any,pattern,both,Box,4,24576,1.470555,6.755701,114.741592,0.063477
+survey,gaussian,any,pattern,both,Split,4,24576,1.372553,6.012441,110.741592,0.067179
+survey,gaussian,any,pattern,3,Full MPS,2,12288,1.120807,5.65387,110.741592,0.050618
+survey,gaussian,any,pattern,3,HyperBlur,2,12288,1.345311,6.013159,110.741592,0.06901
+survey,gaussian,any,pattern,3,MPS pyramid,2,12288,2.189117,8.757246,110.594955,0.103841
+survey,gaussian,any,pattern,3,Dense,2,12288,1.345311,6.013159,110.741592,0.06901
+survey,gaussian,any,pattern,3,Box,2,12288,1.482179,6.758594,114.741592,0.06486
+survey,gaussian,any,pattern,3,Split,2,12288,1.385854,6.016072,110.741592,0.069255
+survey,gaussian,band,pattern,both,Full MPS,2,12288,1.478174,7.096369,110.741592,0.067301
+survey,gaussian,band,pattern,both,HyperBlur,2,12288,1.742405,7.435505,110.741592,0.089925
+survey,gaussian,band,pattern,both,MPS pyramid,2,12288,2.383133,9.517062,110.594955,0.111165
+survey,gaussian,band,pattern,both,Dense,2,12288,1.742405,7.435505,110.741592,0.089925
+survey,gaussian,band,pattern,both,Box,2,12288,1.929146,8.168869,114.741592,0.087646
+survey,gaussian,band,pattern,both,Split,2,12288,1.781952,7.438613,110.741592,0.090169
+survey,gaussian,band,pattern,3,Full MPS,1,6144,1.496212,7.10124,110.741592,0.069661
+survey,gaussian,band,pattern,3,HyperBlur,1,6144,1.76047,7.440143,110.741592,0.092773
+survey,gaussian,band,pattern,3,MPS pyramid,1,6144,2.391702,9.526595,110.594955,0.111165
+survey,gaussian,band,pattern,3,Dense,1,6144,1.76047,7.440143,110.741592,0.092773
+survey,gaussian,band,pattern,3,Box,1,6144,1.947375,8.173224,114.741592,0.090169
+survey,gaussian,band,pattern,3,Split,1,6144,1.799972,7.44331,110.741592,0.093262
+survey,full,any,edge,both,Full MPS,4,5854872,0.0,0.0,0.0,0.0
+survey,full,any,edge,both,HyperBlur,4,5854872,0.016803,0.187694,15.0,0.000436
+survey,full,any,edge,both,MPS pyramid,4,5854872,0.015509,0.230806,20.0,0.000626
+survey,full,any,edge,both,Dense,4,5854872,0.016803,0.187694,15.0,0.000436
+survey,full,any,edge,both,Box,4,5854872,0.019319,0.309552,36.0,0.000512
+survey,full,any,edge,both,Split,4,5854872,0.016771,0.187906,15.0,0.000438
+survey,full,any,edge,3,Full MPS,2,2927436,0.0,0.0,0.0,0.0
+survey,full,any,edge,3,HyperBlur,2,2927436,0.017377,0.189644,15.0,0.000438
+survey,full,any,edge,3,MPS pyramid,2,2927436,0.015565,0.231183,20.0,0.000627
+survey,full,any,edge,3,Dense,2,2927436,0.017377,0.189644,15.0,0.000438
+survey,full,any,edge,3,Box,2,2927436,0.019981,0.310955,36.0,0.000516
+survey,full,any,edge,3,Split,2,2927436,0.017377,0.189941,15.0,0.00044
+survey,full,iris,edge,both,Full MPS,2,2927436,0.0,0.0,0.0,0.0
+survey,full,iris,edge,both,HyperBlur,2,2927436,0.014602,0.185193,14.0,0.000461
+survey,full,iris,edge,both,MPS pyramid,2,2927436,0.014585,0.234949,20.0,0.000675
+survey,full,iris,edge,both,Dense,2,2927436,0.014602,0.185193,14.0,0.000461
+survey,full,iris,edge,both,Box,2,2927436,0.017491,0.316705,36.0,0.000555
+survey,full,iris,edge,both,Split,2,2927436,0.01457,0.185345,14.0,0.000461
+survey,full,iris,edge,3,Full MPS,1,1463718,0.0,0.0,0.0,0.0
+survey,full,iris,edge,3,HyperBlur,1,1463718,0.015249,0.187331,14.0,0.000463
+survey,full,iris,edge,3,MPS pyramid,1,1463718,0.014579,0.235185,20.0,0.000676
+survey,full,iris,edge,3,Dense,1,1463718,0.015249,0.187331,14.0,0.000463
+survey,full,iris,edge,3,Box,1,1463718,0.018229,0.318209,36.0,0.00056
+survey,full,iris,edge,3,Split,1,1463718,0.015249,0.187582,14.0,0.000463
+survey,gaussian,any,edge,both,Full MPS,4,24576,0.065254,0.595085,12.248627,0.007812
+survey,gaussian,any,edge,both,HyperBlur,4,24576,0.07537,0.74343,19.248627,0.007812
+survey,gaussian,any,edge,both,MPS pyramid,4,24576,0.060879,0.545375,9.992218,0.007446
+survey,gaussian,any,edge,both,Dense,4,24576,0.07537,0.74343,19.248627,0.007812
+survey,gaussian,any,edge,both,Box,4,24576,0.08171,0.873963,23.248627,0.007812
+survey,gaussian,any,edge,both,Split,4,24576,0.07537,0.74343,19.248627,0.007812
+survey,gaussian,any,edge,3,Full MPS,2,12288,0.097881,0.774749,12.248627,0.013428
+survey,gaussian,any,edge,3,HyperBlur,2,12288,0.107373,0.897919,19.248627,0.012939
+survey,gaussian,any,edge,3,MPS pyramid,2,12288,0.093428,0.728635,9.992218,0.012695
+survey,gaussian,any,edge,3,Dense,2,12288,0.107373,0.897919,19.248627,0.012939
+survey,gaussian,any,edge,3,Box,2,12288,0.114493,1.015303,23.248627,0.012939
+survey,gaussian,any,edge,3,Split,2,12288,0.107373,0.897919,19.248627,0.012939
+survey,gaussian,iris,edge,both,Full MPS,2,12288,0.068701,0.649703,12.248627,0.008545
+survey,gaussian,iris,edge,both,HyperBlur,2,12288,0.077384,0.81424,19.248627,0.008545
+survey,gaussian,iris,edge,both,MPS pyramid,2,12288,0.059144,0.552581,9.992218,0.007812
+survey,gaussian,iris,edge,both,Dense,2,12288,0.077384,0.81424,19.248627,0.008545
+survey,gaussian,iris,edge,both,Box,2,12288,0.082264,0.934631,23.248627,0.008301
+survey,gaussian,iris,edge,both,Split,2,12288,0.077384,0.81424,19.248627,0.008545
+survey,gaussian,iris,edge,3,Full MPS,1,6144,0.100877,0.818333,12.248627,0.013672
+survey,gaussian,iris,edge,3,HyperBlur,1,6144,0.109619,0.958692,19.248627,0.01416
+survey,gaussian,iris,edge,3,MPS pyramid,1,6144,0.092437,0.737276,9.992218,0.013184
+survey,gaussian,iris,edge,3,Dense,1,6144,0.109619,0.958692,19.248627,0.01416
+survey,gaussian,iris,edge,3,Box,1,6144,0.115075,1.069516,23.248627,0.013672
+survey,gaussian,iris,edge,3,Split,1,6144,0.109619,0.958692,19.248627,0.01416
+survey,full,iris,pattern,both,Full MPS,2,2927436,0.0,0.0,0.0,0.0
+survey,full,iris,pattern,both,HyperBlur,2,2927436,0.439523,1.719528,35.0,0.02936
+survey,full,iris,pattern,both,MPS pyramid,2,2927436,1.603326,7.14357,105.0,0.080911
+survey,full,iris,pattern,both,Dense,2,2927436,0.439523,1.719528,35.0,0.02936
+survey,full,iris,pattern,both,Box,2,2927436,0.505893,2.648887,69.0,0.030702
+survey,full,iris,pattern,both,Split,2,2927436,0.538284,1.748792,35.0,0.029517
+survey,full,iris,pattern,3,Full MPS,1,1463718,0.0,0.0,0.0,0.0
+survey,full,iris,pattern,3,HyperBlur,1,1463718,0.450642,1.723328,35.0,0.029546
+survey,full,iris,pattern,3,MPS pyramid,1,1463718,1.603687,7.143595,105.0,0.080839
+survey,full,iris,pattern,3,Dense,1,1463718,0.450642,1.723328,35.0,0.029546
+survey,full,iris,pattern,3,Box,1,1463718,0.514621,2.650555,69.0,0.030701
+survey,full,iris,pattern,3,Split,1,1463718,0.547632,1.751909,35.0,0.029675
+survey,gaussian,iris,pattern,both,Full MPS,2,12288,0.739688,3.673905,69.62883,0.031576
+survey,gaussian,iris,pattern,both,HyperBlur,2,12288,0.920813,4.115941,69.62883,0.044027
+survey,gaussian,iris,pattern,both,MPS pyramid,2,12288,1.981525,7.913075,99.874176,0.096436
+survey,gaussian,iris,pattern,both,Dense,2,12288,0.920813,4.115941,69.62883,0.044027
+survey,gaussian,iris,pattern,both,Box,2,12288,1.011964,4.954652,71.687996,0.039307
+survey,gaussian,iris,pattern,both,Split,2,12288,0.963154,4.118973,69.62883,0.044189
+survey,gaussian,iris,pattern,3,Full MPS,1,6144,0.745402,3.6749,69.62883,0.031576
+survey,gaussian,iris,pattern,3,HyperBlur,1,6144,0.930153,4.118304,69.62883,0.045247
+survey,gaussian,iris,pattern,3,MPS pyramid,1,6144,1.986531,7.91345,99.874176,0.096517
+survey,gaussian,iris,pattern,3,Dense,1,6144,0.930153,4.118304,69.62883,0.045247
+survey,gaussian,iris,pattern,3,Box,1,6144,1.016983,4.955361,71.687996,0.039551
+survey,gaussian,iris,pattern,3,Split,1,6144,0.971735,4.12109,69.62883,0.045247
+survey,full,band,edge,both,Full MPS,2,2927436,0.0,0.0,0.0,0.0
+survey,full,band,edge,both,HyperBlur,2,2927436,0.019005,0.190162,15.0,0.000411
+survey,full,band,edge,both,MPS pyramid,2,2927436,0.016433,0.226587,19.0,0.000577
+survey,full,band,edge,both,Dense,2,2927436,0.019005,0.190162,15.0,0.000411
+survey,full,band,edge,both,Box,2,2927436,0.021146,0.302229,35.0,0.000469
+survey,full,band,edge,both,Split,2,2927436,0.018972,0.190432,15.0,0.000415
+survey,full,band,edge,3,Full MPS,1,1463718,0.0,0.0,0.0,0.0
+survey,full,band,edge,3,HyperBlur,1,1463718,0.019506,0.19193,15.0,0.000412
+survey,full,band,edge,3,MPS pyramid,1,1463718,0.016552,0.227111,19.0,0.000578
+survey,full,band,edge,3,Dense,1,1463718,0.019506,0.19193,15.0,0.000412
+survey,full,band,edge,3,Box,1,1463718,0.021734,0.303527,35.0,0.000473
+survey,full,band,edge,3,Split,1,1463718,0.019506,0.192271,15.0,0.000416
+survey,gaussian,band,edge,both,Full MPS,2,12288,0.061806,0.534918,10.963638,0.00708
+survey,gaussian,band,edge,both,HyperBlur,2,12288,0.073355,0.665123,14.956619,0.00708
+survey,gaussian,band,edge,both,MPS pyramid,2,12288,0.062615,0.538071,9.963638,0.00708
+survey,gaussian,band,edge,both,Dense,2,12288,0.073355,0.665123,14.956619,0.00708
+survey,gaussian,band,edge,both,Box,2,12288,0.081156,0.808756,20.956619,0.007324
+survey,gaussian,band,edge,both,Split,2,12288,0.073355,0.665123,14.956619,0.00708
+survey,gaussian,band,edge,3,Full MPS,1,6144,0.094885,0.728562,10.963638,0.013184
+survey,gaussian,band,edge,3,HyperBlur,1,6144,0.105126,0.832722,14.956619,0.011719
+survey,gaussian,band,edge,3,MPS pyramid,1,6144,0.094419,0.719891,9.963638,0.012207
+survey,gaussian,band,edge,3,Dense,1,6144,0.105126,0.832722,14.956619,0.011719
+survey,gaussian,band,edge,3,Box,1,6144,0.11391,0.958026,20.956619,0.012207
+survey,gaussian,band,edge,3,Split,1,6144,0.105126,0.832722,14.956619,0.011719
+survey,full,any,all,6,Full MPS,10,14637180,0.0,0.0,0.0,0.0
+survey,full,any,all,6,HyperBlur,10,14637180,0.256587,1.023783,35.0,0.013704
+survey,full,any,all,6,MPS pyramid,10,14637180,0.548435,3.196139,105.0,0.033828
+survey,full,any,all,6,Dense,10,14637180,0.256587,1.023783,35.0,0.013704
+survey,full,any,all,6,Box,10,14637180,0.29098,1.502403,69.0,0.016398
+survey,full,any,all,6,Split,10,14637180,0.275308,1.033212,35.0,0.013746
+survey,full,any,photo,6,Full MPS,6,8782308,0.0,0.0,0.0,0.0
+survey,full,any,photo,6,HyperBlur,6,8782308,0.240372,0.608772,14.0,0.008808
+survey,full,any,photo,6,MPS pyramid,6,8782308,0.40197,1.029306,35.0,0.029546
+survey,full,any,photo,6,Dense,6,8782308,0.240372,0.608772,14.0,0.008808
+survey,full,any,photo,6,Box,6,8782308,0.255658,0.677664,18.0,0.01185
+survey,full,any,photo,6,Split,6,8782308,0.240658,0.609145,14.0,0.008818
+survey,full,band,all,6,Full MPS,5,7318590,0.0,0.0,0.0,0.0
+survey,full,band,all,6,HyperBlur,5,7318590,0.286336,1.138258,35.0,0.017057
+survey,full,band,all,6,MPS pyramid,5,7318590,0.528253,3.089449,105.0,0.033328
+survey,full,band,all,6,Dense,5,7318590,0.286336,1.138258,35.0,0.017057
+survey,full,band,all,6,Box,5,7318590,0.334611,1.687151,69.0,0.020742
+survey,full,band,all,6,Split,5,7318590,0.303583,1.146094,35.0,0.017099
+survey,full,band,photo,6,Full MPS,3,4391154,0.0,0.0,0.0,0.0
+survey,full,band,photo,6,HyperBlur,3,4391154,0.250133,0.631839,14.0,0.010243
+survey,full,band,photo,6,MPS pyramid,3,4391154,0.395432,1.002095,35.0,0.029098
+survey,full,band,photo,6,Dense,3,4391154,0.250133,0.631839,14.0,0.010243
+survey,full,band,photo,6,Box,3,4391154,0.270372,0.712443,18.0,0.014027
+survey,full,band,photo,6,Split,3,4391154,0.250538,0.632355,14.0,0.010253
+survey,gaussian,any,all,6,Full MPS,10,61440,0.467612,2.593692,110.741592,0.023698
+survey,gaussian,any,all,6,HyperBlur,10,61440,0.526314,2.76727,110.741592,0.030046
+survey,gaussian,any,all,6,MPS pyramid,10,61440,0.740154,3.98365,110.594955,0.045199
+survey,gaussian,any,all,6,Dense,10,61440,0.526314,2.76727,110.741592,0.030046
+survey,gaussian,any,all,6,Box,10,61440,0.572495,3.117833,114.741592,0.033333
+survey,gaussian,any,all,6,Split,10,61440,0.534611,2.7686,110.741592,0.030192
+survey,gaussian,any,photo,6,Full MPS,6,36864,0.402793,0.739005,14.406342,0.022678
+survey,gaussian,any,photo,6,HyperBlur,6,36864,0.423432,0.800034,12.514725,0.027534
+survey,gaussian,any,photo,6,MPS pyramid,6,36864,0.498967,0.962895,12.983215,0.040012
+survey,gaussian,any,photo,6,Dense,6,36864,0.423432,0.800034,12.514725,0.027534
+survey,gaussian,any,photo,6,Box,6,36864,0.451539,0.914193,15.313904,0.033963
+survey,gaussian,any,photo,6,Split,6,36864,0.423479,0.800174,12.514725,0.027724
+survey,gaussian,band,all,6,Full MPS,5,30720,0.541085,3.225291,110.741592,0.028223
+survey,gaussian,band,all,6,HyperBlur,5,30720,0.610463,3.389732,110.741592,0.036947
+survey,gaussian,band,all,6,MPS pyramid,5,30720,0.772266,4.316672,110.594955,0.04668
+survey,gaussian,band,all,6,Dense,5,30720,0.610463,3.389732,110.741592,0.036947
+survey,gaussian,band,all,6,Box,5,30720,0.671587,3.73619,114.741592,0.041829
+survey,gaussian,band,all,6,Split,5,30720,0.618274,3.391121,110.741592,0.037174
+survey,gaussian,band,photo,6,Full MPS,3,18432,0.405521,0.748719,9.923286,0.025065
+survey,gaussian,band,photo,6,HyperBlur,3,18432,0.428796,0.825088,9.923286,0.031738
+survey,gaussian,band,photo,6,MPS pyramid,3,18432,0.485319,0.951238,12.808701,0.040093
+survey,gaussian,band,photo,6,Dense,3,18432,0.428796,0.825088,9.923286,0.031738
+survey,gaussian,band,photo,6,Box,3,18432,0.466205,0.956727,14.425011,0.040527
+survey,gaussian,band,photo,6,Split,3,18432,0.428618,0.825446,9.923286,0.032118
+survey,full,iris,all,6,Full MPS,5,7318590,0.0,0.0,0.0,0.0
+survey,full,iris,all,6,HyperBlur,5,7318590,0.226838,0.89478,35.0,0.01035
+survey,full,iris,all,6,MPS pyramid,5,7318590,0.568616,3.299381,105.0,0.034328
+survey,full,iris,all,6,Dense,5,7318590,0.226838,0.89478,35.0,0.01035
+survey,full,iris,all,6,Box,5,7318590,0.24735,1.291492,69.0,0.012055
+survey,full,iris,all,6,Split,5,7318590,0.247033,0.906378,35.0,0.010394
+survey,full,iris,photo,6,Full MPS,3,4391154,0.0,0.0,0.0,0.0
+survey,full,iris,photo,6,HyperBlur,3,4391154,0.230611,0.584796,14.0,0.007373
+survey,full,iris,photo,6,MPS pyramid,3,4391154,0.408508,1.055815,22.0,0.029994
+survey,full,iris,photo,6,Dense,3,4391154,0.230611,0.584796,14.0,0.007373
+survey,full,iris,photo,6,Box,3,4391154,0.240944,0.641002,18.0,0.009674
+survey,full,iris,photo,6,Split,3,4391154,0.230779,0.585015,14.0,0.007384
+survey,gaussian,iris,all,6,Full MPS,5,30720,0.394139,1.746989,69.62883,0.019173
+survey,gaussian,iris,all,6,HyperBlur,5,30720,0.442165,1.955833,69.62883,0.023145
+survey,gaussian,iris,all,6,MPS pyramid,5,30720,0.708042,3.620121,99.874176,0.043717
+survey,gaussian,iris,all,6,Dense,5,30720,0.442165,1.955833,69.62883,0.023145
+survey,gaussian,iris,all,6,Box,5,30720,0.473403,2.341507,71.687996,0.024837
+survey,gaussian,iris,all,6,Split,5,30720,0.450948,1.95719,69.62883,0.02321
+survey,gaussian,iris,photo,6,Full MPS,3,18432,0.400065,0.729162,14.406342,0.020291
+survey,gaussian,iris,photo,6,HyperBlur,3,18432,0.418068,0.774171,12.514725,0.023329
+survey,gaussian,iris,photo,6,MPS pyramid,3,18432,0.512614,0.974413,12.983215,0.039931
+survey,gaussian,iris,photo,6,Dense,3,18432,0.418068,0.774171,12.514725,0.023329
+survey,gaussian,iris,photo,6,Box,3,18432,0.436873,0.869581,15.313904,0.027398
+survey,gaussian,iris,photo,6,Split,3,18432,0.418339,0.774077,12.514725,0.023329
+survey,full,any,pattern,6,Full MPS,2,2927436,0.0,0.0,0.0,0.0
+survey,full,any,pattern,6,HyperBlur,2,2927436,0.545591,2.02345,35.0,0.041661
+survey,full,any,pattern,6,MPS pyramid,2,2927436,1.52081,6.917009,105.0,0.079876
+survey,full,any,pattern,6,Dense,2,2927436,0.545591,2.02345,35.0,0.041661
+survey,full,any,pattern,6,Box,2,2927436,0.669272,3.132641,69.0,0.045933
+survey,full,any,pattern,6,Split,2,2927436,0.638399,2.046929,35.0,0.04184
+survey,full,band,pattern,6,Full MPS,1,1463718,0.0,0.0,0.0,0.0
+survey,full,band,pattern,6,HyperBlur,1,1463718,0.662779,2.290198,35.0,0.054148
+survey,full,band,pattern,6,MPS pyramid,1,1463718,1.438655,6.682798,105.0,0.078769
+survey,full,band,pattern,6,Dense,1,1463718,0.662779,2.290198,35.0,0.054148
+survey,full,band,pattern,6,Box,1,1463718,0.841379,3.552339,69.0,0.061163
+survey,full,band,pattern,6,Split,1,1463718,0.747861,2.309215,35.0,0.05432
+survey,gaussian,any,pattern,6,Full MPS,2,12288,1.097055,5.647104,110.741592,0.048258
+survey,gaussian,any,pattern,6,HyperBlur,2,12288,1.317907,6.0058,110.741592,0.064941
+survey,gaussian,any,pattern,6,MPS pyramid,2,12288,2.175541,8.746535,110.594955,0.10376
+survey,gaussian,any,pattern,6,Dense,2,12288,1.317907,6.0058,110.741592,0.064941
+survey,gaussian,any,pattern,6,Box,2,12288,1.458931,6.752807,114.741592,0.062093
+survey,gaussian,any,pattern,6,Split,2,12288,1.359253,6.008808,110.741592,0.065104
+survey,gaussian,band,pattern,6,Full MPS,1,6144,1.460136,7.091494,110.741592,0.064941
+survey,gaussian,band,pattern,6,HyperBlur,1,6144,1.724341,7.430865,110.741592,0.087077
+survey,gaussian,band,pattern,6,MPS pyramid,1,6144,2.374563,9.507519,110.594955,0.111165
+survey,gaussian,band,pattern,6,Dense,1,6144,1.724341,7.430865,110.741592,0.087077
+survey,gaussian,band,pattern,6,Box,1,6144,1.910918,8.164511,114.741592,0.085124
+survey,gaussian,band,pattern,6,Split,1,6144,1.763931,7.433913,110.741592,0.087077
+survey,full,any,edge,6,Full MPS,2,2927436,0.0,0.0,0.0,0.0
+survey,full,any,edge,6,HyperBlur,2,2927436,0.01623,0.185724,15.0,0.000435
+survey,full,any,edge,6,MPS pyramid,2,2927436,0.015453,0.230429,20.0,0.000625
+survey,full,any,edge,6,Dense,2,2927436,0.01623,0.185724,15.0,0.000435
+survey,full,any,edge,6,Box,2,2927436,0.018656,0.308142,36.0,0.000508
+survey,full,any,edge,6,Split,2,2927436,0.016165,0.185848,15.0,0.000437
+survey,full,iris,edge,6,Full MPS,1,1463718,0.0,0.0,0.0,0.0
+survey,full,iris,edge,6,HyperBlur,1,1463718,0.013956,0.183031,14.0,0.000459
+survey,full,iris,edge,6,MPS pyramid,1,1463718,0.014591,0.234714,20.0,0.000674
+survey,full,iris,edge,6,Dense,1,1463718,0.013956,0.183031,14.0,0.000459
+survey,full,iris,edge,6,Box,1,1463718,0.016753,0.315194,36.0,0.000551
+survey,full,iris,edge,6,Split,1,1463718,0.013892,0.183081,14.0,0.000459
+survey,gaussian,any,edge,6,Full MPS,2,12288,0.032626,0.328658,12.248627,0.002197
+survey,gaussian,any,edge,6,HyperBlur,2,12288,0.043367,0.546916,19.248627,0.002686
+survey,gaussian,any,edge,6,MPS pyramid,2,12288,0.02833,0.252899,8.043381,0.002197
+survey,gaussian,any,edge,6,Dense,2,12288,0.043367,0.546916,19.248627,0.002686
+survey,gaussian,any,edge,6,Box,2,12288,0.048928,0.704827,23.248627,0.002686
+survey,gaussian,any,edge,6,Split,2,12288,0.043367,0.546916,19.248627,0.002686
+survey,gaussian,iris,edge,6,Full MPS,1,6144,0.036526,0.417803,12.248627,0.003418
+survey,gaussian,iris,edge,6,HyperBlur,1,6144,0.045149,0.637873,19.248627,0.00293
+survey,gaussian,iris,edge,6,MPS pyramid,1,6144,0.02585,0.25907,7.175064,0.002441
+survey,gaussian,iris,edge,6,Dense,1,6144,0.045149,0.637873,19.248627,0.00293
+survey,gaussian,iris,edge,6,Box,1,6144,0.049453,0.776663,23.248627,0.00293
+survey,gaussian,iris,edge,6,Split,1,6144,0.045149,0.637873,19.248627,0.00293
+survey,full,iris,pattern,6,Full MPS,1,1463718,0.0,0.0,0.0,0.0
+survey,full,iris,pattern,6,HyperBlur,1,1463718,0.428403,1.71572,35.0,0.029174
+survey,full,iris,pattern,6,MPS pyramid,1,1463718,1.602965,7.143545,105.0,0.080982
+survey,full,iris,pattern,6,Dense,1,1463718,0.428403,1.71572,35.0,0.029174
+survey,full,iris,pattern,6,Box,1,1463718,0.497165,2.647219,69.0,0.030702
+survey,full,iris,pattern,6,Split,1,1463718,0.528937,1.745669,35.0,0.029359
+survey,gaussian,iris,pattern,6,Full MPS,1,6144,0.733974,3.672909,69.62883,0.031576
+survey,gaussian,iris,pattern,6,HyperBlur,1,6144,0.911474,4.113576,69.62883,0.042806
+survey,gaussian,iris,pattern,6,MPS pyramid,1,6144,1.976519,7.9127,99.874176,0.096354
+survey,gaussian,iris,pattern,6,Dense,1,6144,0.911474,4.113576,69.62883,0.042806
+survey,gaussian,iris,pattern,6,Box,1,6144,1.006945,4.953943,71.687996,0.039062
+survey,gaussian,iris,pattern,6,Split,1,6144,0.954574,4.116854,69.62883,0.043132
+survey,full,band,edge,6,Full MPS,1,1463718,0.0,0.0,0.0,0.0
+survey,full,band,edge,6,HyperBlur,1,1463718,0.018504,0.188378,15.0,0.00041
+survey,full,band,edge,6,MPS pyramid,1,1463718,0.016315,0.226062,19.0,0.000576
+survey,full,band,edge,6,Dense,1,1463718,0.018504,0.188378,15.0,0.00041
+survey,full,band,edge,6,Box,1,1463718,0.020559,0.300926,35.0,0.000465
+survey,full,band,edge,6,Split,1,1463718,0.018438,0.188574,15.0,0.000414
+survey,gaussian,band,edge,6,Full MPS,1,6144,0.028727,0.203647,4.956619,0.000977
+survey,gaussian,band,edge,6,HyperBlur,1,6144,0.041585,0.437437,14.956619,0.002441
+survey,gaussian,band,edge,6,MPS pyramid,1,6144,0.03081,0.246574,8.043381,0.001953
+survey,gaussian,band,edge,6,Dense,1,6144,0.041585,0.437437,14.956619,0.002441
+survey,gaussian,band,edge,6,Box,1,6144,0.048402,0.624787,20.956619,0.002441
+survey,gaussian,band,edge,6,Split,1,6144,0.041585,0.437437,14.956619,0.002441
+confirm,full,any,all,both,Full MPS,20,29274360,0.0,0.0,0.0,0.0
+confirm,full,any,all,both,MPS pyramid,20,29274360,0.543498,3.213471,105.0,0.032433
+confirm,full,any,all,both,HyperBlur,20,29274360,0.260642,1.021162,35.0,0.013497
+confirm,full,any,all,3,Full MPS,10,14637180,0.0,0.0,0.0,0.0
+confirm,full,any,all,3,MPS pyramid,10,14637180,0.544876,3.207535,105.0,0.032378
+confirm,full,any,all,3,HyperBlur,10,14637180,0.266162,1.024135,35.0,0.013535
+confirm,full,any,photo,both,Full MPS,12,17564616,0.0,0.0,0.0,0.0
+confirm,full,any,photo,both,MPS pyramid,12,17564616,0.391522,1.003818,34.0,0.027082
+confirm,full,any,photo,both,HyperBlur,12,17564616,0.245285,0.60943,16.0,0.008471
+confirm,full,any,photo,3,Full MPS,6,8782308,0.0,0.0,0.0,0.0
+confirm,full,any,photo,3,MPS pyramid,6,8782308,0.393973,1.003433,34.0,0.026968
+confirm,full,any,photo,3,HyperBlur,6,8782308,0.251379,0.614528,16.0,0.008472
+confirm,full,band,all,both,Full MPS,10,14637180,0.0,0.0,0.0,0.0
+confirm,full,band,all,both,MPS pyramid,10,14637180,0.529438,3.085004,105.0,0.032944
+confirm,full,band,all,both,HyperBlur,10,14637180,0.293103,1.141607,35.0,0.017078
+confirm,full,band,all,3,Full MPS,5,7318590,0.0,0.0,0.0,0.0
+confirm,full,band,all,3,MPS pyramid,5,7318590,0.529737,3.072321,105.0,0.032887
+confirm,full,band,all,3,HyperBlur,5,7318590,0.298818,1.144382,35.0,0.017122
+confirm,full,band,photo,both,Full MPS,6,8782308,0.0,0.0,0.0,0.0
+confirm,full,band,photo,both,MPS pyramid,6,8782308,0.39636,1.012467,34.0,0.028389
+confirm,full,band,photo,both,HyperBlur,6,8782308,0.259089,0.640243,16.0,0.010214
+confirm,full,band,photo,3,Full MPS,3,4391154,0.0,0.0,0.0,0.0
+confirm,full,band,photo,3,MPS pyramid,3,4391154,0.398623,1.010897,34.0,0.028216
+confirm,full,band,photo,3,HyperBlur,3,4391154,0.265339,0.645227,16.0,0.010214
+confirm,gaussian,any,all,both,Full MPS,20,122880,0.590921,2.520975,103.57798,0.054948
+confirm,gaussian,any,all,both,MPS pyramid,20,122880,0.854199,3.962322,102.764275,0.073405
+confirm,gaussian,any,all,both,HyperBlur,20,122880,0.653182,2.672527,103.57798,0.061922
+confirm,gaussian,any,all,3,Full MPS,10,61440,0.734874,2.640718,103.57798,0.086898
+confirm,gaussian,any,all,3,MPS pyramid,10,61440,0.992365,4.036834,102.764275,0.104346
+confirm,gaussian,any,all,3,HyperBlur,10,61440,0.799065,2.787384,103.57798,0.09401
+confirm,gaussian,any,photo,both,Full MPS,12,73728,0.630795,1.234956,16.729805,0.072808
+confirm,gaussian,any,photo,both,MPS pyramid,12,73728,0.706796,1.333218,16.729805,0.086575
+confirm,gaussian,any,photo,both,HyperBlur,12,73728,0.657817,1.28805,16.729805,0.078681
+confirm,gaussian,any,photo,3,Full MPS,6,36864,0.856367,1.57052,16.729805,0.124105
+confirm,gaussian,any,photo,3,MPS pyramid,6,36864,0.924397,1.632818,16.729805,0.13642
+confirm,gaussian,any,photo,3,HyperBlur,6,36864,0.886091,1.615675,16.729805,0.129883
+confirm,gaussian,band,all,both,Full MPS,10,61440,0.654241,3.006494,103.57798,0.06014
+confirm,gaussian,band,all,both,MPS pyramid,10,61440,0.87071,4.177061,102.764275,0.074609
+confirm,gaussian,band,all,both,HyperBlur,10,61440,0.72597,3.162804,103.57798,0.06875
+confirm,gaussian,band,all,3,Full MPS,5,30720,0.799498,3.108449,103.57798,0.092057
+confirm,gaussian,band,all,3,MPS pyramid,5,30720,1.008949,4.249593,102.764275,0.105111
+confirm,gaussian,band,all,3,HyperBlur,5,30720,0.873591,3.260817,103.57798,0.100781
+confirm,gaussian,band,photo,both,Full MPS,6,36864,0.638601,1.252677,16.729805,0.075575
+confirm,gaussian,band,photo,both,MPS pyramid,6,36864,0.692858,1.311154,16.729805,0.086155
+confirm,gaussian,band,photo,both,HyperBlur,6,36864,0.664282,1.295359,16.729805,0.082655
+confirm,gaussian,band,photo,3,Full MPS,3,18432,0.864199,1.584156,16.729805,0.126356
+confirm,gaussian,band,photo,3,MPS pyramid,3,18432,0.909753,1.613372,16.729805,0.1352
+confirm,gaussian,band,photo,3,HyperBlur,3,18432,0.893503,1.620035,16.729805,0.133572
+confirm,full,iris,all,both,Full MPS,10,14637180,0.0,0.0,0.0,0.0
+confirm,full,iris,all,both,MPS pyramid,10,14637180,0.557558,3.336995,105.0,0.031922
+confirm,full,iris,all,both,HyperBlur,10,14637180,0.228182,0.884465,35.0,0.009917
+confirm,full,iris,all,3,Full MPS,5,7318590,0.0,0.0,0.0,0.0
+confirm,full,iris,all,3,MPS pyramid,5,7318590,0.560014,3.337275,105.0,0.031869
+confirm,full,iris,all,3,HyperBlur,5,7318590,0.233507,0.887748,35.0,0.009948
+confirm,full,iris,photo,both,Full MPS,6,8782308,0.0,0.0,0.0,0.0
+confirm,full,iris,photo,both,MPS pyramid,6,8782308,0.386685,0.995094,21.0,0.025776
+confirm,full,iris,photo,both,HyperBlur,6,8782308,0.231481,0.576974,14.0,0.006729
+confirm,full,iris,photo,3,Full MPS,3,4391154,0.0,0.0,0.0,0.0
+confirm,full,iris,photo,3,MPS pyramid,3,4391154,0.389322,0.995913,21.0,0.02572
+confirm,full,iris,photo,3,HyperBlur,3,4391154,0.237419,0.582212,14.0,0.006729
+confirm,gaussian,iris,all,both,Full MPS,10,61440,0.527602,1.916149,85.234016,0.049756
+confirm,gaussian,iris,all,both,MPS pyramid,10,61440,0.837687,3.735258,99.874176,0.072201
+confirm,gaussian,iris,all,both,HyperBlur,10,61440,0.580393,2.069172,83.234016,0.055094
+confirm,gaussian,iris,all,3,Full MPS,5,30720,0.670249,2.069862,85.234016,0.081738
+confirm,gaussian,iris,all,3,MPS pyramid,5,30720,0.97578,3.812219,99.874176,0.103581
+confirm,gaussian,iris,all,3,HyperBlur,5,30720,0.72454,2.214969,83.234016,0.08724
+confirm,gaussian,iris,photo,both,Full MPS,6,36864,0.622988,1.216978,15.058655,0.070041
+confirm,gaussian,iris,photo,both,MPS pyramid,6,36864,0.720735,1.354922,15.058655,0.086995
+confirm,gaussian,iris,photo,both,HyperBlur,6,36864,0.651353,1.280699,16.058655,0.074707
+confirm,gaussian,iris,photo,3,Full MPS,3,18432,0.848535,1.556765,15.058655,0.121853
+confirm,gaussian,iris,photo,3,MPS pyramid,3,18432,0.939042,1.652036,15.058655,0.137641
+confirm,gaussian,iris,photo,3,HyperBlur,3,18432,0.87868,1.611303,16.058655,0.126194
+confirm,full,any,pattern,both,Full MPS,4,5854872,0.0,0.0,0.0,0.0
+confirm,full,any,pattern,both,MPS pyramid,4,5854872,1.527675,6.96828,105.0,0.080298
+confirm,full,any,pattern,both,HyperBlur,4,5854872,0.550767,2.016176,35.0,0.041653
+confirm,full,any,pattern,3,Full MPS,2,2927436,0.0,0.0,0.0,0.0
+confirm,full,any,pattern,3,MPS pyramid,2,2927436,1.527236,6.954753,105.0,0.080364
+confirm,full,any,pattern,3,HyperBlur,2,2927436,0.559601,2.018911,35.0,0.041838
+confirm,full,band,pattern,both,Full MPS,2,2927436,0.0,0.0,0.0,0.0
+confirm,full,band,pattern,both,MPS pyramid,2,2927436,1.441642,6.667805,105.0,0.07897
+confirm,full,band,pattern,both,HyperBlur,2,2927436,0.669196,2.291367,35.0,0.054343
+confirm,full,band,pattern,3,Full MPS,1,1463718,0.0,0.0,0.0,0.0
+confirm,full,band,pattern,3,MPS pyramid,1,1463718,1.436309,6.639166,105.0,0.079201
+confirm,full,band,pattern,3,HyperBlur,1,1463718,0.678568,2.293957,35.0,0.05456
+confirm,gaussian,any,pattern,both,Full MPS,4,24576,1.004013,5.187232,103.57798,0.049601
+confirm,gaussian,any,pattern,both,MPS pyramid,4,24576,2.09297,8.537029,102.764275,0.10083
+confirm,gaussian,any,pattern,both,HyperBlur,4,24576,1.226936,5.507821,103.57798,0.066243
+confirm,gaussian,any,pattern,3,Full MPS,2,12288,1.016943,5.190922,103.57798,0.050944
+confirm,gaussian,any,pattern,3,MPS pyramid,2,12288,2.100759,8.542659,102.764275,0.100993
+confirm,gaussian,any,pattern,3,HyperBlur,2,12288,1.241035,5.511891,103.57798,0.068197
+confirm,gaussian,band,pattern,both,Full MPS,2,12288,1.298028,6.342458,103.57798,0.067871
+confirm,gaussian,band,pattern,both,MPS pyramid,2,12288,2.216949,9.045785,102.764275,0.10848
+confirm,gaussian,band,pattern,both,HyperBlur,2,12288,1.574614,6.685224,103.57798,0.089193
+confirm,gaussian,band,pattern,3,Full MPS,1,6144,1.317853,6.347826,103.57798,0.070475
+confirm,gaussian,band,pattern,3,MPS pyramid,1,6144,2.227233,9.055984,102.764275,0.108724
+confirm,gaussian,band,pattern,3,HyperBlur,1,6144,1.59434,6.690515,103.57798,0.09196
+confirm,full,any,edge,both,Full MPS,4,5854872,0.0,0.0,0.0,0.0
+confirm,full,any,edge,both,MPS pyramid,4,5854872,0.015247,0.228222,20.0,0.000621
+confirm,full,any,edge,both,HyperBlur,4,5854872,0.01659,0.186229,15.0,0.00042
+confirm,full,any,edge,3,Full MPS,2,2927436,0.0,0.0,0.0,0.0
+confirm,full,any,edge,3,MPS pyramid,2,2927436,0.015224,0.228434,20.0,0.000622
+confirm,full,any,edge,3,HyperBlur,2,2927436,0.017072,0.187972,15.0,0.000422
+confirm,full,iris,edge,both,Full MPS,2,2927436,0.0,0.0,0.0,0.0
+confirm,full,iris,edge,both,MPS pyramid,2,2927436,0.014027,0.229781,19.0,0.000656
+confirm,full,iris,edge,both,HyperBlur,2,2927436,0.01413,0.182015,15.0,0.000436
+confirm,full,iris,edge,3,Full MPS,1,1463718,0.0,0.0,0.0,0.0
+confirm,full,iris,edge,3,MPS pyramid,1,1463718,0.013939,0.22987,19.0,0.000656
+confirm,full,iris,edge,3,HyperBlur,1,1463718,0.014642,0.183874,15.0,0.000439
+confirm,gaussian,any,edge,both,Full MPS,4,24576,0.058208,0.542082,10.928238,0.006714
+confirm,gaussian,any,edge,both,MPS pyramid,4,24576,0.057637,0.535456,9.928238,0.00647
+confirm,gaussian,any,edge,both,HyperBlur,4,24576,0.06552,0.631419,17.262245,0.007324
+confirm,gaussian,any,edge,3,Full MPS,2,12288,0.088323,0.722284,10.928238,0.01123
+confirm,gaussian,any,edge,3,MPS pyramid,2,12288,0.087873,0.710513,9.928238,0.011475
+confirm,gaussian,any,edge,3,HyperBlur,2,12288,0.096017,0.797105,17.262245,0.012207
+confirm,gaussian,iris,edge,both,Full MPS,2,12288,0.059045,0.571898,10.420475,0.007324
+confirm,gaussian,iris,edge,both,MPS pyramid,2,12288,0.057244,0.563771,9.772823,0.006836
+confirm,gaussian,iris,edge,both,HyperBlur,2,12288,0.068648,0.711912,17.262245,0.008057
+confirm,gaussian,iris,edge,3,Full MPS,1,6144,0.089606,0.744745,10.420475,0.011719
+confirm,gaussian,iris,edge,3,MPS pyramid,1,6144,0.087491,0.730892,9.772823,0.011719
+confirm,gaussian,iris,edge,3,HyperBlur,1,6144,0.098928,0.861766,17.262245,0.013184
+confirm,full,iris,pattern,both,Full MPS,2,2927436,0.0,0.0,0.0,0.0
+confirm,full,iris,pattern,both,MPS pyramid,2,2927436,1.613707,7.256324,105.0,0.081626
+confirm,full,iris,pattern,both,HyperBlur,2,2927436,0.432338,1.696929,35.0,0.028963
+confirm,full,iris,pattern,3,Full MPS,1,1463718,0.0,0.0,0.0,0.0
+confirm,full,iris,pattern,3,MPS pyramid,1,1463718,1.618162,7.256627,105.0,0.081527
+confirm,full,iris,pattern,3,HyperBlur,1,1463718,0.440635,1.69993,35.0,0.029115
+confirm,gaussian,iris,pattern,both,Full MPS,2,12288,0.709998,3.686187,85.234016,0.031331
+confirm,gaussian,iris,pattern,both,MPS pyramid,2,12288,1.96899,7.995967,99.874176,0.09318
+confirm,gaussian,iris,pattern,both,HyperBlur,2,12288,0.879258,3.997496,83.234016,0.043294
+confirm,gaussian,iris,pattern,3,Full MPS,1,6144,0.716033,3.687338,85.234016,0.031413
+confirm,gaussian,iris,pattern,3,MPS pyramid,1,6144,1.974285,7.99645,99.874176,0.093262
+confirm,gaussian,iris,pattern,3,HyperBlur,1,6144,0.887731,3.999862,83.234016,0.044434
+confirm,full,band,edge,both,Full MPS,2,2927436,0.0,0.0,0.0,0.0
+confirm,full,band,edge,both,MPS pyramid,2,2927436,0.016467,0.226653,20.0,0.000586
+confirm,full,band,edge,both,HyperBlur,2,2927436,0.01905,0.190351,14.0,0.000404
+confirm,full,band,edge,3,Full MPS,1,1463718,0.0,0.0,0.0,0.0
+confirm,full,band,edge,3,MPS pyramid,1,1463718,0.016509,0.22699,20.0,0.000588
+confirm,full,band,edge,3,HyperBlur,1,1463718,0.019502,0.191983,14.0,0.000406
+confirm,gaussian,band,edge,both,Full MPS,2,12288,0.057371,0.510527,10.928238,0.006104
+confirm,gaussian,band,edge,both,MPS pyramid,2,12288,0.05803,0.505558,9.928238,0.006104
+confirm,gaussian,band,edge,both,HyperBlur,2,12288,0.062391,0.539036,10.928238,0.006592
+confirm,gaussian,band,edge,3,Full MPS,1,6144,0.08704,0.699102,10.928238,0.010742
+confirm,gaussian,band,edge,3,MPS pyramid,1,6144,0.088256,0.689532,9.928238,0.01123
+confirm,gaussian,band,edge,3,HyperBlur,1,6144,0.093106,0.726712,10.928238,0.01123
+confirm,full,any,all,6,Full MPS,10,14637180,0.0,0.0,0.0,0.0
+confirm,full,any,all,6,MPS pyramid,10,14637180,0.54212,3.219395,105.0,0.032489
+confirm,full,any,all,6,HyperBlur,10,14637180,0.255123,1.01818,35.0,0.01346
+confirm,full,any,photo,6,Full MPS,6,8782308,0.0,0.0,0.0,0.0
+confirm,full,any,photo,6,MPS pyramid,6,8782308,0.389072,1.004203,33.0,0.027197
+confirm,full,any,photo,6,HyperBlur,6,8782308,0.239191,0.60429,16.0,0.008471
+confirm,full,band,all,6,Full MPS,5,7318590,0.0,0.0,0.0,0.0
+confirm,full,band,all,6,MPS pyramid,5,7318590,0.529138,3.097636,105.0,0.033002
+confirm,full,band,all,6,HyperBlur,5,7318590,0.287388,1.138825,35.0,0.017034
+confirm,full,band,photo,6,Full MPS,3,4391154,0.0,0.0,0.0,0.0
+confirm,full,band,photo,6,MPS pyramid,3,4391154,0.394097,1.014035,33.0,0.028562
+confirm,full,band,photo,6,HyperBlur,3,4391154,0.252839,0.635221,16.0,0.010214
+confirm,gaussian,any,all,6,Full MPS,10,61440,0.446969,2.395253,103.57798,0.022998
+confirm,gaussian,any,all,6,MPS pyramid,10,61440,0.716033,3.886382,102.764275,0.042464
+confirm,gaussian,any,all,6,HyperBlur,10,61440,0.507298,2.552507,103.57798,0.029834
+confirm,gaussian,any,photo,6,Full MPS,6,36864,0.405223,0.764004,13.641907,0.021512
+confirm,gaussian,any,photo,6,MPS pyramid,6,36864,0.489195,0.942784,14.363251,0.03673
+confirm,gaussian,any,photo,6,HyperBlur,6,36864,0.429544,0.841273,14.743378,0.027479
+confirm,gaussian,band,all,6,Full MPS,5,30720,0.508983,2.900957,103.57798,0.028223
+confirm,gaussian,band,all,6,MPS pyramid,5,30720,0.732472,4.103247,102.764275,0.044108
+confirm,gaussian,band,all,6,HyperBlur,5,30720,0.57835,3.061655,103.57798,0.036719
+confirm,gaussian,band,photo,6,Full MPS,3,18432,0.413003,0.793002,13.641907,0.024794
+confirm,gaussian,band,photo,6,MPS pyramid,3,18432,0.475962,0.913938,14.363251,0.037109
+confirm,gaussian,band,photo,6,HyperBlur,3,18432,0.435062,0.855217,14.55381,0.031738
+confirm,full,iris,all,6,Full MPS,5,7318590,0.0,0.0,0.0,0.0
+confirm,full,iris,all,6,MPS pyramid,5,7318590,0.555102,3.336715,105.0,0.031976
+confirm,full,iris,all,6,HyperBlur,5,7318590,0.222858,0.88117,35.0,0.009886
+confirm,full,iris,photo,6,Full MPS,3,4391154,0.0,0.0,0.0,0.0
+confirm,full,iris,photo,6,MPS pyramid,3,4391154,0.384047,0.994275,21.0,0.025832
+confirm,full,iris,photo,6,HyperBlur,3,4391154,0.225543,0.571688,14.0,0.006728
+confirm,gaussian,iris,all,6,Full MPS,5,30720,0.384955,1.748979,85.234016,0.017773
+confirm,gaussian,iris,all,6,MPS pyramid,5,30720,0.699595,3.656678,99.874176,0.04082
+confirm,gaussian,iris,all,6,HyperBlur,5,30720,0.436246,1.912291,83.234016,0.022949
+confirm,gaussian,iris,photo,6,Full MPS,3,18432,0.397442,0.733862,12.743378,0.018229
+confirm,gaussian,iris,photo,6,MPS pyramid,3,18432,0.502427,0.970775,12.372219,0.03635
+confirm,gaussian,iris,photo,6,HyperBlur,3,18432,0.424025,0.827093,14.743378,0.02322
+confirm,full,any,pattern,6,Full MPS,2,2927436,0.0,0.0,0.0,0.0
+confirm,full,any,pattern,6,MPS pyramid,2,2927436,1.528113,6.981782,105.0,0.080232
+confirm,full,any,pattern,6,HyperBlur,2,2927436,0.541932,2.013437,35.0,0.041468
+confirm,full,band,pattern,6,Full MPS,1,1463718,0.0,0.0,0.0,0.0
+confirm,full,band,pattern,6,MPS pyramid,1,1463718,1.446975,6.696321,105.0,0.078739
+confirm,full,band,pattern,6,HyperBlur,1,1463718,0.659823,2.288774,35.0,0.054126
+confirm,gaussian,any,pattern,6,Full MPS,2,12288,0.991083,5.183539,103.57798,0.048258
+confirm,gaussian,any,pattern,6,MPS pyramid,2,12288,2.08518,8.531394,102.764275,0.100667
+confirm,gaussian,any,pattern,6,HyperBlur,2,12288,1.212836,5.503748,103.57798,0.06429
+confirm,gaussian,band,pattern,6,Full MPS,1,6144,1.278203,6.337086,103.57798,0.065267
+confirm,gaussian,band,pattern,6,MPS pyramid,1,6144,2.206666,9.035574,102.764275,0.108236
+confirm,gaussian,band,pattern,6,HyperBlur,1,6144,1.554887,6.679929,103.57798,0.086426
+confirm,full,any,edge,6,Full MPS,2,2927436,0.0,0.0,0.0,0.0
+confirm,full,any,edge,6,MPS pyramid,2,2927436,0.01527,0.22801,20.0,0.00062
+confirm,full,any,edge,6,HyperBlur,2,2927436,0.016108,0.18447,15.0,0.000417
+confirm,full,iris,edge,6,Full MPS,1,1463718,0.0,0.0,0.0,0.0
+confirm,full,iris,edge,6,MPS pyramid,1,1463718,0.014115,0.229691,19.0,0.000656
+confirm,full,iris,edge,6,HyperBlur,1,1463718,0.013617,0.180136,15.0,0.000432
+confirm,gaussian,any,edge,6,Full MPS,2,12288,0.028093,0.256928,9.770611,0.002197
+confirm,gaussian,any,edge,6,MPS pyramid,2,12288,0.027401,0.261913,8.770611,0.001465
+confirm,gaussian,any,edge,6,HyperBlur,2,12288,0.035022,0.402496,17.262245,0.002441
+confirm,gaussian,iris,edge,6,Full MPS,1,6144,0.028485,0.315421,9.770611,0.00293
+confirm,gaussian,iris,edge,6,MPS pyramid,1,6144,0.026996,0.318547,8.770611,0.001953
+confirm,gaussian,iris,edge,6,HyperBlur,1,6144,0.038369,0.520575,17.262245,0.00293
+confirm,full,iris,pattern,6,Full MPS,1,1463718,0.0,0.0,0.0,0.0
+confirm,full,iris,pattern,6,MPS pyramid,1,1463718,1.609252,7.256021,105.0,0.081725
+confirm,full,iris,pattern,6,HyperBlur,1,1463718,0.424041,1.693922,35.0,0.028811
+confirm,gaussian,iris,pattern,6,Full MPS,1,6144,0.703963,3.685036,85.234016,0.03125
+confirm,gaussian,iris,pattern,6,MPS pyramid,1,6144,1.963694,7.995485,99.874176,0.093099
+confirm,gaussian,iris,pattern,6,HyperBlur,1,6144,0.870785,3.995128,83.234016,0.042155
+confirm,full,band,edge,6,Full MPS,1,1463718,0.0,0.0,0.0,0.0
+confirm,full,band,edge,6,MPS pyramid,1,1463718,0.016425,0.226316,20.0,0.000584
+confirm,full,band,edge,6,HyperBlur,1,1463718,0.018598,0.188704,14.0,0.000402
+confirm,gaussian,band,edge,6,Full MPS,1,6144,0.027702,0.18037,3.917864,0.001465
+confirm,gaussian,band,edge,6,MPS pyramid,1,6144,0.027805,0.189009,5.04269,0.000977
+confirm,gaussian,band,edge,6,HyperBlur,1,6144,0.031676,0.230234,6.917864,0.001953

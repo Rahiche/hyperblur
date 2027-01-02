@@ -1,0 +1,16 @@
+Thu Dec 31 18:47:29 UTC 2026
+ProductName:		macOS
+ProductVersion:		26.3
+BuildVersion:		25D5087f
+      Chipset Model: Apple M3
+      Total Number of Cores: 10
+      Metal Support: Metal 4
+8589934592
+Now drawing from 'AC Power'
+ -InternalBattery-0 (id=37748835)	90%; charging; 0:39 remaining present: true
+Apple Swift version 6.1.2 (swiftlang-6.1.2.1.2 clang-1700.0.13.5)
+Target: arm64-apple-macosx16.0
+Apple metal version 32023.620 (metalfe-32023.620)
+Target: air64-apple-darwin25.3.0
+Thread model: posix
+InstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/metal/current/bin

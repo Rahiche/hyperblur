@@ -51,3 +51,6 @@ flutter:
     - shaders/hyperblur_mirror.frag
     - shaders/hyperblur_profile.frag
     - shaders/hyperblur_strip.frag
+    - shaders/hyperblur_weave.frag
+    - shaders/hyperblur_weave_filter.frag
+    - shaders/hyperblur_weave_area.frag

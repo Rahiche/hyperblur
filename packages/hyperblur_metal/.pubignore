@@ -1,0 +1,4 @@
+results/
+build/
+example/build
+.dart_tool/

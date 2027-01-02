@@ -1,0 +1,521 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 46;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		016D6148C9AB4E529A68FCDD /* GlassHarbor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54AD599AB22359F37BFCE1D4 /* GlassHarbor.swift */; };
+		13FB4C7BA899A9B66598A254 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FF59F752ED9D21E86EF1878D /* Foundation.framework */; };
+		1418490376D70901071B1CED /* Measure.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A27D4A4560AFC78C44CC92 /* Measure.swift */; };
+		9344FCB8ED739CCEAB56D919 /* Track.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC899AA75FDA82DFFB82CA56 /* Track.swift */; };
+		1C8076BF1D987F04EE21CFFA /* Field.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46A9596B68362452BFFA12C9 /* Field.swift */; };
+		2BE64A014A2DED4FC37E7D93 /* Renderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AAFEAA99A8AA73ADEFAC14C /* Renderer.swift */; };
+		2C32C6AE44FB1B9827520EBF /* HyperBlurMetal in Frameworks */ = {isa = PBXBuildFile; productRef = DC6029D3AF49BDBF95975F27 /* HyperBlurMetal */; };
+		34B65A1233F9C11325CC5D84 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 374120F7F51C9E43D10B42BC /* Cocoa.framework */; };
+		37B3FFB3BDC5887C93F4B0C9 /* Artwork.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 33E5FE72F9DD920E382DF117 /* Artwork.xcassets */; };
+		49D3A8C9C64846EEC5CADF48 /* Artwork.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 33E5FE72F9DD920E382DF117 /* Artwork.xcassets */; };
+		2BEF74422BC54CFD8176AFA0 /* Track.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC899AA75FDA82DFFB82CA56 /* Track.swift */; };
+		4BA9A2576146D7BC3441F930 /* Field.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46A9596B68362452BFFA12C9 /* Field.swift */; };
+		73712AD61E6CEC89CCF71DD9 /* Instruments.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11AC63AA8AF7414463ED8A95 /* Instruments.swift */; };
+		79670CBACCEFE9425C08BE73 /* HyperBlurMetal in Frameworks */ = {isa = PBXBuildFile; productRef = 082EAD415085BDBFFB8ACF93 /* HyperBlurMetal */; };
+		7B05DB04D36601741AB628F1 /* Renderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AAFEAA99A8AA73ADEFAC14C /* Renderer.swift */; };
+		972A6B01B1A69F1168B3AA6D /* Instruments.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11AC63AA8AF7414463ED8A95 /* Instruments.swift */; };
+		9DC8B6A896720FA456A8738A /* Glass.metal in Sources */ = {isa = PBXBuildFile; fileRef = E9725F9F3A57D101C6583BF4 /* Glass.metal */; };
+		CC9DB041297C40235558EE1D /* Glass.metal in Sources */ = {isa = PBXBuildFile; fileRef = E9725F9F3A57D101C6583BF4 /* Glass.metal */; };
+		D94DDAEC3B5617F880DF55BA /* Measure.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A27D4A4560AFC78C44CC92 /* Measure.swift */; };
+		F1A099FACE1C065009E1518D /* GlassHarbor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54AD599AB22359F37BFCE1D4 /* GlassHarbor.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		11AC63AA8AF7414463ED8A95 /* Instruments.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Instruments.swift; sourceTree = "<group>"; };
+		33E5FE72F9DD920E382DF117 /* Artwork.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Artwork.xcassets; sourceTree = "<group>"; };
+		374120F7F51C9E43D10B42BC /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = System/Library/Frameworks/Cocoa.framework; sourceTree = SDKROOT; };
+		3DD792E7C900F609DE1D3987 /* Selective Focus.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Selective Focus.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		BC899AA75FDA82DFFB82CA56 /* Track.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Track.swift; sourceTree = "<group>"; };
+		46A9596B68362452BFFA12C9 /* Field.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Field.swift; sourceTree = "<group>"; };
+		5176E4C19FE274ACB8841280 /* Selective Focus iOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Selective Focus iOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		54AD599AB22359F37BFCE1D4 /* GlassHarbor.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GlassHarbor.swift; sourceTree = "<group>"; };
+		8AAFEAA99A8AA73ADEFAC14C /* Renderer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Renderer.swift; sourceTree = "<group>"; };
+		D1A27D4A4560AFC78C44CC92 /* Measure.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Measure.swift; sourceTree = "<group>"; };
+		E9725F9F3A57D101C6583BF4 /* Glass.metal */ = {isa = PBXFileReference; includeInIndex = 1; path = Glass.metal; sourceTree = "<group>"; };
+		FF59F752ED9D21E86EF1878D /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		30CB01AB44AB546D433508FB /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				13FB4C7BA899A9B66598A254 /* Foundation.framework in Frameworks */,
+				79670CBACCEFE9425C08BE73 /* HyperBlurMetal in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C34D34EBBC5FB932FC6EE41A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				34B65A1233F9C11325CC5D84 /* Cocoa.framework in Frameworks */,
+				2C32C6AE44FB1B9827520EBF /* HyperBlurMetal in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		22FBADFE8F13FCB27C3E838F /* App */ = {
+			isa = PBXGroup;
+			children = (
+				BC899AA75FDA82DFFB82CA56 /* Track.swift */,
+				46A9596B68362452BFFA12C9 /* Field.swift */,
+				E9725F9F3A57D101C6583BF4 /* Glass.metal */,
+				54AD599AB22359F37BFCE1D4 /* GlassHarbor.swift */,
+				11AC63AA8AF7414463ED8A95 /* Instruments.swift */,
+				D1A27D4A4560AFC78C44CC92 /* Measure.swift */,
+				8AAFEAA99A8AA73ADEFAC14C /* Renderer.swift */,
+			);
+			name = App;
+			path = App;
+			sourceTree = "<group>";
+		};
+		3DDD6F164868B654CCA26BE4 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				FF59F752ED9D21E86EF1878D /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		82AC9DDEAA2529E1B9FBB8F4 /* OS X */ = {
+			isa = PBXGroup;
+			children = (
+				374120F7F51C9E43D10B42BC /* Cocoa.framework */,
+			);
+			name = "OS X";
+			sourceTree = "<group>";
+		};
+		A43F429225EDC010ECB48EFA /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				82AC9DDEAA2529E1B9FBB8F4 /* OS X */,
+				3DDD6F164868B654CCA26BE4 /* iOS */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		BC1DF0C043B3FAA00E50264A /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				3DD792E7C900F609DE1D3987 /* Selective Focus.app */,
+				5176E4C19FE274ACB8841280 /* Selective Focus iOS.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		E5813F9E1C287BBD8EB81B33 = {
+			isa = PBXGroup;
+			children = (
+				BC1DF0C043B3FAA00E50264A /* Products */,
+				A43F429225EDC010ECB48EFA /* Frameworks */,
+				22FBADFE8F13FCB27C3E838F /* App */,
+				33E5FE72F9DD920E382DF117 /* Artwork.xcassets */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		5F419FEAE61B97C0FFE12455 /* Selective Focus iOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CA544FE980C36C8710714761 /* Build configuration list for PBXNativeTarget "Selective Focus iOS" */;
+			buildPhases = (
+				5F99469A3D53D1EA669DD4FE /* Sources */,
+				30CB01AB44AB546D433508FB /* Frameworks */,
+				6CC36E130F50CFCFA72EE5B0 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "Selective Focus iOS";
+			packageProductDependencies = (
+				082EAD415085BDBFFB8ACF93 /* HyperBlurMetal */,
+			);
+			productName = "Selective Focus iOS";
+			productReference = 5176E4C19FE274ACB8841280 /* Selective Focus iOS.app */;
+			productType = "com.apple.product-type.application";
+		};
+		E6031EDBEDB0DAE037A8EC63 /* Selective Focus */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5C2124E5238BDC0AD842D2FD /* Build configuration list for PBXNativeTarget "Selective Focus" */;
+			buildPhases = (
+				C4BDF4CD2027A0E9431CF022 /* Sources */,
+				C34D34EBBC5FB932FC6EE41A /* Frameworks */,
+				A8253C3366BE472BAF42B0DA /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "Selective Focus";
+			packageProductDependencies = (
+				DC6029D3AF49BDBF95975F27 /* HyperBlurMetal */,
+			);
+			productName = "Selective Focus";
+			productReference = 3DD792E7C900F609DE1D3987 /* Selective Focus.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		71997C0BB7D2AD0B7C9177A3 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+			};
+			buildConfigurationList = AFED76C51F3D260F369DAD29 /* Build configuration list for PBXProject "GlassHarbor" */;
+			compatibilityVersion = "Xcode 3.2";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = E5813F9E1C287BBD8EB81B33;
+			minimizedProjectReferenceProxies = 0;
+			packageReferences = (
+				3B435FF64757BB35C1E684EE /* XCLocalSwiftPackageReference ".." */,
+			);
+			productRefGroup = BC1DF0C043B3FAA00E50264A /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				E6031EDBEDB0DAE037A8EC63 /* Selective Focus */,
+				5F419FEAE61B97C0FFE12455 /* Selective Focus iOS */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		6CC36E130F50CFCFA72EE5B0 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				49D3A8C9C64846EEC5CADF48 /* Artwork.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A8253C3366BE472BAF42B0DA /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				37B3FFB3BDC5887C93F4B0C9 /* Artwork.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		5F99469A3D53D1EA669DD4FE /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9344FCB8ED739CCEAB56D919 /* Track.swift in Sources */,
+				1C8076BF1D987F04EE21CFFA /* Field.swift in Sources */,
+				9DC8B6A896720FA456A8738A /* Glass.metal in Sources */,
+				F1A099FACE1C065009E1518D /* GlassHarbor.swift in Sources */,
+				972A6B01B1A69F1168B3AA6D /* Instruments.swift in Sources */,
+				1418490376D70901071B1CED /* Measure.swift in Sources */,
+				7B05DB04D36601741AB628F1 /* Renderer.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C4BDF4CD2027A0E9431CF022 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2BEF74422BC54CFD8176AFA0 /* Track.swift in Sources */,
+				4BA9A2576146D7BC3441F930 /* Field.swift in Sources */,
+				CC9DB041297C40235558EE1D /* Glass.metal in Sources */,
+				016D6148C9AB4E529A68FCDD /* GlassHarbor.swift in Sources */,
+				73712AD61E6CEC89CCF71DD9 /* Instruments.swift in Sources */,
+				D94DDAEC3B5617F880DF55BA /* Measure.swift in Sources */,
+				2BE64A014A2DED4FC37E7D93 /* Renderer.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		009171E0AC192155366A286C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Selective Focus";
+				FOCUS_PLIST = App/Refresh.plist;
+                INFOPLIST_FILE = "$(FOCUS_PLIST)";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.hyperblur.VariableLab;
+				PRODUCT_NAME = "Selective Focus iOS";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		0A6C4CEFDBC6ABBE543B3D7E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Selective Focus";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.hyperblur.VariableLab;
+				PRODUCT_NAME = "Selective Focus";
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		2750CBCD3106E6DB15DBA5B6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		4D75E718D4DDA373DE803F2B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Selective Focus";
+				FOCUS_PLIST = App/Refresh.plist;
+                INFOPLIST_FILE = "$(FOCUS_PLIST)";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.hyperblur.VariableLab;
+				PRODUCT_NAME = "Selective Focus iOS";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		7CE9FE06D469F32F2F112ABA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Selective Focus";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.hyperblur.VariableLab;
+				PRODUCT_NAME = "Selective Focus";
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		9262A3D9ADC6EB716BAD9113 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		5C2124E5238BDC0AD842D2FD /* Build configuration list for PBXNativeTarget "Selective Focus" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7CE9FE06D469F32F2F112ABA /* Release */,
+				0A6C4CEFDBC6ABBE543B3D7E /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AFED76C51F3D260F369DAD29 /* Build configuration list for PBXProject "GlassHarbor" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9262A3D9ADC6EB716BAD9113 /* Debug */,
+				2750CBCD3106E6DB15DBA5B6 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CA544FE980C36C8710714761 /* Build configuration list for PBXNativeTarget "Selective Focus iOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4D75E718D4DDA373DE803F2B /* Release */,
+				009171E0AC192155366A286C /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		3B435FF64757BB35C1E684EE /* XCLocalSwiftPackageReference ".." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../..;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		082EAD415085BDBFFB8ACF93 /* HyperBlurMetal */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 3B435FF64757BB35C1E684EE /* XCLocalSwiftPackageReference ".." */;
+			productName = HyperBlurMetal;
+		};
+		DC6029D3AF49BDBF95975F27 /* HyperBlurMetal */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 3B435FF64757BB35C1E684EE /* XCLocalSwiftPackageReference ".." */;
+			productName = HyperBlurMetal;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 71997C0BB7D2AD0B7C9177A3 /* Project object */;
+}

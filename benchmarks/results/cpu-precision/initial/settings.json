@@ -1,0 +1,25 @@
+{
+  "cpus": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "arch": "x86_64",
+  "system": "Linux",
+  "python": "3.13.5",
+  "opencv": "5.1.0",
+  "ipp": true,
+  "opencl": false,
+  "threads": 1,
+  "numpy": "2.6.0",
+  "archive_sha256": "9d0b9c463f6e35b6c62cc6a930ee2224f670b34c1df841a57670f9acf0f6c335",
+  "binary_sha256": {
+    "cpu/libhyperblur.so": "91abdbb5e7500c9e7f31338e3a2288c60ff7247cde2510a18fcdb12e77f1a4d1",
+    "pyramid.so": "a7c96bd500bc4c852e67d23222c43fded5cd98b0257aa61d131d58396be19e4c",
+    "rust.so": "e92f576e79f14d469bd8931cc26c812509d0160368f21e3905dba562b6080ac5",
+    "recursive.so": "c021d9e24d78bbdd04495db7bbf2443284127f1223cc9373e3dd167117963121",
+    "ij.jar": "2e1a09961dfb41cee66ddc821b2577a41a072566ce45a49bae69267099741e20",
+    "PhotoBlur.class": "9c75730416f89d9a7c7a0d247a446a1543512cbbae4013102b90ad19f0f7af5f"
+  }
+}

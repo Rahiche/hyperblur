@@ -43,6 +43,16 @@ benchmarks/video/*.air
 benchmarks/video/*.metallib
 **/__pycache__/
 benchmarks/metal/phase_study
+
+# Local app bundles, large uncompressed working files and test scratch.
+/metal/**/*.app/
+**/.swiftpm/
+**/.build/
+**/xcuserdata/
+**/DerivedData/
+*.mobileprovision
+*.provisionprofile
+.ruff_cache/
 *.app/
 .env
 .env.*

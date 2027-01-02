@@ -1,0 +1,31 @@
+name: hyperblur_metal
+version: 0.1.0
+description: Full-coverage blur for Flutter widgets and images, with a native Metal texture backend on iOS and macOS.
+repository: https://github.com/Rahiche/hyperblur
+environment:
+  sdk: '>=3.13.0 <4.0.0'
+  flutter: '>=3.47.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_shaders: ^0.1.3
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+flutter:
+  plugin:
+    platforms:
+      ios:
+        pluginClass: HyperBlurMetalPlugin
+        sharedDarwinSource: true
+      macos:
+        pluginClass: HyperBlurMetalPlugin
+        sharedDarwinSource: true
+  assets:
+    - shaders/HyperBlur.metal
+    - shaders/transfer.metal
+  shaders:
+    - shaders/reduce.frag
+    - shaders/axis.frag
+    - shaders/grid.frag

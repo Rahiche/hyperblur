@@ -1,4 +1,9 @@
 analyzer:
   exclude:
     - build/**
+    - cpu/**
+    - metal/**
+    - research/**
+    - android/**
+    - ios/**
 include: package:flutter_lints/flutter.yaml

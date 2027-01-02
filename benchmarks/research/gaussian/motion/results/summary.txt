@@ -1,0 +1,71 @@
+Personal comparison with the Gaussian
+neon 01 tie
+rail 01 B (Gaussian)
+rail 02 tie
+sweep 02 tie
+sweep 01 tie
+library 01 B (Gaussian) slight preference - both acceptable
+library 02 tie
+library 04 tie
+rail 04 tie
+sweep 04 tie
+Timed whole calls. Pooled median, p95, maximum in ms and per-photo paired ratio libass native / method
+907331 1920
+default 1.219 1.938 2.623 4.395
+a_4_8 2.366 3.285 3.557 2.303
+tier3 5.823 6.638 7.454 0.93
+ass0 5.447 6.202 6.363 1.0
+ass384 10.089 10.889 10.989 0.539
+a_8_16 0.913 1.527 1.977 5.926
+907331 3840
+default 2.822 3.416 3.654 8.105
+a_4_8 15.034 17.437 25.467 1.526
+tier3 16.771 19.685 74.463 1.369
+ass0 22.711 27.801 32.397 1.0
+ass384 31.983 36.88 41.709 0.712
+a_8_16 4.142 6.612 11.193 5.423
+713471 1920
+default 1.211 1.62 1.628 4.543
+a_4_8 2.414 3.598 7.035 2.224
+tier3 5.684 9.241 20.249 0.971
+ass0 5.403 7.491 59.469 1.0
+ass384 10.115 13.016 28.952 0.534
+a_8_16 0.913 1.487 6.515 6.009
+713471 3840
+default 2.837 3.88 8.554 8.291
+a_4_8 15.553 16.773 23.423 1.534
+tier3 17.197 27.343 33.0 1.359
+ass0 23.223 25.884 35.344 1.0
+ass384 32.477 44.347 53.886 0.711
+a_8_16 4.139 5.519 18.548 5.604
+Step widths across 32 phases. Mean, minimum, maximum and largest center shift in pixels
+32 default 31.992 31.992 31.992 0.0
+32 a_4_8 31.992 31.992 31.992 0.0
+32 tier3 31.992 31.992 31.992 0.0
+32 ass0 31.992 31.992 31.992 0.0
+32 ass384 31.992 31.992 31.992 0.0
+64 default 63.985 63.985 63.985 0.0
+64 a_4_8 63.985 63.985 63.985 0.0
+64 tier3 63.985 63.985 63.985 0.0
+64 ass0 63.967 63.79 63.985 0.167
+64 ass384 63.967 63.79 63.985 0.167
+Loop, method, mean VMAF, mean SSIM, peak temporal error and max RGB error
+library a_4_8 96.22 0.999833 0.263 1.0
+library ass0 93.21 0.999305 0.422 1.0
+library default 94.52 0.999278 0.532 1.0
+library skip 84.55 0.99323 22.008 31.0
+library tier3 97.57 1.0 0.0 0.0
+neon a_4_8 96.89 0.999898 0.238 1.0
+neon ass0 93.86 0.999326 0.399 1.0
+neon default 96.34 0.999754 0.769 1.0
+neon skip 92.3 0.997425 17.688 24.0
+neon tier3 97.75 1.0 0.011 1.0
+rail a_4_8 96.47 0.999743 1.234 1.0
+rail ass0 93.02 0.999605 0.322 1.0
+rail default 95.27 0.999395 1.956 3.0
+rail skip 77.78 0.853113 240.0 158.0
+rail tier3 97.76 1.0 0.003 1.0
+sweep a_4_8 96.98 0.999939 0.284 1.0
+sweep ass384 92.94 0.999261 0.815 1.0
+sweep default 96.58 0.99986 0.614 1.0
+sweep skip 92.23 0.996582 0.84 62.0

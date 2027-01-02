@@ -1,0 +1,10 @@
+end_ 216 method-scene pairs, two launches, all reference hashes and paired gate counts agree
+retest_ 56 method-scene pairs, two launches, all reference hashes and paired gate counts agree
+p12_hb full audit 358 RGB count 217484292
+p12_same8 full audit 358 RGB count 217484292
+z12_hb full audit 358 RGB count 217484292
+z12_hbDot full audit 358 RGB count 217484292
+Total across 386 comparisons for P12 and order 8, excluding tails 594790404
+Gap probes 1110 distinct input hashes, original failures 54
+DCT maximum direct error 1.9024071207240922e-10
+Oracle maximum direct error 5.968558980384842e-13

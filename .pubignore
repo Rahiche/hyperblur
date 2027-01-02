@@ -1,11 +1,20 @@
 # Exclude non-package repo directories & build artifacts from pub.dev archive
 .github/
 apps/
+cpu/
+metal/
+research/
+tools/
+Makefile
 benchmarks/
+native/metal/Smooth/
+native/cpu/
+native/HyperBlurMetal/
 docs/
 doc/assets/
 RESULTS.md
 packages/hyperblur_video_player/
+packages/hyperblur_metal/
 build/
 **/build/
 .dart_tool/

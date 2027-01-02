@@ -1,0 +1,4 @@
+48 2 279 258 target and projected offset (microcodes) -0.15 8.8 6.15 3.24
+48 1 284 259 target and projected offset (microcodes) -0.31 4.8 3.47 2.17
+64 1 360 357 target and projected offset (microcodes) -0.46 4.73 3.81 2.62
+96 2 503 508 target and projected offset (microcodes) 0.26 -2.43 -1.93 -1.55

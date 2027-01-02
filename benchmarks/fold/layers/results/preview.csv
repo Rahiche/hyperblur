@@ -1,0 +1,8 @@
+preview,0,30,2732,2048
+preview,1,60,2732,2048
+preview,2,90,2732,2048
+preview,3,120,2732,2048
+layers,trimOver,135,2732,2048
+layers,shared,150,2732,2048
+layers,priorSharedOver,165,2732,2048
+layers,prior,180,2732,2048

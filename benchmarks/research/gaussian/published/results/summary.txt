@@ -1,0 +1,488 @@
+
+ MAIN
+probes max err 5.968558980384842e-13
+sigma 64 6 frames 149299200 RGB ties within 1e-9 1
+method       medianPSNR  minPSNR    peak         worstEdge    different      misses    ppm   outer   exactFrames    near?    total(first second last source limit)
+default     58.7453023 58.441190  1.118130109   0.3001329      6008154    6008153 40242.366   8496          0/  6   -    0 0 0 0 0
+precise     58.9178600 58.909890  0.500064084   0.2905406         1815       1815    12.157      0          0/  6   -    0 0 0 0 0
+balanced3   58.9178600 58.909890  0.500023210   0.2905406          118        118     0.790      0          0/  6   -    0 0 0 0 0
+rim         58.9178600 58.909890  0.500012850   0.2905406          121        121     0.810      0          0/  6   -    0 0 0 0 0
+tier3       58.9178600 58.909890  0.500003677   0.2905406           79         79     0.529      0          0/  6   yes  0 0 0 0 0
+strip       58.9178600 58.909890  0.499999999   0.2905406            0          0     0.000      0          6/  6   yes  23254 3637 1515 4 0
+wide        58.9178600 58.909890  0.499999999   0.2905406            0          0     0.000      0          6/  6   yes  31055 6018 2760 4 0
+quick       58.9178600 58.909890  0.500000605   0.2905406            2          2     0.013      0          5/  6   yes  13043 1826 450 4 0
+extended    58.9178600 58.909890  0.500001657   0.2905406           32         31     0.208      0          0/  6   yes  13043 1826 0 0 0
+dot         58.9178600 58.909890  0.499999999   0.2905406            0          0     0.000      0          6/  6   yes  23254 3637 1515 1515 0
+plain4      58.9178600 58.909890  0.500000605   0.2905406            8          7     0.047      0          1/  6   yes  23254 3637 1515 0 0
+lsStrip     58.9178600 58.909890  0.499999999   0.2905406            0          0     0.000      0          6/  6   yes  23254 3637 1515 4 0
+lsDot       58.9178600 58.909890  0.499999999   0.2905406            0          0     0.000      0          6/  6   yes  23254 3637 1515 453 0
+vyv2f       50.2624721 48.477861  5.862970984   0.8948114     62584825   62584824 419190.619  78501          0/  6   -    0 0 0 0 0
+vyv5        58.8338875 58.265035  1.472045083   0.3280580      3733139    3733138 25004.407   8633          0/  6   -    0 0 0 0 0
+dct3f       58.8836174 58.862375  0.665648159   0.2910803      2600730    2600730 17419.584   3235          0/  6   -    0 0 0 0 0
+dct5f       58.9159300 58.908829  0.544595115   0.2905737       578388     578387  3874.013    815          0/  6   -    0 0 0 0 0
+dct8        58.9178600 58.909890  0.500006308   0.2905406          199        199     1.333      0          0/  6   -    0 0 0 0 0
+dct10       58.9178600 58.909890  0.500004743   0.2905406          112        112     0.750      0          0/  6   yes  0 0 0 0 0
+dct12       58.9178600 58.909890  0.500002039   0.2905406           79         79     0.529      0          0/  6   yes  0 0 0 0 0
+fftd11      58.9178600 58.909890  0.499999999   0.2905406            0          0     0.000      0          6/  6   yes  0 0 0 0 0
+builtIn     58.9178385 58.909861  0.503940386   0.2905410        63629      63629   426.184     74          0/  6   -    0 0 0 0 0
+accurate    58.9178386 58.909861  0.503940386   0.2905410        63536      63536   425.562     75          0/  6   -    0 0 0 0 0
+micro       58.9178600 58.909890  0.500104073   0.2905406         2093       2092    14.012      4          0/  6   -    0 0 0 0 0
+passes strictly including ties against precise tier3=6 quick=6 strip=6 wide=6 lsStrip=6
+passes strictly including ties against balanced3 tier3=4 quick=6 strip=6 wide=6 lsStrip=6
+passes strictly including ties against dct8 tier3=5 quick=6 strip=6 wide=6 lsStrip=6
+passes strictly including ties against dct10 tier3=4 quick=6 strip=6 wide=6 lsStrip=6
+passes strictly including ties against dct12 tier3=1 quick=6 strip=6 wide=6 lsStrip=6
+passes strictly including ties against fftd11 tier3=0 quick=5 strip=6 wide=6 lsStrip=6
+
+ EXTRA
+sigma 64 6 frames 149299200 RGB ties within 1e-9 see main
+method       medianPSNR  minPSNR    peak         worstEdge    different      misses    ppm   outer   exactFrames    near?    total(first second last source limit)
+strip       58.9178600 58.909890  0.499999999   0.2905406            0          0     0.000      0          6/  6   yes  0 0 0 0 0
+lsStrip     58.9178600 58.909890  0.499999999   0.2905406            0          0     0.000      0          6/  6   yes  0 0 0 0 0
+dct8Dot     58.9178600 58.909890  0.499999999   0.2905406            0          0     0.000      0          6/  6   yes  0 0 0 0 0
+blender     58.7666712 58.486022  1.119641231   0.3039918      5752171    5752171 38527.809   9333          0/  6   -    0 0 0 0 0
+
+ MORE
+probes max err 5.968558980384842e-13
+sigma 64 6 frames 149299200 RGB ties within 1e-9 1
+method       medianPSNR  minPSNR    peak         worstEdge    different      misses    ppm   outer   exactFrames    near?    total(first second last source limit)
+vyv5        58.8892743 58.876332  0.653063108   0.2910902      2273363    2273362 15226.887   2860          0/  6   -    0 0 0 0 0
+dct9        58.9178600 58.909890  0.500005520   0.2905406          131        131     0.877      0          0/  6   yes  0 0 0 0 0
+lsSmall     58.9178600 58.909890  0.500000605   0.2905406            1          1     0.007      0          5/  6   yes  23254 3637 1515 4 0
+lsFast      58.9178600 58.909890  0.500000605   0.2905406            2          2     0.013      0          5/  6   yes  13043 1826 450 4 0
+skip8fast   58.9178600 58.909890  0.500000605   0.2905406            2          2     0.013      0          4/  6   yes  13043 895 895 4 0
+narrow      58.9178600 58.909890  0.500000605   0.2905406            1          1     0.007      0          5/  6   yes  23254 2434 916 4 0
+lsStrip     58.9178600 58.909890  0.499999999   0.2905406            0          0     0.000      0          6/  6   yes  23254 3637 1515 4 0
+
+ VALIDATION
+probes max err 5.400124791776761e-13
+sigma 64 100 frames 46320300 RGB ties within 1e-9 0
+method       medianPSNR  minPSNR    peak         worstEdge    different      misses    ppm   outer   exactFrames    near?    total(first second last source limit)
+rim         58.9237457 58.874872  0.500011634   0.3037002           33         33     0.712      0         77/100   -    0 0 0 0 0
+tier3       58.9237457 58.874872  0.500002409   0.3037002           23         23     0.497      0         84/100   yes  0 0 0 0 0
+strip       58.9237457 58.874872  0.499999995   0.3037002            0          0     0.000      0        100/100   yes  7198 1089 463 2 0
+wide        58.9237457 58.874872  0.499999995   0.3037002            0          0     0.000      0        100/100   yes  9754 1855 813 2 0
+quick       58.9237457 58.874872  0.499999995   0.3037002            0          0     0.000      0        100/100   yes  4068 548 148 2 0
+lsStrip     58.9237457 58.874872  0.499999995   0.3037002            0          0     0.000      0        100/100   yes  7198 1089 463 2 0
+dct8        58.9237457 58.874872  0.500002287   0.3037002           39         39     0.842      1         68/100   -    0 0 0 0 0
+dct10       58.9237457 58.874872  0.500001827   0.3037002           15         15     0.324      1         85/100   -    0 0 0 0 0
+fftd11      58.9237457 58.874872  0.499999995   0.3037002            0          0     0.000      0        100/100   yes  0 0 0 0 0
+
+ TRAIN
+probes max err 5.968558980384842e-13
+sigma 64 200 frames 92640600 RGB ties within 1e-9 0
+method       medianPSNR  minPSNR    peak         worstEdge    different      misses    ppm   outer   exactFrames    near?    total(first second last source limit)
+strip       58.9224208 58.864435  0.499999996   0.3027162            0          0     0.000      0        200/200   yes  14345 2211 980 3 0
+lsStrip     58.9224208 58.864435  0.499999996   0.3027162            0          0     0.000      0        200/200   yes  14345 2211 980 3 0
+wide        58.9224208 58.864435  0.499999996   0.3027162            0          0     0.000      0        200/200   yes  19369 3622 1667 3 0
+narrow      58.9224208 58.864435  0.499999996   0.3027162            0          0     0.000      0        200/200   yes  14345 1484 581 3 0
+lsSmall     58.9224208 58.864435  0.499999996   0.3027162            0          0     0.000      0        200/200   yes  14345 2211 980 3 0
+quick       58.9224208 58.864435  0.499999996   0.3027162            0          0     0.000      0        200/200   yes  8014 1164 278 3 0
+tier3       58.9224208 58.864435  0.500003087   0.3027162           46         46     0.497      0        162/200   yes  0 0 0 0 0
+dct9        58.9224208 58.864435  0.500003070   0.3027162           42         42     0.453      1        166/200   -    0 0 0 0 0
+dct10       58.9224208 58.864435  0.500002159   0.3027162           36         36     0.389      2        170/200   -    0 0 0 0 0
+fftd11      58.9224208 58.864435  0.499999996   0.3027162            0          0     0.000      0        200/200   yes  0 0 0 0 0
+
+ WIDTH
+probes max err 5.684341886080801e-13
+sigma 32 2 frames 12441600 RGB ties within 1e-9 0
+method       medianPSNR  minPSNR    peak         worstEdge    different      misses    ppm   outer   exactFrames    near?    total(first second last source limit)
+rim         58.9086413 58.897615  0.500006526   0.2935544           14         14     1.125      0          0/  2   -    0 0 0 0 0
+tier3       58.9086413 58.897615  0.500002085   0.2935544           11         11     0.884      0          0/  2   yes  0 0 0 0 0
+strip       58.9086413 58.897615  0.499999992   0.2935544            0          0     0.000      0          2/  2   yes  1927 299 299 15 0
+wide        58.9086413 58.897615  0.499999992   0.2935544            0          0     0.000      0          2/  2   yes  2599 510 510 15 0
+quick       58.9086413 58.897615  0.499999992   0.2935544            0          0     0.000      0          2/  2   yes  1074 148 148 15 0
+lsStrip     58.9086413 58.897615  0.499999992   0.2935544            0          0     0.000      0          2/  2   yes  1927 299 299 15 0
+dct8        58.9086413 58.897615  0.500004989   0.2935544           13         13     1.045      0          0/  2   -    0 0 0 0 0
+dct10       58.9086413 58.897615  0.500003377   0.2935544            8          8     0.643      0          1/  2   yes  0 0 0 0 0
+fftd11      58.9086413 58.897615  0.499999992   0.2935544            0          0     0.000      0          2/  2   yes  0 0 0 0 0
+sigma 96 2 frames 12441600 RGB ties within 1e-9 0
+method       medianPSNR  minPSNR    peak         worstEdge    different      misses    ppm   outer   exactFrames    near?    total(first second last source limit)
+rim         58.8968994 58.874493  0.500008339   0.2904105            7          7     0.563      0          0/  2   yes  0 0 0 0 0
+tier3       58.8968994 58.874493  0.500000793   0.2904105            5          5     0.402      0          0/  2   yes  0 0 0 0 0
+strip       58.8968994 58.874493  0.499999964   0.2904105            0          0     0.000      0          2/  2   yes  1966 292 110 0 0
+wide        58.8968994 58.874493  0.499999964   0.2904105            0          0     0.000      0          2/  2   yes  2663 493 207 0 0
+quick       58.8968994 58.874493  0.499999964   0.2904105            0          0     0.000      0          2/  2   yes  1124 134 35 0 0
+lsStrip     58.8968994 58.874493  0.499999964   0.2904105            0          0     0.000      0          2/  2   yes  1966 292 110 0 0
+dct8        58.8968994 58.874493  0.500002483   0.2904105            8          8     0.643      0          1/  2   yes  0 0 0 0 0
+dct10       58.8968994 58.874493  0.500000776   0.2904105            4          4     0.322      0          0/  2   yes  0 0 0 0 0
+fftd11      58.8968994 58.874493  0.499999964   0.2904105            0          0     0.000      0          2/  2   yes  0 0 0 0 0
+
+ CONTROL
+probes max err 5.115907697472721e-13
+sigma 64 2 frames 12441600 RGB ties within 1e-9 0
+method       medianPSNR  minPSNR    peak         worstEdge    different      misses    ppm   outer   exactFrames    near?    total(first second last source limit)
+strip       58.9192369 58.918087  0.499999911   0.2902029            0          0     0.000      0          2/  2   yes  1994 294 124 0 0
+dot         58.9192369 58.918087  0.499999911   0.2902029            0          0     0.000      0          2/  2   yes  1994 294 124 124 0
+wide        58.9192369 58.918087  0.499999911   0.2902029            0          0     0.000      0          2/  2   yes  2661 495 222 0 0
+quick       58.9192369 58.918087  0.499999911   0.2902029            0          0     0.000      0          2/  2   yes  1119 148 35 0 0
+extended    58.9192369 58.918087  0.500000418   0.2902029            4          4     0.322      0          0/  2   yes  1119 148 0 0 0
+skip16      58.9192369 58.918087  0.499999911   0.2902029            0          0     0.000      0          2/  2   yes  1994 1994 124 0 0
+skip8       58.9192369 58.918087  0.499999911   0.2902029            0          0     0.000      0          2/  2   yes  1994 248 248 0 0
+skip8fast   58.9192369 58.918087  0.499999911   0.2902029            0          0     0.000      0          2/  2   yes  1119 67 67 0 0
+coarse      58.9192369 58.918087  0.500000783   0.2902029            5          5     0.402      0          0/  2   yes  1119 0 0 0 0
+narrow      58.9192369 58.918087  0.499999911   0.2902029            0          0     0.000      0          2/  2   yes  1994 195 69 0 0
+plain4      58.9192369 58.918087  0.500000089   0.2902029            1          1     0.080      0          1/  2   yes  1994 294 124 0 0
+lsDot       58.9192369 58.918087  0.499999911   0.2902029            0          0     0.000      0          2/  2   yes  1994 294 124 32 0
+lsStrip     58.9192369 58.918087  0.499999911   0.2902029            0          0     0.000      0          2/  2   yes  1994 294 124 0 0
+lsSmall     58.9192369 58.918087  0.499999911   0.2902029            0          0     0.000      0          2/  2   yes  1994 294 124 0 0
+lsFast      58.9192369 58.918087  0.499999911   0.2902029            0          0     0.000      0          2/  2   yes  1119 148 35 0 0
+fftd12      58.9192369 58.918087  0.499999911   0.2902029            0          0     0.000      0          2/  2   yes  0 0 0 0 0
+fftf11      58.9192368 58.918087  0.500055636   0.2902029          305        305    24.515      0          0/  2   -    0 0 0 0 0
+vyv3        56.4387874 55.997030  1.707870394   0.4382096      2463584    2463584 198011.831   6827          0/  2   -    0 0 0 0 0
+dct3        58.8630922 58.862068  0.627240946   0.2924054       324098     324098 26049.543    827          0/  2   -    0 0 0 0 0
+dct5        58.9191578 58.918003  0.503832649   0.2902067        12006      12006   964.988     35          0/  2   -    0 0 0 0 0
+dct9        58.9192369 58.918087  0.500003609   0.2902029           18         18     1.447      0          0/  2   -    0 0 0 0 0
+dct16       58.9192369 58.918087  0.500000373   0.2902029            5          5     0.402      0          0/  2   yes  0 0 0 0 0
+
+ STRESS
+probes max err 3.126388037344441e-13
+sigma 64 4 frames 24883200 RGB ties within 1e-9 7018908
+method       medianPSNR  minPSNR    peak         worstEdge    different      misses    ppm   outer   exactFrames    near?    total(first second last source limit)
+precise     56.4662917 54.162069  0.500035108   0.4919753      6756846    1896900 76232.157      0          0/  4   -    0 0 0 0 0
+tier3       56.4662916 54.162069  0.500016707   0.4919754      6769943    1909997 76758.496  11017          0/  4   -    0 0 0 0 0
+strip       56.4662917 54.162069  0.500016264   0.4919754      6769576    1909630 76743.747  10971          2/  4   -    9917 2498 669 0 2
+wide        56.4662917 54.162069  0.500016264   0.4919754      6769740    1909794 76750.338  10974          2/  4   -    10571 2644 749 0 2
+quick       56.4662917 54.162069  0.500016264   0.4919754      6769369    1909423 76735.428  10952          2/  4   -    9291 2398 495 0 2
+lsStrip     56.4662917 54.162069  0.500016264   0.4919754      6769576    1909630 76743.747  10971          2/  4   -    9917 2498 669 0 2
+dct8        56.4662930 54.162069  0.500001246   0.4919753      1827265          3     0.121      0          1/  4   yes  0 0 0 0 0
+dct10       56.4662930 54.162069  0.500001246   0.4919753      1809566          3     0.121      0          1/  4   yes  0 0 0 0 0
+fftd11      56.4662930 54.162069  0.500000000   0.4919753      2274867          0     0.000      0          2/  4   yes  0 0 0 0 0
+case method miss different peak ties
+half strip 680802 3818457 0.5000152984418236 4239444
+half dct8 0 1494703 0.5000000000001279 4239444
+half fftd11 0 1942308 0.5000000000001279 4239444
+checker strip 1228828 2951119 0.5000162644325883 2779464
+checker dct8 0 332559 0.5000000000000853 2779464
+checker fftd11 0 332559 0.5000000000000853 2779464
+noise strip 0 0 0.4999999773706776 0
+noise dct8 3 3 0.500001246117094 0
+noise fftd11 0 0 0.4999999773706776 0
+border strip 0 0 0.49999432383175346 0
+border dct8 0 0 0.49999432383175346 0
+border fftd11 0 0 0.49999432383175346 0
+
+TIMING main 37219
+sigma 64 median-of-medians pooled_p95 max median_apply | per-photo ms duck kyoto library neon peaks skyline
+default        2.635    3.221    3.435    2.556 | 2.625 2.630 2.917 2.661 2.639 2.609
+precise       50.311   51.530   51.749   49.654 | 51.523 50.489 50.988 50.087 50.132 49.676
+balanced3     17.899   18.411   18.757   17.492 | 18.035 17.863 17.669 17.935 17.841 18.015
+rim           14.337   14.641   14.739   13.546 | 14.401 14.469 14.273 14.178 14.530 14.060
+tier3         15.838   16.227   16.919   15.081 | 15.842 15.696 15.834 16.034 15.974 15.735
+strip         30.922   32.934   34.110   29.971 | 31.037 31.448 30.357 32.880 30.807 29.782
+wide          39.201   42.410   42.773   38.145 | 39.060 39.635 38.840 41.791 39.343 38.729
+quick         21.716   22.428   22.878   20.760 | 21.789 21.990 20.850 22.417 21.644 20.777
+extended      16.686   17.045   17.130   15.891 | 16.645 16.726 16.611 16.896 16.773 16.634
+dot           40.166   44.071   44.196   39.346 | 39.897 40.947 39.528 44.028 40.435 39.130
+plain4        21.992   22.834   23.284   21.117 | 22.076 22.280 21.909 22.481 21.898 21.857
+lsStrip       26.953   27.683   27.821   25.862 | 27.253 27.029 25.811 27.354 26.878 25.444
+lsDot         37.694   40.079   41.264   36.780 | 37.927 37.461 34.939 39.988 38.300 34.882
+vyv2f         66.126   66.745   74.817   66.070 | 66.097 66.154 65.989 66.319 66.086 66.258
+vyv5         136.494  137.141  137.512  136.341 | 136.197 136.621 136.367 136.701 136.878 135.617
+dct3f         54.174   54.711   56.484   54.130 | 54.288 53.945 54.327 54.059 54.669 54.053
+dct5f         61.503   62.810   71.526   61.467 | 61.624 61.655 61.382 61.641 61.323 61.169
+dct8         161.162  165.208  170.937  161.017 | 161.260 161.063 160.976 161.763 161.625 161.018
+dct10        187.589  193.867  252.121  187.539 | 187.719 187.068 188.052 187.458 186.757 187.934
+dct12        209.369  220.270  274.710  209.317 | 209.480 208.704 210.225 209.258 209.168 210.980
+fftd11       362.437  373.726  417.889  362.360 | 362.980 362.091 362.342 362.532 362.173 362.712
+dot/strip: paired median 1.3073 min 1.2855 max 1.3391
+lsDot/lsStrip: paired median 1.3888 min 1.3536 max 1.4619
+strip/lsStrip: paired median 1.1670 min 1.1388 max 1.2020
+fftd11/strip: paired median 11.7257 min 11.0260 max 12.1788
+fftd11/lsStrip: paired median 13.4356 min 13.2534 max 14.2555
+dct8/tier3: paired median 10.1729 min 10.0889 max 10.2612
+dct10/tier3: paired median 11.8630 min 11.6914 max 11.9440
+dct12/tier3: paired median 13.2499 min 13.0511 max 13.4087
+dct10/strip: paired median 6.0552 min 5.7014 max 6.3103
+balanced3/tier3: paired median 1.1283 min 1.1159 max 1.1449
+
+TIMING main 55783
+sigma 64 median-of-medians pooled_p95 max median_apply | per-photo ms duck kyoto library neon peaks skyline
+default        2.674    2.871    2.989    2.576 | 2.632 2.693 2.663 2.686 2.639 2.743
+precise       50.998   52.388   55.334   50.368 | 51.786 51.192 51.083 50.913 50.766 49.470
+balanced3     17.969   18.493   18.765   17.540 | 17.974 17.906 17.852 18.133 17.964 18.055
+rim           14.432   14.784   15.016   13.653 | 14.477 14.221 14.476 14.370 14.659 14.388
+tier3         15.707   16.022   16.143   14.973 | 15.655 15.715 15.700 15.861 15.900 15.615
+strip         31.077   33.257   33.672   30.101 | 30.588 31.762 30.231 33.206 31.565 29.657
+wide          39.864   42.653   42.814   38.879 | 39.610 40.345 38.804 42.464 40.118 38.778
+quick         21.800   22.502   22.908   20.871 | 21.931 21.821 21.387 22.323 21.778 20.673
+extended      16.649   18.578   18.752   15.836 | 16.654 16.742 16.527 16.959 16.644 16.624
+dot           41.222   45.831   48.662   40.367 | 39.955 42.112 39.216 42.961 42.954 40.333
+plain4        22.475   23.208   23.390   21.546 | 22.379 22.832 22.249 22.935 22.572 22.205
+lsStrip       26.741   28.268   29.143   25.596 | 27.065 27.429 25.438 27.557 26.416 25.833
+lsDot         37.948   41.135   42.082   37.014 | 38.049 37.846 34.305 40.126 38.538 34.731
+vyv2f         66.509   67.409   67.722   66.447 | 66.815 66.485 66.538 66.533 66.021 66.259
+vyv5         137.142  145.340  149.316  136.999 | 136.135 137.206 137.079 136.533 137.619 137.291
+dct3f         54.563   58.725   74.859   54.519 | 54.740 54.423 54.414 54.545 54.626 54.580
+dct5f         61.793   65.910   68.859   61.749 | 61.943 61.612 61.584 62.055 61.644 61.969
+dct8         162.023  184.463  242.655  161.660 | 163.291 161.408 163.709 162.027 161.296 162.018
+dct10        188.303  190.276  191.390  188.254 | 188.425 187.596 188.181 188.738 188.166 188.535
+dct12        209.244  210.758  222.601  209.192 | 209.172 208.255 209.508 209.694 209.002 209.317
+fftd11       363.825  413.265  458.208  363.749 | 365.061 363.486 362.942 364.336 363.635 364.014
+dot/strip: paired median 1.3160 min 1.2938 max 1.3608
+lsDot/lsStrip: paired median 1.3928 min 1.3444 max 1.4589
+strip/lsStrip: paired median 1.1732 min 1.1302 max 1.2050
+fftd11/strip: paired median 11.7273 min 10.9719 max 12.2742
+fftd11/lsStrip: paired median 13.6270 min 13.2211 max 14.2674
+dct8/tier3: paired median 10.3236 min 10.1446 max 10.4307
+dct10/tier3: paired median 11.9617 min 11.8345 max 12.0743
+dct12/tier3: paired median 13.2982 min 13.1450 max 13.4052
+dct10/strip: paired median 6.0606 min 5.6838 max 6.3572
+balanced3/tier3: paired median 1.1413 min 1.1298 max 1.1563
+
+TIMING reuse 37219
+sigma 64 median-of-medians pooled_p95 max median_apply | per-photo ms duck kyoto library neon peaks skyline
+rim           13.791   16.494   17.272   13.791 | 13.534 13.552 13.648 14.007 13.933 13.948
+tier3         15.111   20.216   22.817   15.111 | 15.012 15.035 15.178 16.188 15.173 15.049
+strip         29.988   32.418   34.537   29.988 | 29.903 30.850 29.237 31.972 30.073 28.279
+wide          38.507   44.976   47.734   38.507 | 36.573 38.468 38.545 41.183 38.998 38.034
+dct8         162.159  176.038  199.299  162.159 | 162.253 161.068 160.223 169.734 162.065 162.788
+dct10        188.870  213.793  293.602  188.870 | 188.830 188.911 193.043 197.410 188.746 187.884
+fftd11       363.594  374.385  418.216  363.594 | 363.591 363.598 364.018 365.550 362.938 363.203
+fftd11/strip: paired median 12.1137 min 11.4334 max 12.8433
+dct8/tier3: paired median 10.6970 min 10.4850 max 10.8175
+dct10/tier3: paired median 12.5248 min 12.1946 max 12.7188
+dct10/strip: paired median 6.2955 min 6.1235 max 6.6438
+
+TIMING reuse 55783
+sigma 64 median-of-medians pooled_p95 max median_apply | per-photo ms duck kyoto library neon peaks skyline
+rim           13.641   18.504   22.851   13.641 | 13.674 13.562 13.608 13.591 13.790 17.736
+tier3         15.036   16.522   22.393   15.036 | 14.882 15.017 15.055 15.255 14.944 15.486
+strip         30.106   63.418  173.937   30.106 | 29.277 31.272 29.348 30.719 30.424 29.787
+wide          38.586   40.939   41.878   38.586 | 37.529 39.305 37.303 40.455 38.524 38.648
+dct8         161.467  178.840  179.218  161.467 | 161.347 161.993 161.586 161.647 161.009 160.658
+dct10        188.734  205.148  249.644  188.734 | 188.637 188.223 188.830 189.364 188.248 197.296
+fftd11       365.458  374.916  406.779  365.458 | 364.850 369.293 365.697 365.737 365.218 365.084
+fftd11/strip: paired median 12.1303 min 11.8089 max 12.4620
+dct8/tier3: paired median 10.7535 min 10.3744 max 10.8421
+dct10/tier3: paired median 12.5696 min 12.4130 max 12.7403
+dct10/strip: paired median 6.3109 min 6.0188 max 6.6235
+
+TIMING java None
+sigma 64 median-of-medians pooled_p95 max median_apply | per-photo ms duck kyoto library neon peaks skyline
+builtIn      184.436  190.905  240.631      nan | 184.636 184.402 184.349 185.123 184.319 184.469
+accurate     289.217  293.747  295.069      nan | 289.611 289.170 289.503 289.100 289.264 288.643
+micro        622.277  639.582  694.918      nan | 622.208 622.425 621.759 622.345 622.586 622.181
+
+TIMING extra 2791
+sigma 64 median-of-medians pooled_p95 max median_apply | per-photo ms duck kyoto library neon peaks skyline
+strip         30.953   32.714   33.188      nan | 30.735 31.172 31.533 32.367 30.700 29.854
+lsStrip       26.875   29.074   32.559      nan | 27.004 27.021 25.573 27.664 26.746 25.983
+dct8Dot      212.670  223.190  235.343      nan | 210.636 215.927 210.240 216.038 212.352 212.987
+blender      110.495  154.208  163.109      nan | 109.926 110.029 108.759 110.962 118.283 127.068
+strip/lsStrip: paired median 1.1513 min 1.1382 max 1.2331
+dct8Dot/strip: paired median 6.8852 min 6.6673 max 7.1343
+dct8Dot/lsStrip: paired median 7.9654 min 7.8003 max 8.2212
+
+TIMING extra 7633
+sigma 64 median-of-medians pooled_p95 max median_apply | per-photo ms duck kyoto library neon peaks skyline
+strip         31.087   33.476   33.881      nan | 30.989 31.186 30.305 33.312 31.699 30.023
+lsStrip       27.621   31.617   35.134      nan | 27.121 28.121 26.950 28.415 28.194 27.024
+dct8Dot      215.651  234.127  242.281      nan | 215.568 215.733 212.390 217.593 213.802 217.987
+blender      129.060  160.517  179.253      nan | 130.697 127.423 122.704 152.489 137.778 110.862
+strip/lsStrip: paired median 1.1244 min 1.1090 max 1.1723
+dct8Dot/strip: paired median 6.9370 min 6.5319 max 7.2607
+dct8Dot/lsStrip: paired median 7.7763 min 7.5831 max 8.0664
+
+TIMING more 21307
+sigma 64 median-of-medians pooled_p95 max median_apply | per-photo ms duck kyoto library neon peaks skyline
+vyv5         130.888  132.438  137.784  130.813 | 131.024 130.691 130.715 131.426 130.945 130.831
+dct9         174.913  176.312  176.942  174.863 | 175.596 174.456 174.735 175.414 174.029 175.091
+lsSmall       24.291   24.745   24.757   23.216 | 24.641 24.374 23.316 24.701 24.208 24.148
+lsFast        20.459   20.742   20.853   19.393 | 20.611 20.489 19.165 20.555 20.428 19.587
+skip8fast     23.627   24.338   24.384   22.644 | 23.562 24.026 22.556 23.693 24.065 22.308
+narrow        26.489   31.804   54.937   25.583 | 26.305 26.674 25.427 27.721 26.960 25.588
+lsStrip       26.635   27.673   27.844   25.507 | 26.953 26.475 25.116 27.593 26.795 26.154
+dct9/lsStrip: paired median 6.5521 min 6.3573 max 6.9573
+
+TIMING more 18103
+sigma 64 median-of-medians pooled_p95 max median_apply | per-photo ms duck kyoto library neon peaks skyline
+vyv5         130.970  131.334  131.774  130.903 | 130.743 130.954 131.036 131.256 130.985 130.844
+dct9         175.323  177.107  180.126  175.269 | 175.593 175.999 174.609 175.944 175.054 174.159
+lsSmall       24.384   24.948   25.050   23.260 | 24.649 24.381 22.730 24.559 24.387 23.649
+lsFast        20.186   20.773   20.937   19.085 | 20.553 20.229 19.193 20.252 20.143 19.545
+skip8fast     23.420   24.285   24.294   22.480 | 23.388 23.980 22.460 23.858 23.452 22.435
+narrow        26.308   28.253   28.417   25.387 | 25.998 26.619 25.372 28.224 26.844 25.367
+lsStrip       26.697   27.706   27.745   25.591 | 26.735 26.966 25.623 27.699 26.659 25.498
+dct9/lsStrip: paired median 6.5672 min 6.3519 max 6.8303
+
+TIMING width 37219
+sigma 32 median-of-medians pooled_p95 max median_apply | per-photo ms duck library
+rim            5.009    5.101    5.116    4.669 | 4.996 5.022
+tier3          5.408    5.472    5.474    5.087 | 5.401 5.414
+strip          7.628    7.979    7.982    7.196 | 7.755 7.500
+wide           8.343    8.592    8.597    7.951 | 8.318 8.368
+quick          6.755    6.978    7.052    6.356 | 6.758 6.751
+lsStrip        7.034    7.174    7.219    6.572 | 7.028 7.039
+dct8          36.939   37.002   37.016   36.903 | 36.917 36.961
+dct10         43.195   43.734   43.780   43.151 | 43.055 43.335
+fftd11       101.915  102.170  102.215  101.832 | 101.907 101.922
+strip/lsStrip: paired median 1.0845 min 1.0656 max 1.1034
+fftd11/strip: paired median 13.3648 min 13.1409 max 13.5887
+fftd11/lsStrip: paired median 14.4899 min 14.4796 max 14.5002
+dct8/tier3: paired median 6.8309 min 6.8271 max 6.8347
+dct10/tier3: paired median 7.9877 min 7.9709 max 8.0044
+dct10/strip: paired median 5.6647 min 5.5519 max 5.7776
+sigma 96 median-of-medians pooled_p95 max median_apply | per-photo ms duck library
+rim            4.717    4.890    4.931    3.958 | 4.766 4.667
+tier3          5.173    5.323    5.335    4.456 | 5.103 5.244
+strip          8.613    8.987    9.018    7.541 | 8.331 8.896
+wide          10.084   10.467   10.549    8.997 | 10.025 10.144
+quick          6.522    6.723    6.767    5.446 | 6.593 6.451
+lsStrip        8.233    8.485    8.516    6.976 | 8.073 8.392
+dct8          44.025   47.931   48.506   43.980 | 44.128 43.923
+dct10         51.648   52.109   52.112   51.600 | 51.778 51.518
+fftd11       102.127  102.466  102.561  102.059 | 102.074 102.181
+strip/lsStrip: paired median 1.0460 min 1.0320 max 1.0600
+fftd11/strip: paired median 11.8693 min 11.4864 max 12.2522
+fftd11/lsStrip: paired median 12.4098 min 12.1758 max 12.6437
+dct8/tier3: paired median 8.5118 min 8.3755 max 8.6480
+dct10/tier3: paired median 9.9856 min 9.8238 max 10.1474
+dct10/strip: paired median 6.0032 min 5.7913 max 6.2151
+
+TIMING width 55783
+sigma 32 median-of-medians pooled_p95 max median_apply | per-photo ms duck library
+rim            5.017    5.093    5.113    4.642 | 5.034 5.000
+tier3          5.404    5.509    5.514    5.070 | 5.494 5.314
+strip          7.518    7.748    7.761    7.138 | 7.536 7.500
+wide           8.394    8.558    8.586    8.026 | 8.379 8.408
+quick          6.587    6.831    6.833    6.218 | 6.622 6.552
+lsStrip        6.918    7.090    7.132    6.479 | 6.963 6.874
+dct8          36.810   37.574   37.737   36.774 | 36.703 36.918
+dct10         43.205   43.343   43.369   43.170 | 43.144 43.266
+fftd11       102.359  102.646  102.701  102.293 | 102.413 102.305
+strip/lsStrip: paired median 1.0867 min 1.0824 max 1.0910
+fftd11/strip: paired median 13.6153 min 13.5894 max 13.6412
+fftd11/lsStrip: paired median 14.7962 min 14.7091 max 14.8832
+dct8/tier3: paired median 6.8143 min 6.6810 max 6.9476
+dct10/tier3: paired median 7.9978 min 7.8535 max 8.1422
+dct10/strip: paired median 5.7470 min 5.7249 max 5.7691
+sigma 96 median-of-medians pooled_p95 max median_apply | per-photo ms duck library
+rim            4.701    4.757    4.763    3.970 | 4.725 4.678
+tier3          5.281    5.425    5.426    4.570 | 5.214 5.349
+strip          8.248    8.475    8.479    7.201 | 8.093 8.403
+wide          10.069   10.349   10.365    9.019 | 9.908 10.231
+quick          6.403    6.550    6.563    5.344 | 6.367 6.439
+lsStrip        8.217    8.342    8.362    6.966 | 8.151 8.282
+dct8          44.304   44.521   44.542   44.259 | 44.459 44.150
+dct10         51.486   51.840   51.898   51.440 | 51.665 51.306
+fftd11       101.765  102.663  102.754  101.695 | 101.611 101.919
+strip/lsStrip: paired median 1.0037 min 0.9928 max 1.0146
+fftd11/strip: paired median 12.3422 min 12.1292 max 12.5552
+fftd11/lsStrip: paired median 12.3860 min 12.3066 max 12.4655
+dct8/tier3: paired median 8.3903 min 8.2538 max 8.5269
+dct10/tier3: paired median 9.7504 min 9.5917 max 9.9090
+dct10/strip: paired median 6.2448 min 6.1058 max 6.3838
+
+TIMING control 9087
+sigma 64 median-of-medians pooled_p95 max median_apply | per-photo ms city mountain
+strip          6.726    6.759    6.760    5.979 | 6.754 6.697
+dot            8.305    8.828    8.848    7.747 | 8.768 7.842
+wide           7.838    8.066    8.120    7.092 | 7.872 7.803
+quick          5.431    5.640    5.659    4.668 | 5.551 5.312
+extended       4.542    4.676    4.700    4.017 | 4.603 4.481
+skip16         7.603    8.204    8.283    6.876 | 7.687 7.519
+skip8          7.246    7.433    7.452    6.498 | 7.262 7.229
+skip8fast      5.408    6.069    6.119    4.685 | 5.538 5.277
+coarse         4.377    4.436    4.436    3.831 | 4.364 4.390
+narrow         5.947    6.188    6.222    5.225 | 6.021 5.872
+plain4         5.636    5.771    5.771    4.931 | 5.771 5.502
+lsDot          7.130    7.417    7.447    6.460 | 7.328 6.933
+lsStrip        6.330    6.476    6.488    5.446 | 6.439 6.221
+lsSmall        6.011    6.382    6.423    5.151 | 6.261 5.762
+lsFast         5.172    5.386    5.405    4.325 | 5.330 5.013
+fftd12       158.459  158.718  158.754  158.357 | 158.608 158.309
+fftf11        66.866   66.985   67.002   66.699 | 66.933 66.799
+vyv3          31.209   31.444   31.483   31.135 | 31.280 31.137
+dct3          27.456   28.835   28.932   27.422 | 27.596 27.315
+dct5          31.595   31.790   31.803   31.560 | 31.663 31.528
+dct9          43.701   43.903   43.929   43.659 | 43.619 43.783
+dct16         81.026   81.479   81.555   80.978 | 80.967 81.085
+dot/strip: paired median 1.2346 min 1.1710 max 1.2982
+lsDot/lsStrip: paired median 1.1262 min 1.1143 max 1.1380
+strip/lsStrip: paired median 1.0627 min 1.0488 max 1.0765
+dct9/lsStrip: paired median 6.9058 min 6.7738 max 7.0378
+
+TIMING stress 37219
+sigma 64 median-of-medians pooled_p95 max median_apply | per-photo ms border checker half noise
+precise       17.226   21.167   21.170   16.879 | 13.263 20.188 21.165 14.264
+tier3          4.707    5.051    5.091    4.212 | 4.010 4.937 4.958 4.477
+strip          9.041   11.289   11.362    8.308 | 4.431 11.229 10.565 7.517
+wide           9.774   11.346   11.390    9.039 | 4.877 11.310 10.483 9.065
+quick          7.718   11.705   11.727    6.966 | 4.317 11.687 9.751 5.685
+lsStrip        8.277   11.568   11.701    7.428 | 4.657 11.459 9.365 7.189
+dct8          40.372   40.656   40.679   40.328 | 40.498 40.330 40.180 40.414
+dct10         47.336   47.786   47.899   47.291 | 47.324 47.079 47.347 47.693
+fftd11       101.711  102.072  102.173  101.639 | 101.951 101.631 101.785 101.637
+strip/lsStrip: paired median 1.0128 min 0.9514 max 1.1282
+fftd11/strip: paired median 11.5774 min 9.0507 max 23.0084
+fftd11/lsStrip: paired median 12.5036 min 8.8689 max 21.8908
+dct8/tier3: paired median 8.5981 min 8.1046 max 10.0989
+dct10/tier3: paired median 10.1021 min 9.5352 max 11.8014
+dct10/strip: paired median 5.4130 min 4.1925 max 10.6802
+
+TIMING stress 55783
+sigma 64 median-of-medians pooled_p95 max median_apply | per-photo ms border checker half noise
+precise       17.116   21.238   21.503   16.784 | 12.887 20.436 21.021 13.795
+tier3          4.672    5.000    5.056    4.176 | 4.016 4.955 4.926 4.418
+strip          9.093   11.400   11.528    8.369 | 4.521 11.296 10.600 7.585
+wide           9.768   11.218   11.377    9.045 | 4.877 11.088 10.474 9.061
+quick          7.651   11.541   11.592    6.919 | 4.339 11.499 9.710 5.592
+lsStrip        8.128   11.682   11.720    7.255 | 4.580 11.651 9.160 7.095
+dct8          40.214   40.519   40.549   40.172 | 40.096 40.314 40.269 40.160
+dct10         47.097   47.534   47.810   47.057 | 47.309 47.050 47.077 47.117
+fftd11       101.434  101.949  102.053  101.371 | 101.555 101.865 101.203 101.313
+strip/lsStrip: paired median 1.0281 min 0.9695 max 1.1572
+fftd11/strip: paired median 11.4520 min 9.0182 max 22.4628
+fftd11/lsStrip: paired median 12.6636 min 8.7429 max 22.1758
+dct8/tier3: paired median 8.6327 min 8.1365 max 9.9837
+dct10/tier3: paired median 10.1112 min 9.4960 max 11.7797
+dct10/strip: paired median 5.3264 min 4.1654 max 10.4641
+
+ADDITIONAL CHECKS
+rim wrong center 10 of 10
+tier3 wrong center 10 of 10
+quick wrong center 10 of 10
+strip wrong center 10 of 10
+wide wrong center 10 of 10
+dot wrong center 10 of 10
+lsStrip wrong center 10 of 10
+fallback wrong center 10 of 10
+dct9 wrong center 0 of 10
+dct10 wrong center 0 of 10
+fftd11 wrong center 0 of 10
+64 10311 max errors initial coarse previous strip 4.9050695082542006e-05 8.17668595232135e-06 3.754613260298356e-06 1.3386625141720288e-11 bound 7.61785588345414e-09
+32 1290 max errors initial coarse previous strip 4.877248816881341e-05 1.1795508839895774e-05 1.1795508839895774e-05 1.4970936490499298e-08 bound 5.290877804276783e-07
+96 1271 max errors initial coarse previous strip 4.734694453745192e-05 2.9696521863797898e-06 2.0119358481451854e-06 5.4853899200679734e-12 bound 8.436844021563603e-10
+spatial tests with nonnearest values
+dct3f 1035 max excess over half 0.015369754885682596
+dct5f 2168 max excess over half 0.020189091025429207
+vyv2f 405 max excess over half 0.006680645052227874
+vyv3 1 max excess over half 1.4891747923684306e-07
+vyv5 244238 max excess over half 19.42431309509209
+fftf11 8 max excess over half 1.626508287699835e-05
+factored VYV5 matched 623004 direct bytes
+28 checked intervals. Disagreements strip=0 lsStrip=0 tier3=9 dct10=12 fftd11=0
+strip 310 photo cases 313143300 values 0 different 0 misses
+lsStrip 310 photo cases 313143300 values 0 different 0 misses
+wide 310 photo cases 313143300 values 0 different 0 misses
+tier3 310 photo cases 313143300 values 164 different 164 misses
+dct10 310 photo cases 313143300 values 175 different 175 misses
+fftd11 310 photo cases 313143300 values 0 different 0 misses
+fallback 11123
+main dct9 redo 0 median 175.682 max 176.410 duck 174.553 kyoto 175.295 library 175.860 neon 176.209 peaks 175.754 skyline 175.611
+main fallback redo 0 median 26.883 max 28.753 duck 27.206 kyoto 27.028 library 25.799 neon 28.200 peaks 26.738 skyline 25.979
+main tier3 redo 0 median 15.765 max 16.303 duck 15.734 kyoto 15.573 library 15.624 neon 15.875 peaks 16.004 skyline 15.796
+dct9/fallback median 6.529 min 6.249 max 6.817
+dct9/tier3 median 11.109 min 10.982 max 11.256
+stress fftd11 redo 0 median 100.979 max 101.173 border 101.076 checker 100.882 half 101.125 noise 100.691
+stress fallback redo 6 median 59.032 max 113.274 border 4.582 checker 112.945 half 110.829 noise 7.234
+fallback 35877
+main fallback redo 0 median 26.487 max 27.651 duck 27.299 kyoto 26.564 library 25.437 neon 27.616 peaks 26.410 skyline 25.831
+main dct9 redo 0 median 175.320 max 176.862 duck 175.363 kyoto 176.000 library 174.542 neon 175.278 peaks 175.084 skyline 176.534
+main tier3 redo 0 median 15.800 max 16.086 duck 15.617 kyoto 15.590 library 15.861 neon 16.008 peaks 15.913 skyline 15.739
+dct9/fallback median 6.627 min 6.347 max 6.862
+dct9/tier3 median 11.111 min 10.949 max 11.290
+stress fftd11 redo 0 median 101.718 max 102.217 border 101.571 checker 101.788 half 101.995 noise 101.649
+stress fallback redo 6 median 59.305 max 114.140 border 4.593 checker 113.728 half 111.362 noise 7.248
+timed digests checked, plan counts and score coverage passed

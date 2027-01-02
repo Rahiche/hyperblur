@@ -1,0 +1,113 @@
+{
+  "cpus": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "system": "Linux",
+  "arch": "x86_64",
+  "python": "3.13.5",
+  "numpy": "2.6.0",
+  "opencv": "5.1.0",
+  "ipp": true,
+  "threads": 1,
+  "opencv_optimized": true,
+  "opencl": false,
+  "archive_sha256": "9d0b9c463f6e35b6c62cc6a930ee2224f670b34c1df841a57670f9acf0f6c335",
+  "binary_sha256": {
+    "cpu/libhyperblur.so": "601c0349b56b6084d00bc2aba4ea4a9b158e108505b62a42c272832a6ac64d9b",
+    "blender/blender.so": "985bbabad7fd618bc69c33d6e78376bd1b7632202cfde462ea06258c75d53358",
+    "normalize.so": "cc8d2a8b6295dc8821f3380a7e3f9f0d9765a63edc9e1f66b32da640da2fb8c6"
+  },
+  "settings": {
+    "u8": {
+      "16": [
+        "hb",
+        "fitted",
+        "throughput",
+        "q4",
+        "blender-native",
+        "m8"
+      ],
+      "32": [
+        "hb",
+        "fitted",
+        "throughput",
+        "q8",
+        "blender-native",
+        "m16"
+      ],
+      "48": [
+        "hb",
+        "fitted",
+        "throughput",
+        "q16",
+        "blender-native",
+        "m16",
+        "q8"
+      ],
+      "64": [
+        "hb",
+        "fitted",
+        "throughput",
+        "q16",
+        "blender-native",
+        "m32"
+      ],
+      "96": [
+        "hb",
+        "fitted",
+        "throughput",
+        "q16",
+        "blender-native",
+        "m32"
+      ]
+    },
+    "jpeg": {
+      "16": [
+        "hb",
+        "fitted",
+        "throughput",
+        "q8",
+        "blender-native",
+        "r8",
+        "q4"
+      ],
+      "32": [
+        "hb",
+        "fitted",
+        "throughput",
+        "q8",
+        "blender-native",
+        "m16"
+      ],
+      "48": [
+        "hb",
+        "fitted",
+        "throughput",
+        "q16",
+        "blender-native",
+        "r16",
+        "q8"
+      ],
+      "64": [
+        "hb",
+        "fitted",
+        "throughput",
+        "q16",
+        "blender-native",
+        "r16"
+      ],
+      "96": [
+        "hb",
+        "fitted",
+        "throughput",
+        "q16",
+        "blender-native",
+        "r32"
+      ]
+    }
+  },
+  "generic_check": "area-avx2-fma area-portable 216 in-place cases, max gap 1"
+}

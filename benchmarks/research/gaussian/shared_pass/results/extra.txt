@@ -1,0 +1,3 @@
+station (4467, 3622) 9856591c6fb0f1142438c839ab92c334149160de2ff4c66af109c28d71c3e28e 3c09fb3a0b17641c83a6fcca39c047483236578a3a4f5467f7a6ecdd2e454e6c https://upload.wikimedia.org/wikipedia/commons/e/e2/St_Pancras_railway_station%2C_London%2C_England%2C_GB%2C_IMG_4934_edit.jpg
+road (6000, 4000) e0eb1c5d6bdebdd4e099883d61ec3ec137ac4d29ffa0e90f2e2b4c489dd8cd85 fa6343d5c9a7a786f1dccc8705bab4c06f2e488ad2d6b1704ac5817770ff50c6 https://upload.wikimedia.org/wikipedia/commons/6/66/Autumn_road_%2831590875432%29.jpg
+stream (4000, 6000) f188acb6fac3e30705cd8178bdafb55b28fdd73fe25d96349f9121e8f6d392a1 09567958df5405dcac9cd181a35cd430705c180ea60b95f87f1743ab5f21d93a https://upload.wikimedia.org/wikipedia/commons/3/3d/Stream_in_the_forest_%2830538135020%29.jpg

@@ -9,6 +9,49 @@ permissions:
   contents: read
 
 jobs:
+  native-cpu:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test the C API with and without SIMD
+        run: |
+          for enabled in ON OFF; do
+            dir="build/cpu-$enabled"
+            cmake -S native/cpu -B "$dir" -DCMAKE_BUILD_TYPE=Release \
+              -DHYPERBLUR_SIMD="$enabled" -DBUILD_SHARED_LIBS="$enabled"
+            cmake --build "$dir" --parallel
+            ctest --test-dir "$dir" --output-on-failure
+            "$dir/hyperblur_test" > "$dir/backends.txt"
+            if [ "$enabled" = OFF ]; then
+              grep -q '^area-portable ' "$dir/backends.txt"
+              grep -q '^precise-portable ' "$dir/backends.txt"
+            elif [ "$(uname -m)" = arm64 ]; then
+              grep -q '^area-neon ' "$dir/backends.txt"
+              grep -q '^precise-neon ' "$dir/backends.txt"
+            elif [ -r /proc/cpuinfo ] && grep -qw avx2 /proc/cpuinfo && grep -qw fma /proc/cpuinfo; then
+              grep -q '^area-avx2-fma ' "$dir/backends.txt"
+              grep -q '^precise-avx2-fma ' "$dir/backends.txt"
+            fi
+          done
+      - name: Recompute the CPU photo comparisons
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          python3 -B benchmarks/cpu/photos/verify.py
+          python3 -B benchmarks/cpu/photos/architectures.py
+          python3 -B benchmarks/cpu/photos/plot.py
+          python3 -B benchmarks/cpu/photos/contenders/analyze.py
+          python3 -B benchmarks/cpu/photos/dispatch/analyze.py
+          python3 -B benchmarks/cpu/photos/plot.py --dispatch
+          python3 -B benchmarks/cpu/photos/rematch/results.py
+          python3 -B benchmarks/cpu/photos/rematch/chart.py
+          python3 -B benchmarks/cpu/photos/precision/audit.py
+          python3 -B benchmarks/cpu/photos/precision/chart.py
+          python3 -B benchmarks/cpu/photos/precision/initial.py
+
   package:
     runs-on: ubuntu-latest
     strategy:

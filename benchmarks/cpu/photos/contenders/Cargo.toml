@@ -1,0 +1,16 @@
+[package]
+name = "photo-blur-adapter"
+edition = "2021"
+version = "0.1.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+path = "adapter.rs"
+
+[dependencies]
+libblur = { version = "=0.24.5", features = ["avx512"] }
+
+[profile.release]
+codegen-units = 1
+lto = "thin"

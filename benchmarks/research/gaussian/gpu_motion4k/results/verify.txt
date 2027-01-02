@@ -1,0 +1,9 @@
+FFT agrees at float32 precision with direct spatial filtering at four sigmas.
+Eight constant fields, opaque alpha and a repeat after overwriting unrelated outputs passed on 317 x 153.
+4K 32px stripe reversal, 33 frames, tracked row: peak error and peak error change
+splat32_rt 1 1
+splatTwo_rt 1 1
+splatQuad_rt 1 1
+mps 1 1
+live_rt 13 3
+PNG crops checked against new device runs and fresh reference calculations 594

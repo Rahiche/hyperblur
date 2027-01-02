@@ -1,0 +1,345 @@
+--- experiment.cpp
++++ experiment.cpp
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: MIT
+ #include "area.h"
++#include <type_traits>
++#include <cstring>
+ #include <arm_neon.h>
+ #include <algorithm>
+ #include <array>
+@@ -335,35 +337,7 @@
+     int refine = 0;
+     int budget = 0;
+     float threshold;
+-    __attribute__((noinline)) void fix(Byte *line, int col, int y) {
+-        if (budget <= 0)
+-            return;
+-        budget--;
+-        double e;
+-        double value = (mode & QUERY) ? query(col / 4, y, col % 4)
+-                                      : dual->eval(col / 4, y, col % 4, e, refine == 2);
+-        if ((mode & (PROGRESSIVE | AGAIN)) && srcBudget > 0 &&
+-            std::abs(value - std::floor(value) - .5) < ((mode & LIGHTER) ? .000002 : .000004)) {
+-            srcBudget--;
+-            directCount++;
+-            if (mode & PROGRESSIVE)
+-                value = query(col / 4, y, col % 4, true);
+-            else
+-                value = dual->eval(col / 4, y, col % 4, e, s >= 16, s >= 16);
+-        }
+-        if ((mode & SOURCE) && srcBudget > 0 &&
+-            std::abs(value - std::floor(value) - .5) < ((mode & STRICT) ? .000010 : .000005)) {
+-            srcBudget--;
+-            directCount++;
+-            value = sourcePoint(col / 4, y, col % 4);
+-        }
+-        if ((mode & RETAIN_EDGE) && (col < 4 || col >= 4 * w - 4 || y == 0 || y == h - 1) &&
+-            edgeQueries < 8 && std::abs(value - std::floor(value) - .5) < .000015) {
+-            edgeQueries++;
+-            value = sourcePoint(col / 4, y, col % 4);
+-        }
+-        line[col] = Byte(std::clamp(value + .5, 0., 255.));
+-    }
++#include "decide.h"
+     template <int P, bool check>
+     void packBlock(const float *row, int stride, Byte *out, int ds, int x, int k, int y) {
+         F v[P][4] = {};
+@@ -414,7 +388,7 @@
+                 for (int z = 0; z < 8; z++)
+                     v = std::fma(row[z * stride + x + i], table[k + a][z], v);
+                 if (std::abs(v - std::round(v)) >= threshold)
+-                    fix(out + a * ds, x + i, y + a);
++                    fix(out + a * ds, x + i, y + a, v);
+             }
+     }
+     template <int P, int extra>
+@@ -502,7 +476,7 @@
+                         v += a[m * pitch + x] * table[k + j][m];
+                     b[j * ds + x] = Byte(std::clamp(v + 128.5f, 0.f, 255.f));
+                     if (check && std::abs(std::round(v) - v) >= threshold)
+-                        fix(b + j * ds, x, y + j);
++                        fix(b + j * ds, x, y + j, v);
+                 }
+             y += n;
+         }
+@@ -512,10 +486,15 @@
+         int bytes = w * 4;
+         if (mode & 4096) {
+             refine = (mode & 512) ? 2 : 1;
+-            budget = w * h / 1024 + 80;
++            budget = w * h / 512 + 120;
+             if (mode & 2048) {
+-                threshold = .5f - 3.f / 65536.f;
+-                packMany<4, true, 1>(dst, ds);
++                threshold = .5f - gate / 65536.f;
++                if (gate == 3)
++                    packMany<4, true, 1>(dst, ds);
++                else if (gate == 5)
++                    packMany<4, true, 2>(dst, ds);
++                else
++                    packMany<4, true, 3>(dst, ds);
+             } else {
+                 threshold = .5f - 1.f / 65536.f;
+                 packMany<4, true, 0>(dst, ds);
+@@ -523,7 +502,7 @@
+         } else if (mode & 1024) {
+             refine = (mode & 512) ? 2 : 1;
+             threshold = .5f - ((mode & 2048) ? .000020f : .000045f);
+-            budget = w * h / 1024 + 80;
++            budget = w * h / 512 + 120;
+             packMany<4, true>(dst, ds);
+         } else if (mode & 128)
+             packMany<4>(dst, ds);
+@@ -563,8 +542,8 @@
+     void stats(int *p) {
+         p[0] = edgeQueries;
+         p[1] = directCount + edgeDirect;
+-        p[2] = denseEdge;
+-        p[3] = (mode & (4096 | 1024)) ? w * h / 1024 + 80 - budget : 0;
++        p[2] = trueCount;
++        p[3] = (mode & (4096 | 1024)) ? w * h / 512 + 120 - budget : 0;
+         p[4] = (mode & (4096 | 1024)) && budget == 0;
+     }
+     Experiment(int W, int H, int sigma, int flags)
+@@ -599,7 +578,8 @@
+         image = src;
+         srcStride = ss;
+         srcBudget = w * h / 32768 + 8;
+-        directCount = 0;
++        directCount = trueCount = 0;
++        trace.clear();
+         edgeQueries = edgeDirect = 0;
+         denseEdge = false;
+         auto prev = Steady::now();
+@@ -727,55 +707,14 @@
+ void *build(int w, int h, int s, int id) {
+     if (w < 2 || h < 2 || w > 8192 || h > 8192 || s < 16 || s > 96 || s % 16)
+         return nullptr;
+-    const int wide = s >= 32 ? 512 : 0;
+-    constexpr int project = 1, bare = 2, vectorEdge = 4, filter16 = 8, spline = 16, screen = 64,
+-                  pack4 = 128, three = 2048, gate = 4096, thin = 8192;
+-    const int stream = project | pack4 | (s >= 64 ? filter16 : 0);
+-    const int main = spline | screen | pack4 | wide;
+-    constexpr int kd = 1 << 15, query = 1 << 16, both = 1 << 17, projY = 1 << 18, quick = 1 << 19,
+-                  pair = 1 << 20, center = 1 << 21, source = 1 << 22, rim = 1 << 23, fit = 1 << 25,
+-                  sym = 1 << 26, balance = 1 << 28, prog = 1 << 29, lt = 1 << 30;
+-    const int pre = stream | query | gate, edge = pre | vectorEdge | thin;
+-    const int packed = (main ^ screen) | gate | bare;
+-    const int light = packed | quick;
+-    const int bothSym = pre | both | bare | fit | sym | pair | center;
+-    const int balanced = bothSym | balance;
+-    const int full = light | pair | center;
+-    const int again = s >= 32 ? (1 << 27) : 0;
+-    // Keep the list aligned with NEW in run.py.
+-    const int options[] = {edge | kd,
+-                           edge,
+-                           edge | projY,
+-                           edge | both,
+-                           pre | both | bare,
+-                           pre | projY | bare | source,
+-                           pre | both | bare | fit,
+-                           pre | both | bare | fit | sym,
+-                           bothSym,
+-                           balanced,
+-                           balanced | three | rim,
+-                           balanced | prog | three | rim,
+-                           pre | projY | bare | fit | sym | pair | center,
+-                           pre | projY | bare | fit | sym | pair | center | three,
+-                           packed,
+-                           light,
+-                           light | pair,
+-                           full,
+-                           full | rim,
+-                           full | again,
+-                           full | again | lt,
+-                           full | again | lt | rim,
+-                           full | again | three | rim,
+-                           light | again | lt | rim,
+-                           pre | bare | fit | sym | pair | center,
+-                           balanced | rim,
+-                           full | three | rim,
+-                           pre | projY | bare | fit | sym | pair | center | rim,
+-                           pre | kd | bare | sym | pair | center};
+-    if (id < 0 || id >= int(sizeof(options) / sizeof(int)))
++    constexpr int full = 16 | 128 | 512 | 4096 | 2 | (1 << 19) | (1 << 20) | (1 << 21);
++    constexpr int again = 1 << 27, three = 2048;
++    if (id < 0 || id >= 16 || s < 32)
+         return nullptr;
+     try {
+-        return new hb::Experiment(w, h, s, options[id]);
++        auto *ret = new hb::Experiment(w, h, s, full | again | three);
++        ret->select(id);
++        return ret;
+     } catch (...) {
+         return nullptr;
+     }
+@@ -784,5 +723,6 @@
+ void run(void *p, const uint8_t *x, int ss, uint8_t *y, int ds, double *t) {
+     ((hb::Experiment *)p)->apply(x, ss, y, ds, t);
+ }
++int dump(void *p, double *dst) { return ((hb::Experiment *)p)->dump(dst); }
+ void counters(void *p, int *x) { ((hb::Experiment *)p)->stats(x); }
+ }
+--- spline.h
++++ spline.h
+@@ -24,8 +24,8 @@
+     int coeff(int x) { return std::abs(x) > R ? 0 : c[x + R]; }
+     // Fit the sampled Gaussian to translates of the exact integer analysis
+     // stencil. Banded Cholesky, then restore DC.
+-    std::vector<double> solve(int phase = 0) {
+-        int m = 5 * sigma / 4 + 1, len = 2 * m + 1;
++    std::vector<double> solve(int phase = 0, bool smooth = false) {
++        int m = (smooth ? 8 : 5) * sigma / 4 + (smooth ? 1 : 7), len = 2 * m + 1;
+         constexpr int B = 2 * R / 4;
+         std::vector<double> y(len);
+         std::vector<std::array<double, B + 1>> L(len);
+@@ -41,7 +41,7 @@
+             double b = 0;
+             for (int x = -R; x <= R; x++) {
+                 int u = (i - m) * 4 + x - phase;
+-                if (std::abs(u) <= 5 * sigma)
++                if (smooth || std::abs(u) <= 5 * sigma)
+                     b += coeff(x) * std::exp(-.5 * u * u / (sigma * sigma));
+             }
+             for (int k = std::max(0, i - B); k < i; k++)
+@@ -54,6 +54,15 @@
+                 y[i] -= L[k][k - i] * y[k];
+             y[i] /= L[i][0];
+             tot += y[i];
++        }
++        if (smooth) {
++            tot = 0;
++            for (int i = -5 * sigma; i <= 5 * sigma; i++)
++                tot += std::exp(-.5 * i * i / (sigma * sigma));
++            tot /= scale;
++            for (int j = 0; j < len; j++)
++                if (std::abs((j - m) * 4 - phase) > 5 * sigma)
++                    y[j] = 0;
+         }
+         for (double &d : y)
+             d /= tot;
+@@ -126,8 +135,7 @@
+                     u += vld1q_u32(p + 4 * (2 * R - k));
+                 t = vmlaq_n_u32(t, u, c[k]);
+             }
+-            vst1q_f32(buffer.data() + 4 * (i * py + y),
+-                      vcvtq_n_f32_s32(vreinterpretq_s32_u32(t), 4 * N));
++            vst1q_f32(buffer.data() + 4 * (i * py + y), vreinterpretq_f32_u32(t));
+         }
+     }
+     struct Rule {
+@@ -168,7 +176,7 @@
+     struct Folded {
+         int first, n;
+         double error;
+-        double v[243];
++        double v[272];
+     };
+     void fold(Folded &u, int i, int n, bool wide, bool finer) {
+         int spacing = finer ? 8 : this->spacing;
+@@ -244,7 +252,7 @@
+     std::array<std::vector<float>, 4> fitMasks(int spacing, const std::vector<int> &t,
+                                                Rules &masks8) {
+         const int radius = 3 * (spacing - 1);
+-        int m = (5 * sigma + spacing - 1) / spacing + 1, len = 2 * m + 1;
++        int m = (5 * sigma + spacing - 1) / spacing + 7, len = 2 * m + 1;
+         std::array<std::vector<float>, 4> z;
+         for (int phase = 0; phase < spacing; phase++) {
+             std::vector<std::array<double, 6>> L(len);
+@@ -328,7 +336,7 @@
+                     previous[21 + i + 4 * (j - N / 2)] += wt[j] * coeff(i);
+             fitMasks(8, previous, medium);
+         }
+-        int m = (5 * sigma + spacing - 1) / spacing + 1, len = 2 * m + 1;
++        int m = (5 * sigma + spacing - 1) / spacing + 7, len = 2 * m + 1;
+         auto z = fitMasks(spacing, t, masks8);
+ #ifdef INDEXED
+         for (int i = 0; i < w; i++)
+@@ -366,7 +374,15 @@
+         fill(ny8, ky, by8);
+     }
+     void cascade(float *tmp, int tp) {
+-        auto pass = [&](const float *src, float *dst, int n, int k, int sp, int dp) {
++        auto pass = [&](auto isInteger, const float *src, float *dst, int n, int k, int sp,
++                        int dp) {
++            auto sample = [](const float *p) {
++                auto v = vld1q_f32(p);
++                if constexpr (decltype(isInteger)::value)
++                    return vcvtq_n_f32_s32(vreinterpretq_s32_f32(v), 24);
++                else
++                    return v;
++            };
+             for (int i = 0; i < k; i++) {
+                 const float *p[N + 1];
+                 for (int u = 0; u <= N; u++)
+@@ -374,14 +390,14 @@
+                 for (int j = 0; j < sp; j += 4) {
+                     for (int m = 0; m < 4; m++) {
+                         int c = (m + j) * 4;
+-                        F a = vld1q_f32(p[0] + c) + vld1q_f32(p[N] + c);
+-                        F b = vld1q_f32(p[1] + c) + vld1q_f32(p[N - 1] + c);
+-                        F d = vld1q_f32(p[2] + c);
++                        F a = sample(p[0] + c) + sample(p[N] + c);
++                        F b = sample(p[1] + c) + sample(p[N - 1] + c);
++                        F d = sample(p[2] + c);
+                         F z;
+                         if constexpr (N == 6) {
+-                            d += vld1q_f32(p[4] + c);
++                            d += sample(p[4] + c);
+                             z = vfmaq_n_f32(vfmaq_n_f32(a, b, 6), d, 15);
+-                            z = vfmaq_n_f32(z, vld1q_f32(p[3] + c), 20);
++                            z = vfmaq_n_f32(z, sample(p[3] + c), 20);
+                         } else
+                             z = vfmaq_n_f32(vfmaq_n_f32(a, b, 4), d, 6);
+                         vst1q_f32(dst + 4 * ((m + j) * dp + i), z / float(1 << N));
+@@ -391,15 +407,15 @@
+         };
+ #ifdef DEEP
+         if (spacing == 16) {
+-            pass(buffer.data(), tmp, nx, nx_mid, py, px_mid);
+-            pass(tmp, mid.data(), ny, ny_mid, px_mid, py_mid);
+-            pass(mid.data(), tmp, nx_mid, nx8, py_mid, tp);
+-            pass(tmp, coarser.data(), ny_mid, ny8, tp, py8);
++            pass(std::true_type{}, buffer.data(), tmp, nx, nx_mid, py, px_mid);
++            pass(std::false_type{}, tmp, mid.data(), ny, ny_mid, px_mid, py_mid);
++            pass(std::false_type{}, mid.data(), tmp, nx_mid, nx8, py_mid, tp);
++            pass(std::false_type{}, tmp, coarser.data(), ny_mid, ny8, tp, py8);
+             return;
+         }
+ #endif
+-        pass(buffer.data(), tmp, nx, nx8, py, tp);
+-        pass(tmp, coarser.data(), ny, ny8, tp, py8);
++        pass(std::true_type{}, buffer.data(), tmp, nx, nx8, py, tp);
++        pass(std::false_type{}, tmp, coarser.data(), ny, ny8, tp, py8);
+     }
+     std::vector<float> temp;
+     void blur8(const Kernels &ops, float *out, int kx, int ky) {
+@@ -412,7 +428,7 @@
+            bool again = false)
+         : w(W), h(H), s(T), sigma(S), nx(count(w)), ny(count(h)), px(pitch(nx)), py(pitch(ny)),
+           variance(simple), line(4 * (4 * nx + 2 * R + 16)), buffer(4 * size_t(px) * py) {
+-        if (!lean || S == 16 || (again && S < 64))
++        if (!lean || S == 16)
+             for (int z = 0; z < 4; z++)
+                 initRule(z);
+ #ifdef INDEXED
+@@ -455,6 +471,7 @@
+             horizontal(y);
+         }
+     }
++#include "strip.h"
+     void blur(const Kernels &ops, float *out, int kx, int ky) {
+         ops.filter(buffer.data(), py, work.data(), kx, bx);
+         ops.filter(work.data(), kx, out, ky, by);
+--- pairs.h
++++ pairs.h
+@@ -43,7 +43,7 @@
+     for (int k = 0; k < 16; k++)
+         for (int j = 0; j < 4; j++)
+             if (std::abs(std::round(v[k][j]) - v[k][j]) >= threshold)
+-                fix(out + k * ds, x + j, y + k);
++                fix(out + k * ds, x + j, y + k, v[k][j]);
+ }
+ template <bool centered, int extra = 0>
+ __attribute__((always_inline)) inline void pair16(const float *row, int pitch, Byte *out, int ds,

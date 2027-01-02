@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HyperBlur · 4K motion</title>
+<style>
+*{box-sizing:border-box}body{background:#101114;color:#f6f7f9;margin:0;font:15px -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;letter-spacing:-.01em}main{width:min(1440px,94vw);margin:auto;padding:3.5vh 0 4vh}header,.bar,.actions,.player,nav,.logo,.group{display:flex;gap:10px;align-items:center;flex-wrap:wrap}header,.bar{justify-content:space-between}.logo{font-weight:630;font-size:18px;letter-spacing:-.04em}.logo i{display:inline-block;width:26px;height:26px;background:radial-gradient(circle at 35% 65%,#fcf9e7 3%,#aef2da 19%,#72b7ed 48%,#5834cc 73%);border-radius:50%}small,.note,footer{color:#aaaeb8;font-size:13px;line-height:1.5}h1{font-size:clamp(25px,3vw,43px);letter-spacing:-.045em;font-weight:560;margin:3.9vh 0 4px}.note{font-size:15px}nav{margin:2.6vh 0 1.7vh}button,select{font:inherit;color:inherit;cursor:pointer;background:#23252b;padding:10px 16px;border:1px solid #373940;border-radius:10px}button:hover,select:hover{background:#30323a}button[aria-pressed=true]{background:#d0f6e9;color:#163b33;border-color:transparent}.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;position:relative}.pane{position:relative;overflow:hidden;border-radius:15px;background:#07080c;min-width:0}canvas{display:block;width:100%;height:auto;cursor:zoom-in}.tag{position:absolute;left:13px;top:13px;border:1px solid #ffffff32;border-radius:9px;padding:7px 12px;background:#14151bbc;pointer-events:none;backdrop-filter:blur(12px);font-size:14px;font-weight:540}.player{margin:14px 0;gap:14px}.player input{flex:1;accent-color:#b2eed9;min-width:65px}.player button{font-size:14px}.player #play{background:#efefef;color:#16191b;width:82px}.actions{justify-content:center;margin:3.5vh 0 2vh}.actions button{padding:12px 20px}.actions #reveal{border-color:#88a39e;color:#cef6e7}footer{text-align:center}.meta{font-variant-numeric:tabular-nums;color:#b6bdc9;font-size:13px}#status{position:absolute;inset:0;background:#13151cf0;align-items:center;justify-content:center;display:flex;z-index:2;letter-spacing:.02em;border-radius:15px}#status[hidden]{display:none}#details{color:#d4f8ef;text-align:center;font-size:16px;min-height:1.35em;line-height:1.5}#test{font-size:14px}.spacer{flex:1}.divider{margin-left:8px;font-weight:400;color:#989da9}.single .pane{display:none}.single .visible{display:block;grid-column:1/3;width:min(100%,100vh);margin:auto}.single canvas{cursor:zoom-out}@media(max-width:760px){main{padding-top:16px}.note{font-size:13px}nav{gap:6px}.pair:not(.single){grid-template-columns:1fr}.actions{gap:5px}.actions button,button,select{padding:8px 10px;font-size:13px}.logo{font-size:17px}.player{gap:6px}h1{margin-top:18px}.tag{padding:4px 8px}}
+a{color:#bcf7ea;text-decoration:none}#pair:not(.single) .pane{display:flex;justify-content:center;align-items:center}#pair:not(.single) canvas{flex:none}#pair.single .visible{width:min(100%,110vh)}.pair:not(.single){margin:auto}.player{margin-top:18px}
+</style>
+<main>
+<header><div class="logo"><i></i>HyperBlur<span class="divider">4K motion</span></div><small>3840 × 2160 &nbsp; / &nbsp; lossless playback</small></header>
+<h1>Which looks smoother?</h1><div class="note">Watch the edges as they move. One side is a Gaussian reference.</div>
+<nav id="scenes"><button data-scene="library">Library</button><button data-scene="rail">Fine lines</button><button data-scene="london">London</button><span class="spacer"></span><label for="test" class="meta">Comparison</label><select id="test"><option value="c_4_16_-8">01</option><option value="c_2_16_-8">02</option><option value="a_4_8">03</option><option value="default">04</option><option value="t_4_16_-8">05</option></select></nav>
+<div class="pair" id="pair">
+<div class="pane"><canvas id="A" width="1280" height="720"></canvas><div class="tag" id="tagA">A</div></div>
+<div class="pane"><canvas id="B" width="1280" height="720"></canvas><div class="tag" id="tagB">B</div></div>
+<div id="status">Preparing both views…</div></div>
+<div class="player"><button id="play">Pause</button><input type="range" id="pos" aria-label="Frame" min="0" max="63" value="0"><span class="meta" id="readout">σ 64</span><button aria-pressed="false" id="slow">½ speed</button><button aria-pressed="false" id="src">Original</button></div>
+<div class="actions"><button data-pick="A">Prefer A</button><button data-pick="tie">No difference</button><button data-pick="B">Prefer B</button><button id="reveal">Reveal</button></div><div id="details" aria-live="polite"></div>
+<footer><span id="size"></span> · Space pauses · Arrows step · Click a view to zoom<br>Synchronized crops from full 4K renders. Playback is precomputed. <a target="_blank" id="fullA">Full frame A ↗</a> &nbsp; <a target="_blank" id="fullB">Full frame B ↗</a></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id), N=64, titles={gauss:"Gaussian",default:"HyperBlur Default",a_4_8:"HyperBlur · finer grid","c_4_16_-8":"HyperBlur · Cascade 4","c_2_16_-8":"HyperBlur · Cascade 2","t_4_16_-8":"HyperBlur · Smooth"};
+let scene="library",side=[],data={},loaded=false,gen=0,clock=0,last=0,slow=false,src=false,playing=true,frame=0,choice="",opened=false;
+const panes=Array.from(document.querySelectorAll(".pane")),ctx=[$("A"),$("B")].map(c=>c.getContext("2d",{alpha:false}));
+function show(){
+ if(!loaded)return;
+ const u=clock%(2*(N-1));frame=Math.round(Math.min(u,2*(N-1)-u));
+ for(let i=0;i<2;i++){let key=src?"source":side[i],slide=key==="source"||key==="gauss";let img=data[key][slide?0:frame];ctx[i].drawImage(img,slide?frame:0,0,1280,720,0,0,1280,720);}
+ $("pos").value=frame;$("readout").textContent="σ "+64;
+}
+function pressed(button,val){button.setAttribute("aria-pressed",String(val))}
+function resize(){
+ let w=1280/window.devicePixelRatio;
+ $("pair").style.maxWidth=$("pair").classList.contains("single")?"":"min(100%, "+(2*w+10)+"px)";
+ for(let can of document.querySelectorAll("canvas"))can.style.width=$("pair").classList.contains("single")?"100%":w+"px";
+ $("size").textContent=$("pair").classList.contains("single")?"Enlarged":"1 image pixel per display pixel";
+}
+window.addEventListener("resize",resize);
+function labels(){
+ ["A","B"].forEach((k,i)=>$("full"+k).href="assets/"+scene+"/"+(src?"source":side[i])+"/full.png");
+
+ ["A","B"].forEach((k,i)=>$("tag"+k).textContent=src?"Original":k+(opened?"  ·  "+titles[side[i]]:""));
+ $("reveal").textContent=opened?"Shuffle again":"Reveal";
+ $("details").textContent=opened?(choice==="tie"?"No difference spotted.":choice?"You preferred "+titles[side[choice==="A"?0:1]]+".":"A is "+titles[side[0]]+". B is "+titles[side[1]]+"."):"";
+ for(let el of document.querySelectorAll("[data-pick]")) pressed(el,choice===el.dataset.pick);
+ pressed($("src"),src);pressed($("slow"),slow);
+}
+function play(value){playing=value;$("play").textContent=value?"Pause":"Play";last=0}
+function zoom(pane){let enable=pane&&!$("pair").classList.contains("single");$("pair").classList.toggle("single",!!enable);panes.forEach(p=>p.classList.toggle("visible",enable&&p===pane));resize()}
+async function load(){
+ const id=++gen;loaded=false;data={};opened=false;src=false;choice="";zoom(null);
+ $("status").hidden=false;$("status").textContent="Preparing both views…";
+ for(let el of document.querySelectorAll("[data-scene]"))pressed(el,scene===el.dataset.scene);
+ const label=$("test").value;
+ side=["gauss",label];if(crypto.getRandomValues(new Uint8Array(1))[0]&1)side.reverse();labels();
+ let images={};const jobs=[];
+ for(let a of [...side,"source"]){images[a]=[];for(let i=0;i<(a==="source"||a==="gauss"?1:N);i++)jobs.push([a,i]);}
+ let done=0;
+ async function worker(){while(id===gen&&jobs.length){const [a,i]=jobs.shift();let img=new Image();img.src="assets/"+scene+"/"+a+"/"+i+".png";await img.decode();if(id!==gen)return;images[a][i]=img;done++;if(done%24===0)$("status").textContent="Preparing both views · "+Math.round(done*100/(N+2))+"%";}}
+ try{await Promise.all(Array.from({length:8},worker));}catch(e){if(id===gen)$("status").textContent="Couldn’t load the frames. Select another comparison.";return;}
+ if(id!==gen)return;data=images;loaded=true;clock=0;$("status").hidden=true;play(true);show();
+}
+function animate(t){if(loaded&&playing){if(last)clock+=(t-last)*(slow?.03:.06);show();last=t}requestAnimationFrame(animate)}
+for(let el of document.querySelectorAll("[data-scene]"))el.onclick=()=>{scene=el.dataset.scene;load()};
+$("test").onchange=load;$("play").onclick=()=>play(!playing);
+$("pos").oninput=()=>{play(false);clock=+$("pos").value;show()};
+$("slow").onclick=()=>{slow=!slow;labels()};
+$("src").onclick=()=>{src=!src;labels();show()};
+for(let el of document.querySelectorAll("[data-pick]"))el.onclick=()=>{if(!loaded)return;choice=el.dataset.pick;opened=true;src=false;labels();show()};
+$("reveal").onclick=()=>{if(opened){load();return}opened=true;src=false;labels();show()};
+panes.forEach(p=>p.onclick=()=>zoom(p));
+document.addEventListener("keydown",e=>{if(e.target.tagName==="SELECT")return;if(e.code==="Space"){e.preventDefault();play(!playing)}if(e.key==="Escape")zoom(null);if(["ArrowLeft","ArrowRight"].includes(e.key)){e.preventDefault();play(false);clock=Math.max(0,Math.min(N-1,frame+(e.key==="ArrowLeft"?-1:1)));show()}});
+const view=new URLSearchParams(location.search);scene=view.get("scene")||"library";$("test").value=view.get("test")||"c_4_16_-8";load();requestAnimationFrame(animate);
+</script></html>

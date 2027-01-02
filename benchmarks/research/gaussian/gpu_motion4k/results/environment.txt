@@ -1,0 +1,23 @@
+ProductName:		macOS
+ProductVersion:		26.3
+BuildVersion:		25D5087f
+Apple M3
+hw.memsize: 8589934592
+Xcode 16.4
+Build version 16F6
+Apple metal version 32023.620 (metalfe-32023.620)
+Target: air64-apple-darwin25.3.0
+Apple clang version 17.0.0 (clang-1700.0.13.5)
+3.14.3 2.6.0 1.18.1 13.0.0
+aaef724ef15c662201409b1190ab0ba4126c1009
+7c9707bc7521a0ce97c955251510b184230323f1af7f295d0653fcdde24a7eb5  ../../../metal/phase_study.metal
+8be90a2b67b1f950a6f87ac35c1781024e1426337534f486652164bfd6b4d916  ../../../metal/shaders.metal
+e978dd9ab7d3b682bbe3273b9213df5740cdfd093f8eff280597077ba65d3eee  ../../../metal/verify_final.mm
+17980cfe83e7ba62296b1b25c33bae6862eae1e18c284d990db11b091c74387e  ../../../weave/architecture/tiles.metal
+a2461b32d99abe69a44e4c703dd361cad49e6e449b325315e2bbcf205acb3a4c  ../../../weave/impeller/pass.metal
+fcee0db564f93d90989ca840252fe74123141d71de4055a0af25b8234c8879fb  library.rgba
+9ba176bb9a4e60e1db97c3f0523d4be6b2737f283dc7d4611fdbeaf1a689a1f5  neon.rgba
+800d76d65b049b2020b109e2494bbfbef797bb4ba9f73898cd655d4d0d217520  skyline.rgba
+989503d42e9cf2b5878c78eeafea85472a7ebdc924a62bc177664b6b8b188018  duck.rgba
+f01a679cc67057e9f4d7e39f08b8ca2b69af5282d756fbd2aaf9a3e17899b6e7  peaks.rgba
+a0b6cf7c0569ceb5a14645c5286e361c3f26932c9e9a5869e66b5033ebb1ca06  kyoto.rgba

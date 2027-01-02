@@ -1,0 +1,11 @@
+# Preserve the recorded line endings for archived measurements and proof manifests.
+/cpu/** -text
+/metal/** -text
+/research/** -text
+/benchmarks/results/** -text
+/benchmarks/fold/**/results/** -text
+/benchmarks/fold/results/** -text
+/benchmarks/research/** -text
+/apps/metal_lab/results/** -text
+/native/HyperBlurMetal/Bench/Results/** -text
+/packages/hyperblur_metal/results/** -text

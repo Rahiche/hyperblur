@@ -2,7 +2,7 @@
 
 **On one Apple M3, reconstructing 16 adjacent pixels as a ramp cut full 4K CPU time from 6.48 to 2.13 ms.** Both paths used the original complementary sampler and the same residual. Curvature correction improved the ramp's accuracy at almost the same cost as plain interpolation. Across all eight outputs, the fitted version differed from direct cubic by at most one 8-bit level. It still failed on a texture aligned to the sparse sampler.
 
-This is a standalone, single-threaded C++ experiment. A [separate x86-64 replication](#linux-and-windows-on-x86-64) tests the same reconstruction on Google Compute Engine. It measures CPU access to already resident pixels. The Flutter package does not invoke this executable. No claim of historical priority is made for spline approximation, fixed-point interpolation or the use of SIMD.
+This is a standalone, single-threaded C++ experiment. A [separate x86-64 replication](#linux-and-windows-on-x86-64) tests the same reconstruction on Google Compute Engine. It measures CPU access to already resident pixels. The Flutter package does not invoke this executable. 
 
 ## Reproduce the Apple Silicon run
 

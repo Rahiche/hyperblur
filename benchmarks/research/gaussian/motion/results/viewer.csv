@@ -1,0 +1,11 @@
+scene,comparison,decision
+neon,01,tie
+rail,01,B (Gaussian)
+rail,02,tie
+sweep,02,tie
+sweep,01,tie
+library,01,B (Gaussian) slight preference - both acceptable
+library,02,tie
+library,04,tie
+rail,04,tie
+sweep,04,tie

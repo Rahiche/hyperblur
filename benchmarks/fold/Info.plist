@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+<key>CFBundleIdentifier</key><string>org.hyperblur.FoldLab</string>
+<key>CFBundleName</key><string>Fold Lab</string>
+<key>CFBundleExecutable</key><string>FoldLab</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleShortVersionString</key><string>1.0</string>
+<key>CFBundleIcons~ipad</key>
+<dict><key>CFBundlePrimaryIcon</key>
+<dict><key>CFBundleIconFiles</key><array><string>Icon76</string><string>Icon152</string><string>Icon167</string></array></dict>
+</dict>
+<key>MinimumOSVersion</key><string>17.0</string>
+<key>UIDeviceFamily</key><array><integer>2</integer></array>
+<key>UILaunchScreen</key><dict/>
+<key>CADisableMinimumFrameDurationOnPhone</key><true/>
+<key>UISupportedInterfaceOrientations</key>
+<array>
+<string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string>
+<string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationPortraitUpsideDown</string>
+</array>
+</dict>
+</plist>

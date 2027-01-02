@@ -1,0 +1,113 @@
+{
+  "cpus": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "system": "Linux",
+  "arch": "aarch64",
+  "python": "3.13.5",
+  "numpy": "2.6.0",
+  "opencv": "5.1.0",
+  "ipp": false,
+  "threads": 1,
+  "opencv_optimized": true,
+  "opencl": false,
+  "archive_sha256": "9d0b9c463f6e35b6c62cc6a930ee2224f670b34c1df841a57670f9acf0f6c335",
+  "binary_sha256": {
+    "cpu/libhyperblur.so": "0540f2b9fd7da11d999b17292971a247210a80e51c821ee28c91e90a3a9d188b",
+    "blender/blender.so": "5987222aa96d5c54c866138ff27344499de2032fff85cf638708bdb5082e2a50",
+    "normalize.so": "7e760185239bea2883089a682b41825fb33f504214fa98991c33a04da1b614cc"
+  },
+  "settings": {
+    "u8": {
+      "16": [
+        "hb",
+        "fitted",
+        "throughput",
+        "q4",
+        "blender-native",
+        "m8"
+      ],
+      "32": [
+        "hb",
+        "fitted",
+        "throughput",
+        "q8",
+        "blender-native",
+        "m16"
+      ],
+      "48": [
+        "hb",
+        "fitted",
+        "throughput",
+        "q16",
+        "blender-native",
+        "m16",
+        "q8"
+      ],
+      "64": [
+        "hb",
+        "fitted",
+        "throughput",
+        "q16",
+        "blender-native",
+        "m32"
+      ],
+      "96": [
+        "hb",
+        "fitted",
+        "throughput",
+        "q16",
+        "blender-native",
+        "m32"
+      ]
+    },
+    "jpeg": {
+      "16": [
+        "hb",
+        "fitted",
+        "throughput",
+        "q8",
+        "blender-native",
+        "r8",
+        "q4"
+      ],
+      "32": [
+        "hb",
+        "fitted",
+        "throughput",
+        "q8",
+        "blender-native",
+        "m16"
+      ],
+      "48": [
+        "hb",
+        "fitted",
+        "throughput",
+        "q16",
+        "blender-native",
+        "r16",
+        "q8"
+      ],
+      "64": [
+        "hb",
+        "fitted",
+        "throughput",
+        "q16",
+        "blender-native",
+        "r16"
+      ],
+      "96": [
+        "hb",
+        "fitted",
+        "throughput",
+        "q16",
+        "blender-native",
+        "r32"
+      ]
+    }
+  },
+  "generic_check": "area-neon area-portable 216 in-place cases, max gap 1"
+}

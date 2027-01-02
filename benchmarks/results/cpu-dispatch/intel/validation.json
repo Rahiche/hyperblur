@@ -1,0 +1,112 @@
+[
+  {
+    "sigma": 16,
+    "mode": "hb",
+    "grid": [
+      4,
+      4
+    ],
+    "max": 1,
+    "mean": 0.0036778256586199294,
+    "backend": "area-avx2-fma"
+  },
+  {
+    "sigma": 16,
+    "mode": "throughput",
+    "grid": [
+      4,
+      4
+    ],
+    "max": 1,
+    "mean": 0.0036778256586199294,
+    "backend": "area-avx2-fma"
+  },
+  {
+    "sigma": 32,
+    "mode": "hb",
+    "grid": [
+      8,
+      8
+    ],
+    "max": 1,
+    "mean": 0.003728419174382716,
+    "backend": "area-avx2-fma"
+  },
+  {
+    "sigma": 32,
+    "mode": "throughput",
+    "grid": [
+      8,
+      8
+    ],
+    "max": 1,
+    "mean": 0.003728419174382716,
+    "backend": "area-avx2-fma"
+  },
+  {
+    "sigma": 48,
+    "mode": "hb",
+    "grid": [
+      8,
+      8
+    ],
+    "max": 1,
+    "mean": 0.003992797205687831,
+    "backend": "area-avx2-fma"
+  },
+  {
+    "sigma": 48,
+    "mode": "throughput",
+    "grid": [
+      16,
+      16
+    ],
+    "max": 1,
+    "mean": 0.0036571576692019402,
+    "backend": "area-avx2-fma"
+  },
+  {
+    "sigma": 64,
+    "mode": "hb",
+    "grid": [
+      16,
+      16
+    ],
+    "max": 1,
+    "mean": 0.004042098972111993,
+    "backend": "area-avx2-fma"
+  },
+  {
+    "sigma": 64,
+    "mode": "throughput",
+    "grid": [
+      16,
+      16
+    ],
+    "max": 1,
+    "mean": 0.004042098972111993,
+    "backend": "area-avx2-fma"
+  },
+  {
+    "sigma": 96,
+    "mode": "hb",
+    "grid": [
+      16,
+      16
+    ],
+    "max": 1,
+    "mean": 0.0040382237240961195,
+    "backend": "area-avx2-fma"
+  },
+  {
+    "sigma": 96,
+    "mode": "throughput",
+    "grid": [
+      16,
+      32
+    ],
+    "max": 1,
+    "mean": 0.004144147169863316,
+    "backend": "area-avx2-fma"
+  }
+]

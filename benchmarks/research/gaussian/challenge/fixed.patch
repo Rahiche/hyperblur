@@ -1,0 +1,30 @@
+--- experiment.cpp
++++ experiment.cpp
+@@ -340,9 +340,10 @@
+             return;
+         budget--;
+         double e;
++        // Additional fixed-resolution control at sigma 64 only.
+         double value = (mode & QUERY) ? query(col / 4, y, col % 4)
+-                                      : dual->eval(col / 4, y, col % 4, e, refine == 2);
+-        if ((mode & (PROGRESSIVE | AGAIN)) && srcBudget > 0 &&
++                                      : dual->eval(col / 4, y, col % 4, e, refine == 2, mode & 256);
++        if (!(mode & 256) && (mode & (PROGRESSIVE | AGAIN)) && srcBudget > 0 &&
+             std::abs(value - std::floor(value) - .5) < ((mode & LIGHTER) ? .000002 : .000004)) {
+             srcBudget--;
+             directCount++;
+@@ -771,7 +772,13 @@
+                            balanced | rim,
+                            full | three | rim,
+                            pre | projY | bare | fit | sym | pair | center | rim,
+-                           pre | kd | bare | sym | pair | center};
++                           pre | kd | bare | sym | pair | center,
++                           full | again | 256 | rim,
++                           full | again | 256 | three | rim,
++                           bothSym | three | rim,
++                           bothSym | rim};
++    if (id >= 29 && s != 64)
++        return nullptr;
+     if (id < 0 || id >= int(sizeof(options) / sizeof(int)))
+         return nullptr;
+     try {
