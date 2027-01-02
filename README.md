@@ -1,8 +1,38 @@
 # HyperBlur
 
-Approximate wide-radius blur and frosted glass for Flutter. Capture one background, filter it at a reduced resolution and draw the result behind several panels. For many shapes with the same style, `HyperBlurPanelGroup` clips a single draw to their union.
+HyperBlur reuses filtered backgrounds across panels, blur strengths and video frames. It targets three costs that matter in a renderer — how long a frame takes, what detail the blur loses, and how much memory it uses.
+
+## Choose a project
+
+| Project | What to use it for | What we measured |
+|---|---|---|
+| [HyperBlurMetal](metal/README.md) | Blur Apple GPU textures, apply a focus mask or draw multiple layers | [GPU time for one texture](apps/metal_lab/results/Measurements.md) · [Layered scenes on iPad](benchmarks/fold/layers/RESULTS.md) |
+| [HyperBlur CPU](cpu/README.md) | Process decoded images with C++ or the C API | [Throughput by processor](benchmarks/results/cpu-dispatch/README.md) · [Pixel accuracy](benchmarks/results/cpu-precision/README.md) · [JPEG costs](cpu/jpeg/experiment/README.md) |
+| [HyperBlur Research](research/README.md) | Test sampling methods and choose how much work to cache | [Storage versus GPU time](research/levels/Level%20Lab%20120%20-%20iPad/Research/Findings.md) · [Filter controls](benchmarks/research/gaussian/cpu_controls/README.md) |
+
+## Where it helps
+
+- **Multiple surfaces.** Sharing one full-size canvas increased app cadence from 17.7–18.0 to 34.2–34.6 frames/s in the [Galaxy A05s changing-feed test](RESULTS.md#735-flutter-when-the-whole-feed-changes). The blur filter stayed the same.
+- **Image quality.** [Precise](benchmarks/results/cpu-precision/README.md) met the ImageJ comparison criteria for all 1,500 photo and strength pairs. Default met those same criteria in 9 cases. Choose the mode to match the acceptable error.
+- **Storage.** On the [M1 iPad Pro](research/levels/Level%20Lab%20120%20-%20iPad/Research/Findings.md), storing four fields instead of six saved a third of the field memory at equal precision. With a 1,040-wide grid the 1080p pass improved from 5.376 to 4.444 ms. At 4K it slowed from 8.677 to 8.792 ms.
+
+[Results by workload](research/overview.md) · [Detailed benchmarks](RESULTS.md) · [Reproduction instructions](research/README.md#verify-the-results)
+
+Use `make check` to verify saved files, `make replay` to rerun analyses and `make pixels` to check the original CPU outputs. These commands run offline with Python 3.10+ and Bash.
+
+## Flutter
+
+The repository root remains the Flutter package. Capture one background, filter it at a reduced resolution and draw the result behind several panels. For many shapes with the same style, `HyperBlurPanelGroup` clips a single draw to their union.
 
 [Usage](doc/USAGE.md) · [Performance results](https://github.com/Rahiche/hyperblur/blob/main/RESULTS.md) · [Measurements](doc/BENCHMARKS.md) · [4K and 1080p recordings](https://rahiche.github.io/hyperblur/demos.html) · [WebGL preview](https://rahiche.github.io/hyperblur/) · [Changelog](CHANGELOG.md)
+
+[Use Metal Lab in Flutter](packages/hyperblur_metal) · Display a reusable Metal texture on Apple devices, blur a Flutter child with runtime shaders, or run the [interactive comparison](packages/hyperblur_metal/example).
+
+[Build the standalone CPU library](native/cpu) · [AVX2 and NEON results](benchmarks/results/cpu-dispatch) · [Earlier CPU comparisons](benchmarks/results/cpu-rematch). The C++17 library exposes a C API for four-channel byte images. Across 300 photos and five blur strengths, its new default ran **1.42× to 3.06× faster** than the previous fitted filter on decoded pixels, with every photo within the measured quality limits. At σ64 it took **0.92, 0.66 and 1.34 ms** on Intel Xeon, AMD EPYC and Arm Ampere Altra respectively. Full JPEG processing improved by 1.07×, 1.06× and 1.04× at that strength. Flutter rendering is separate.
+
+[**HyperBlur Precise vs ImageJ**](benchmarks/results/cpu-precision) · The optional CPU mode matched or beat both ImageJ settings on all 300 photos at all five strengths, including an every-pixel quality check. It was **5.40× to 7.26× faster than standard ImageJ** on Intel Cascade Lake and the fastest tested method meeting that strict quality bar. Default is faster when small accuracy differences are acceptable.
+
+[Try Weave Live in Flutter](benchmarks/weave/LIVE.md) · A full-coverage blur for changing images. At σ64 it finished 4K frames faster on the GPU than Minimax and Flutter blur on one Apple M3. The largest tracked change on the moving fine patterns was 1/255. The [original sparse Weave](benchmarks/weave/README.md) remains available for known artwork. The [full-screen Metal experiment](benchmarks/weave/RECONSTRUCTION.md) also beat Flutter direct paint at 4K on that Mac and tied it at 1080p.
 
 [Compare live scrolling feeds and decoded video](https://rahiche.github.io/hyperblur/benchmarks.html#stream) · [Watch Field notes](https://rahiche.github.io/hyperblur/demos.html?clip=feed-rows) · [Use the experimental stream API](doc/USAGE.md#changing-backgrounds)
 
